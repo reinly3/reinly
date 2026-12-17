@@ -2,7 +2,7 @@
 
 The Python service every governed action goes through: authentication, action logging, policy and RBAC, risk assessment, decisions, human approval, kill switch and the execution gateway. Architecture: [docs/architecture](../docs/architecture/README.md).
 
-Status: **service scaffold (Phase 3.1).** It has configuration, structured logging, request IDs, error handling, the database and Redis layers, migrations and health endpoints. Governance features start in Phase 4.
+Status: **service scaffold (Phases 3.1–3.2).** It has configuration, structured logging, request IDs, error handling, the database and Redis layers, migrations, health endpoints, metrics, tracing and rate limiting. Governance features start in Phase 4.
 
 ## Run it locally
 
@@ -44,12 +44,18 @@ src/reinly_server/
     container.py       Container: settings, engine, sessions, Redis, readiness checks                          (3.1.5)
     deps.py            FastAPI dependencies: SessionDep, RedisDep, SettingsDep                                 (3.1.5)
     repository.py      Repository[Model] and Service base classes                                              (3.1.5)
+    rate_limit.py      Redis fixed-window rate limiter middleware, fails closed                                (3.2.10)
+    metrics.py         Prometheus metrics + /metrics                                                           (3.2.5)
+    tracing.py         OpenTelemetry tracing (off unless an OTLP endpoint is configured)                       (3.2.5)
   health/router.py     /healthz, /readyz                                                                       (3.1.1)
+  seed.py              python -m reinly_server.seed: idempotent seed data                                      (3.2.7)
   tenancy/             Tenant model, repository, service (first table; example of the layering)
   models.py            Imports all models for Alembic
 migrations/            Alembic (async). 0001: schemas reinly + gateway, reinly.tenants                         (3.1.4)
 tests/unit/            No services needed (fake container)
+tests/contract/        App vs docs/architecture/api/openapi.yaml (no services)                                  (3.2.8)
 tests/integration/     Marked "integration"; need PostgreSQL + Redis
+Dockerfile             API image: non-root, health check; also runs migrations and seed                        (3.2.1)
 ```
 
 ## Conventions that matter here

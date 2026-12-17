@@ -14,6 +14,11 @@ dependencies = [
   "asyncpg>=0.30",
   "alembic>=1.14",
   "redis>=5.2",
+  "prometheus-client>=0.21",
+  "opentelemetry-api>=1.28",
+  "opentelemetry-sdk>=1.28",
+  "opentelemetry-exporter-otlp-proto-http>=1.28",
+  "opentelemetry-instrumentation-fastapi>=0.49b0",
 ]
 
 [project.optional-dependencies]
@@ -23,6 +28,8 @@ dev = [
   "pytest-cov>=5",
   "httpx>=0.28",
   "pyyaml>=6",
+  "jsonschema>=4.18",
+  "referencing>=0.35",
   "mypy>=1.10",
   "ruff>=0.6",
 ]
@@ -52,6 +59,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = [
   "integration: needs PostgreSQL/Redis (docker compose up)",
+  "contract: checks the running app against docs/architecture/api/openapi.yaml",
 ]
 
 [tool.coverage.run]

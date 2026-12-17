@@ -13,13 +13,18 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from opentelemetry.sdk.trace.export import SpanExporter
 
 from reinly_server import __version__
 from reinly_server.core.config import Settings, get_settings
 from reinly_server.core.container import Container
 from reinly_server.core.errors import install_error_handlers
 from reinly_server.core.log_config import configure_logging
+from reinly_server.core.metrics import Metrics
+from reinly_server.core.metrics import router as metrics_router
 from reinly_server.core.middleware import RequestContextMiddleware
+from reinly_server.core.rate_limit import RateLimitMiddleware
+from reinly_server.core.tracing import configure_tracing
 from reinly_server.health.router import router as health_router
 
 
@@ -28,11 +33,13 @@ def create_app(
     *,
     container: Container | None = None,
     configure_logs: bool = True,
+    span_exporter: SpanExporter | None = None,
 ) -> FastAPI:
     """Build the FastAPI app.
 
     Pass ``container`` to use pre-built (e.g. fake) resources; otherwise they are created
-    from ``settings`` at startup and closed at shutdown.
+    from ``settings`` at startup and closed at shutdown. ``span_exporter`` turns tracing on
+    with that exporter (tests); otherwise tracing follows the settings.
     """
     settings = settings or (container.settings if container else get_settings())
     if configure_logs:
@@ -59,7 +66,15 @@ def create_app(
     if container is not None:
         app.state.container = container
 
+    metrics = Metrics(service=settings.service_name, env=settings.env)
+    app.state.metrics = metrics
+
     install_error_handlers(app)
-    app.add_middleware(RequestContextMiddleware)
+    # add_middleware puts each new middleware outside the previous ones, so requests pass
+    # through: [tracing] -> RequestContext (request ID, access log, metrics) -> RateLimit -> app
+    app.add_middleware(RateLimitMiddleware)
+    app.add_middleware(RequestContextMiddleware, metrics=metrics)
+    configure_tracing(app, settings, exporter=span_exporter)
     app.include_router(health_router)
+    app.include_router(metrics_router)
     return app

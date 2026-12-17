@@ -1,0 +1,72 @@
+# Staging on a single Linux VM with Docker (task 3.2.3). Copied to /opt/reinly on the host.
+# The API image comes from GHCR (built by .github/workflows/cd.yml); REINLY_TAG selects it.
+# Secrets live only in /opt/reinly/.env.staging on the host (mode 600), never in git.
+
+name: reinly-staging
+
+x-api: &api
+  image: ghcr.io/reinly3/reinly-api:${REINLY_TAG:?set REINLY_TAG}
+  env_file: .env.staging
+  environment:
+    REINLY_ENV: staging
+    REINLY_HTTP_HOST: 0.0.0.0
+  read_only: true
+  tmpfs: ["/tmp"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  networks: [internal]
+
+services:
+  postgres:
+    image: postgres:16
+    env_file: .env.staging
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *api
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *api
+    ports: ["127.0.0.1:8000:8000"]   # published to the host only; the TLS proxy fronts it
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    # Host networking: listens on 80/443 of the VM and reaches the API on 127.0.0.1:8000.
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    network_mode: host
+    restart: unless-stopped
+
+networks:
+  internal: {}
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:

@@ -1,0 +1,7 @@
+# TLS reverse proxy for staging. Replace the host name; Caddy obtains certificates itself.
+staging.reinly.example.com {
+	encode zstd gzip
+	@internal path /metrics
+	respond @internal 404
+	reverse_proxy 127.0.0.1:8000
+}
