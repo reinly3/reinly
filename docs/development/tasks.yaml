@@ -480,7 +480,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 50
 - id: 3.1.2
   title: Set up PostgreSQL locally via Docker Compose
   phase: 3
@@ -489,7 +489,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 50
 - id: 3.1.3
   title: Set up Redis locally (cache, pub/sub, queues)
   phase: 3
@@ -498,7 +498,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 50
 - id: 3.1.4
   title: Set up ORM and migration tool, first migration
   phase: 3
@@ -507,7 +507,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 50
 - id: 3.1.5
   title: Implement base repository/service layers and dependency injection
   phase: 3
@@ -516,7 +516,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 50
 - id: 3.1.6
   title: Implement global error handling and structured error responses
   phase: 3
@@ -525,7 +525,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 50
 - id: 3.1.7
   title: Implement request ID/correlation ID middleware
   phase: 3
@@ -534,7 +534,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 50
 - id: 3.1.8
   title: Implement environment-based config and secrets loading
   phase: 3
@@ -543,7 +543,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 50
 - id: 3.1.9
   title: Implement structured JSON logging with redaction of secrets
   phase: 3
@@ -552,7 +552,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 50
 - id: 3.2.1
   title: Dockerfiles for backend and dashboard
   phase: 3
