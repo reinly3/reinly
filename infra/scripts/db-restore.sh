@@ -28,6 +28,16 @@ else
   exit 2
 fi
 
+# Newer client tools write SQL an older server doesn't understand (e.g. pg_restore 17 emits
+# "SET transaction_timeout"). Check before doing anything.
+server_major="$(psql --no-psqlrc -tAc "SHOW server_version_num" "$target")"
+server_major=$((server_major / 10000))
+client_major="$(pg_restore --version | grep -oE '[0-9]+' | head -n1)"
+if (( client_major > server_major )); then
+  echo "pg_restore $client_major is newer than the server ($server_major); use PostgreSQL $server_major client tools" >&2
+  exit 2
+fi
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 dump="$file"

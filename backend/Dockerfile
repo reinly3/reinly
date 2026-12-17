@@ -22,6 +22,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     REINLY_HTTP_HOST=0.0.0.0 \
     REINLY_HTTP_PORT=8000
 
+# Install Debian security updates published since the base image was built
+# (the CI Trivy gate fails on fixable HIGH/CRITICAL findings).
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system --gid 10001 reinly \
  && useradd --system --uid 10001 --gid reinly --home-dir /app --shell /usr/sbin/nologin reinly
 

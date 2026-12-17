@@ -93,7 +93,9 @@ jobs:
         env:
           PGPASSWORD: ci-only-not-a-secret
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+          # Client tools must match the server's major version (PostgreSQL 16).
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16 >/dev/null
+          export PATH=/usr/lib/postgresql/16/bin:$PATH
           backup=$(infra/scripts/db-backup.sh "$RUNNER_TEMP/backups")
           psql "postgresql://reinly@localhost:5432/reinly" -c "CREATE DATABASE restore_check"
           RESTORE_DATABASE_URL=postgresql://reinly@localhost:5432/restore_check infra/scripts/db-restore.sh "$backup"
