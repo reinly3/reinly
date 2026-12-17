@@ -1,0 +1,6 @@
+# Reviewed gitleaks false positives. Format: <commit>:<file>:<rule>:<line> (fingerprint from the gitleaks report).
+# Add an entry only after confirming the value is not a secret, with a comment saying what it is.
+
+# Example idempotency key (a random UUID used as sample data) in the OpenAPI design, commit 195465b.
+# The example has since been replaced with a low-entropy value; this entry covers the old commit in history.
+195465b0a42f17f81d708727b185d396926004d0:docs/architecture/api/openapi.yaml:generic-api-key:114
