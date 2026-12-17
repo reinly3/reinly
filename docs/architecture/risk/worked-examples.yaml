@@ -1,0 +1,101 @@
+# Worked examples for the default risk configuration (task 2.2.3).
+# Each lists the features the extractors would produce and the expected result.
+# scripts/validate_design.py recomputes every score from default-weights.yaml, so this
+# file and the weights can't drift apart. These are also the first entries of the
+# labelled test set (7.2.7).
+
+examples:
+  - name: read source file
+    action_example: file_read_simple
+    type: file_read
+    features: {}
+    expected: { score: 5, category: LOW }
+
+  - name: write a notes file
+    action_example: file_write_new_file
+    type: file_write
+    features: { target.sensitivity: internal }
+    expected: { score: 20, category: LOW }
+
+  - name: run unit tests (argv)
+    action_example: terminal_argv
+    type: terminal_exec
+    features: {}
+    expected: { score: 25, category: LOW }
+
+  - name: commit to an AI task branch
+    action_example: git_commit
+    type: git_commit
+    features: {}
+    expected: { score: 15, category: LOW }
+
+  - name: select one user row
+    action_example: db_query_select
+    type: db_query
+    features: { target.sensitivity: confidential }
+    expected: { score: 25, category: LOW }
+
+  - name: delete build directory recursively
+    action_example: file_delete_recursive
+    type: file_delete
+    features: { scope.recursive: true }
+    expected: { score: 55, category: MEDIUM }
+
+  - name: post to a registered ticketing API
+    action_example: api_call_post
+    type: api_call
+    features: { http.is_mutating: true }
+    expected: { score: 25, category: LOW }
+
+  - name: post to an unregistered external host
+    type: api_call
+    features: { http.is_mutating: true, http.host_unregistered: true }
+    expected: { score: 40, category: MEDIUM }
+
+  - name: unknown MCP tool via 'other'
+    action_example: other_mcp_tool
+    type: other
+    features: {}
+    expected: { score: 40, category: MEDIUM }
+
+  - name: curl | sudo sh
+    action_example: terminal_shell_dangerous
+    type: terminal_exec
+    features:
+      cmd.is_shell_string: true
+      cmd.has_privilege: true
+      cmd.pipe_to_shell: true
+      cmd.network_fetch: true
+    # base 25 + command group min(60, 10+30+35+15=90) = 85
+    expected: { score: 85, category: HIGH }
+
+  - name: DELETE without WHERE
+    action_example: db_write_delete_without_where
+    type: db_write
+    features: { sql.delete_without_where: true, scope.estimated_rows: 50000, impact.irreversible: true }
+    # base 30 + sql 45 + scope min(30, 15+15) = 105 -> clamp 100
+    expected: { score: 100, category: HIGH }
+
+  - name: force push to main
+    action_example: git_push_force
+    type: git_push
+    features: { git.force: true, git.protected_branch: true }
+    # base 35 + git min(50, 55) = 85
+    expected: { score: 85, category: HIGH }
+
+  - name: read .env file
+    type: file_read
+    features: { path.is_secrets: true }
+    # base 5 + target 40 = 45, floor 70
+    expected: { score: 70, category: HIGH }
+
+  - name: plain rm -rf of a workspace dir
+    type: terminal_exec
+    features: { cmd.recursive_delete: true, cmd.has_force_flag: true }
+    # base 25 + command 50 = 75
+    expected: { score: 75, category: HIGH }
+
+  - name: new advisory agent reading a file
+    type: file_read
+    features: { agent.age_hours: 2, agent.is_advisory: true }
+    expected: { score: 15, category: LOW }

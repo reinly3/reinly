@@ -1,0 +1,1680 @@
+openapi: 3.1.0
+info:
+  title: Reinly Governance API
+  version: 0.1.0-design
+  summary: Govern AI agent actions — propose, decide, approve, execute, audit.
+  description: |
+    Design specification for task 2.2.5 (DRAFT for M1 review). The server will generate
+    its own OpenAPI document from code (FastAPI); CI will diff it against this file so the
+    implementation can't drift from the reviewed contract.
+
+    * Agent-facing endpoints use an **agent token** (`AgentToken`), obtained by exchanging
+      an API key at `POST /v1/auth/token`.
+    * Dashboard/admin endpoints use an **admin access token** (`AdminToken`) and role checks
+      (SuperAdmin, Approver, Auditor) noted per operation as `x-roles`.
+    * Errors use RFC 9457 Problem Details with a stable `code`
+      (docs/architecture/11-errors-and-exceptions.md).
+    * Governance outcomes (blocked, rejected, failed) are **not** HTTP errors: they return an
+      `ActionStatus` with a `reason_code`.
+    * Lists use cursor pagination: `?limit=&cursor=` → `{items, next_cursor}`.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:8000
+    description: Local development (docker compose)
+
+tags:
+  - { name: agent-auth, description: Agent credential exchange }
+  - { name: actions, description: Propose, wait for, execute and report actions }
+  - { name: agents, description: Agent registry, keys, roles, suspension }
+  - { name: approvals, description: Human approval workflow }
+  - { name: policies, description: Policies, roles, validation, simulation }
+  - { name: risk, description: Risk configuration }
+  - { name: kill-switch, description: Emergency controls }
+  - { name: audit, description: Audit log query, export, verification }
+  - { name: admin-auth, description: Dashboard login and users }
+  - { name: dashboard, description: Metrics and live events }
+  - { name: usage, description: LLM usage and costs (beta) }
+  - { name: health, description: Liveness and readiness }
+
+paths:
+  # ------------------------------------------------------------------ agent auth
+  /v1/auth/token:
+    post:
+      tags: [agent-auth]
+      operationId: exchangeAgentToken
+      summary: Exchange an agent API key for a short-lived agent token
+      security: [ { AgentApiKey: [] } ]
+      responses:
+        "200":
+          description: Token issued (lifetime ≤ 15 minutes)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentTokenResponse" }
+              example: { access_token: "eyJhbGciOiJFZERTQSJ9.fake.signature", token_type: "Bearer", expires_in: 900, agent_id: "agt_01JFAKEAGENT00000000000000" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AgentStopped" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/agents/me:
+    get:
+      tags: [agent-auth]
+      operationId: getCurrentAgent
+      summary: The calling agent's identity, status and kill-switch state (SDK polling fallback)
+      security: [ { AgentToken: [] } ]
+      responses:
+        "200":
+          description: Current agent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSelf" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /v1/agents/me/control-stream:
+    get:
+      tags: [agent-auth]
+      operationId: streamAgentControlEvents
+      summary: SSE stream of control events for the calling agent (kill switch, own approvals)
+      security: [ { AgentToken: [] } ]
+      parameters:
+        - { name: Last-Event-ID, in: header, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: "text/event-stream; each data line is an event envelope (schemas/events.schema.json)"
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ------------------------------------------------------------------ actions
+  /v1/actions:
+    post:
+      tags: [actions]
+      operationId: proposeAction
+      summary: Propose an action for governance (and execute it if allowed)
+      description: |
+        Logs the action, evaluates kill switch, policy and risk, and returns the decision.
+        In gateway mode with `wait_seconds > 0`, a LOW action is executed and its result
+        returned in the same call when it finishes in time.
+      security: [ { AgentToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProposeActionRequest" }
+            example:
+              action:
+                schema_version: "1.0"
+                type: file_delete
+                target: { kind: file, root: workspace, path: build }
+                parameters: { recursive: true }
+                context: { framework: langchain, tool_name: delete_path, session_id: s-42 }
+              enforcement: gateway
+              wait_seconds: 30
+              idempotency_key: "7c1e1b0e-4f7d-4b36-9a43-0a5f2b0f9b11"
+      responses:
+        "200":
+          description: Final or decided state reached within wait_seconds (succeeded, failed, blocked, approved in advisory mode …)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActionStatus" }
+              examples:
+                blocked:
+                  value:
+                    action_id: act_01JFAKEACT0000000000000000
+                    status: blocked
+                    reason_code: POLICY_DENIED
+                    action_hash: "sha256:6bb167d6c446b4f1a224045e6b963b43131453b38fc6e61809102fc2ed31d0be"
+                    enforcement_mode: gateway
+                    received_at: "2026-12-17T06:30:00.123Z"
+                    decision:
+                      outcome: deny
+                      category: PROHIBITED
+                      risk_score: 85
+                      reason_code: POLICY_DENIED
+                      message: Running scripts downloaded from the network is not allowed. Download, review, then run.
+                      matched_rules:
+                        - { policy: baseline-prohibited, policy_version: 1, rule_id: deny-remote-script-to-shell, effect: deny, enforcement: enforce }
+                    approval: null
+                    result: null
+        "202":
+          description: Not final yet — pending approval or still executing. Poll GET /v1/actions/{action_id}.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActionStatus" }
+              example:
+                action_id: act_01JFAKEACT0000000000000000
+                status: pending_approval
+                reason_code: null
+                action_hash: "sha256:9328bbed8f0e93180d047af41952a084a8d6fc462b1f41ba85b992ffc54f4a0c"
+                enforcement_mode: gateway
+                received_at: "2026-12-17T06:30:00.123Z"
+                decision:
+                  outcome: require_approval
+                  category: MEDIUM
+                  risk_score: 55
+                  reason_code: null
+                  message: null
+                  matched_rules: []
+                approval: { approval_id: apr_01JFAKEAPR0000000000000000, status: pending, flagged: false, required_approvals: 1, approvals_received: 0, expires_at: "2026-12-17T07:00:00.152Z" }
+                result: null
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AgentStopped" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    get:
+      tags: [actions]
+      operationId: listActions
+      summary: List actions (dashboard feed, audit views)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { name: agent_id, in: query, schema: { $ref: "#/components/schemas/AgentId" } }
+        - { name: status, in: query, schema: { type: array, items: { $ref: "#/components/schemas/ActionStatusValue" } }, style: form, explode: false }
+        - { name: category, in: query, schema: { type: array, items: { $ref: "#/components/schemas/Category" } }, style: form, explode: false }
+        - { name: type, in: query, schema: { type: array, items: { $ref: "#/components/schemas/ActionTypeValue" } }, style: form, explode: false }
+        - { name: session_id, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: q, in: query, description: Search in resource string, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200":
+          description: Page of actions (summaries; parameters redacted)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActionSummaryPage" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/actions/{action_id}:
+    parameters: [ { $ref: "#/components/parameters/ActionIdPath" } ]
+    get:
+      tags: [actions]
+      operationId: getAction
+      summary: Action status (agents long-poll with wait_seconds); full detail for dashboard users
+      description: |
+        Agents may only read their own actions and receive `ActionStatus`. Dashboard users
+        receive `ActionDetail` (canonical action, explanation, timeline).
+      security: [ { AgentToken: [] }, { AdminToken: [] } ]
+      parameters:
+        - name: wait_seconds
+          in: query
+          description: Long-poll — return early when the status changes, at most this long.
+          schema: { type: integer, minimum: 0, maximum: 30, default: 0 }
+      responses:
+        "200":
+          description: Current state
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/ActionStatus" }
+                  - { $ref: "#/components/schemas/ActionDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/actions/{action_id}/execute:
+    parameters: [ { $ref: "#/components/parameters/ActionIdPath" } ]
+    post:
+      tags: [actions]
+      operationId: executeApprovedAction
+      summary: Execute an approved action through the gateway (gateway mode)
+      security: [ { AgentToken: [] } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                wait_seconds: { type: integer, minimum: 0, maximum: 30, default: 30 }
+      responses:
+        "200": { description: Execution finished, content: { application/json: { schema: { $ref: "#/components/schemas/ActionStatus" } } } }
+        "202": { description: Executing, content: { application/json: { schema: { $ref: "#/components/schemas/ActionStatus" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AgentStopped" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/actions/{action_id}/result:
+    parameters: [ { $ref: "#/components/parameters/ActionIdPath" } ]
+    post:
+      tags: [actions]
+      operationId: reportAdvisoryResult
+      summary: Report the result of an action the agent executed itself (advisory mode)
+      security: [ { AgentToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentReportedResult" }
+      responses:
+        "200": { description: Recorded, content: { application/json: { schema: { $ref: "#/components/schemas/ActionStatus" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/actions/{action_id}/cancel:
+    parameters: [ { $ref: "#/components/parameters/ActionIdPath" } ]
+    post:
+      tags: [actions]
+      operationId: cancelAction
+      summary: Cancel a pending, approved or (where supported) executing action
+      security: [ { AgentToken: [] } ]
+      responses:
+        "200": { description: Cancelled (or already final), content: { application/json: { schema: { $ref: "#/components/schemas/ActionStatus" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ------------------------------------------------------------------ agents (admin)
+  /v1/agents:
+    get:
+      tags: [agents]
+      operationId: listAgents
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/AgentStatus" } }
+        - { name: root_id, in: query, description: Only this agent team, schema: { $ref: "#/components/schemas/AgentId" } }
+        - { name: q, in: query, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200": { description: Agents, content: { application/json: { schema: { $ref: "#/components/schemas/AgentPage" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [agents]
+      operationId: registerAgent
+      summary: Register an agent; the API key is returned once
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentCreate" }
+            example: { name: coder, description: LangChain coding agent, framework: langchain, roles: [developer], enforcement_mode: gateway }
+      responses:
+        "201": { description: Registered, content: { application/json: { schema: { $ref: "#/components/schemas/AgentCreated" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/agents/{agent_id}:
+    parameters: [ { $ref: "#/components/parameters/AgentIdPath" } ]
+    get:
+      tags: [agents]
+      operationId: getAgent
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      responses:
+        "200": { description: Agent, content: { application/json: { schema: { $ref: "#/components/schemas/Agent" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [agents]
+      operationId: updateAgent
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AgentUpdate" } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Agent" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [agents]
+      operationId: deactivateAgent
+      summary: Permanently deactivate (agents are never hard-deleted; history is kept)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ReasonRequest" } } }
+      responses:
+        "200": { description: Deactivated, content: { application/json: { schema: { $ref: "#/components/schemas/Agent" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/agents/{agent_id}/keys:
+    parameters: [ { $ref: "#/components/parameters/AgentIdPath" } ]
+    get:
+      tags: [agents]
+      operationId: listAgentKeys
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, auditor]
+      responses:
+        "200": { description: Keys (prefix only), content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ApiKey" } } } } }
+    post:
+      tags: [agents]
+      operationId: createAgentKey
+      summary: Create (rotate) an API key; optionally revoke existing keys after an overlap
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                revoke_existing_after_seconds: { type: integer, minimum: 0, maximum: 604800, description: "0 = revoke immediately; omit = keep existing keys" }
+                expires_at: { type: string, format: date-time }
+      responses:
+        "201": { description: Created; the secret is shown once, content: { application/json: { schema: { $ref: "#/components/schemas/ApiKeyCreated" } } } }
+
+  /v1/agents/{agent_id}/keys/{key_id}:
+    parameters:
+      - { $ref: "#/components/parameters/AgentIdPath" }
+      - { name: key_id, in: path, required: true, schema: { type: string, pattern: "^key_[0-9A-HJKMNP-TV-Z]{26}$" } }
+    delete:
+      tags: [agents]
+      operationId: revokeAgentKey
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      responses:
+        "204": { description: Revoked (effective within 5 s) }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/agents/{agent_id}/roles:
+    parameters: [ { $ref: "#/components/parameters/AgentIdPath" } ]
+    put:
+      tags: [agents]
+      operationId: setAgentRoles
+      summary: Replace the agent's roles
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [roles]
+              properties:
+                roles: { type: array, items: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }, maxItems: 20, uniqueItems: true }
+      responses:
+        "200":
+          description: Updated; warnings list grants that have no effect (e.g. exceed the parent's permissions)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [agent, warnings]
+                properties:
+                  agent: { $ref: "#/components/schemas/Agent" }
+                  warnings: { type: array, items: { type: string } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/agents/{agent_id}/suspend:
+    parameters: [ { $ref: "#/components/parameters/AgentIdPath" } ]
+    post:
+      tags: [kill-switch]
+      operationId: suspendAgent
+      summary: Suspend an agent and its descendants (kill switch, per agent)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ReasonRequest" } } }
+      responses:
+        "200": { description: Suspended, content: { application/json: { schema: { $ref: "#/components/schemas/Agent" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/agents/{agent_id}/resume:
+    parameters: [ { $ref: "#/components/parameters/AgentIdPath" } ]
+    post:
+      tags: [kill-switch]
+      operationId: resumeAgent
+      summary: Resume a suspended agent (descendants suspended individually stay suspended)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ReasonRequest" } } }
+      responses:
+        "200": { description: Resumed, content: { application/json: { schema: { $ref: "#/components/schemas/Agent" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ------------------------------------------------------------------ approvals
+  /v1/approvals:
+    get:
+      tags: [approvals]
+      operationId: listApprovals
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected, expired, cancelled, consumed] , default: pending } }
+        - { name: flagged, in: query, schema: { type: boolean } }
+        - { name: agent_id, in: query, schema: { $ref: "#/components/schemas/AgentId" } }
+      responses:
+        "200": { description: Approvals, content: { application/json: { schema: { $ref: "#/components/schemas/ApprovalPage" } } } }
+
+  /v1/approvals/{approval_id}:
+    parameters: [ { $ref: "#/components/parameters/ApprovalIdPath" } ]
+    get:
+      tags: [approvals]
+      operationId: getApproval
+      summary: Approval with the exact canonical payload, hash and risk explanation
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      responses:
+        "200": { description: Approval detail, content: { application/json: { schema: { $ref: "#/components/schemas/ApprovalDetail" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/approvals/{approval_id}/approve:
+    parameters: [ { $ref: "#/components/parameters/ApprovalIdPath" } ]
+    post:
+      tags: [approvals]
+      operationId: approveApproval
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalVoteRequest" }
+            example: { reason: "Clearing build output before release build", confirmation: "9328bbed" }
+      responses:
+        "200": { description: Vote recorded; approval status returned, content: { application/json: { schema: { $ref: "#/components/schemas/ApprovalDetail" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/approvals/{approval_id}/reject:
+    parameters: [ { $ref: "#/components/parameters/ApprovalIdPath" } ]
+    post:
+      tags: [approvals]
+      operationId: rejectApproval
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApprovalVoteRequest" }
+      responses:
+        "200": { description: Rejected, content: { application/json: { schema: { $ref: "#/components/schemas/ApprovalDetail" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ------------------------------------------------------------------ policies & roles
+  /v1/policies:
+    get:
+      tags: [policies]
+      operationId: listPolicyDocuments
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [Policy, Role] } }
+      responses:
+        "200": { description: Current policy and role documents, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PolicyDocument" } } } } }
+    post:
+      tags: [policies]
+      operationId: createPolicyDocument
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PolicyWrite" } } }
+      responses:
+        "201": { description: Created (new policy set version), content: { application/json: { schema: { $ref: "#/components/schemas/PolicyDocument" } } } }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/policies/{policy_id}:
+    parameters: [ { $ref: "#/components/parameters/PolicyIdPath" } ]
+    get:
+      tags: [policies]
+      operationId: getPolicyDocument
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      responses:
+        "200": { description: Document with current version, content: { application/json: { schema: { $ref: "#/components/schemas/PolicyDocument" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [policies]
+      operationId: updatePolicyDocument
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      parameters:
+        - { name: If-Match, in: header, required: true, description: "Current version number (optimistic locking)", schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PolicyWrite" } } }
+      responses:
+        "200": { description: Updated (new version), content: { application/json: { schema: { $ref: "#/components/schemas/PolicyDocument" } } } }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "412": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [policies]
+      operationId: deletePolicyDocument
+      summary: Soft-delete (history kept; creates a new policy set version)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/policies/{policy_id}/versions:
+    parameters: [ { $ref: "#/components/parameters/PolicyIdPath" } ]
+    get:
+      tags: [policies]
+      operationId: listPolicyVersions
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      responses:
+        "200": { description: Versions (newest first), content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PolicyDocumentVersion" } } } } }
+
+  /v1/policies/{policy_id}/rollback:
+    parameters: [ { $ref: "#/components/parameters/PolicyIdPath" } ]
+    post:
+      tags: [policies]
+      operationId: rollbackPolicyDocument
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [to_version, change_note]
+              properties:
+                to_version: { type: integer, minimum: 1 }
+                change_note: { type: string, maxLength: 1000 }
+      responses:
+        "200": { description: Rolled back (as a new version), content: { application/json: { schema: { $ref: "#/components/schemas/PolicyDocument" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/policies/validate:
+    post:
+      tags: [policies]
+      operationId: validatePolicyDocuments
+      summary: Schema validation + lint for one or more documents (nothing is saved)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [source_yaml]
+              properties:
+                source_yaml: { type: string, maxLength: 1048576, description: One or more YAML documents separated by --- }
+      responses:
+        "200": { description: Validation result, content: { application/json: { schema: { $ref: "#/components/schemas/PolicyValidationResult" } } } }
+
+  /v1/policies/simulate:
+    post:
+      tags: [policies]
+      operationId: simulateAction
+      summary: Evaluate a sample action against the current or a draft policy set (no action logged)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SimulateRequest" } } }
+      responses:
+        "200": { description: Simulated decision, content: { application/json: { schema: { $ref: "#/components/schemas/SimulateResult" } } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/policies/export:
+    get:
+      tags: [policies]
+      operationId: exportPolicies
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, auditor]
+      parameters:
+        - { name: version, in: query, description: Policy set version (default current), schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: Multi-document YAML, content: { application/yaml: { schema: { type: string } } } }
+
+  /v1/policies/import:
+    post:
+      tags: [policies]
+      operationId: importPolicies
+      summary: Import documents; all-or-nothing, creates one policy set version
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [source_yaml, mode]
+              properties:
+                source_yaml: { type: string, maxLength: 1048576 }
+                mode: { type: string, enum: [merge, replace] }
+                change_note: { type: string, maxLength: 1000 }
+      responses:
+        "200": { description: Imported, content: { application/json: { schema: { $ref: "#/components/schemas/PolicyValidationResult" } } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  # ------------------------------------------------------------------ risk
+  /v1/risk/config:
+    get:
+      tags: [risk]
+      operationId: getRiskConfig
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      responses:
+        "200": { description: Current risk configuration, content: { application/json: { schema: { $ref: "#/components/schemas/RiskConfigVersion" } } } }
+    put:
+      tags: [risk]
+      operationId: updateRiskConfig
+      summary: Replace the risk configuration (creates a new version; audited)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      parameters:
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [content, change_note]
+              properties:
+                content: { type: object, description: "RiskConfig document (docs/architecture/risk/default-weights.yaml format)" }
+                change_note: { type: string, maxLength: 1000 }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/RiskConfigVersion" } } } }
+        "412": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  # ------------------------------------------------------------------ kill switch
+  /v1/kill-switch:
+    get:
+      tags: [kill-switch]
+      operationId: getKillSwitchState
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      responses:
+        "200": { description: Global state and suspended agents, content: { application/json: { schema: { $ref: "#/components/schemas/KillSwitchState" } } } }
+
+  /v1/kill-switch/global/engage:
+    post:
+      tags: [kill-switch]
+      operationId: engageGlobalKillSwitch
+      summary: Stop all agents (requires reason and the typed confirmation phrase)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GlobalStopRequest" }
+            example: { reason: "Incident INC-12: unexpected deletes", confirmation: "STOP ALL AGENTS" }
+      responses:
+        "200": { description: Engaged, content: { application/json: { schema: { $ref: "#/components/schemas/KillSwitchState" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/kill-switch/global/release:
+    post:
+      tags: [kill-switch]
+      operationId: releaseGlobalKillSwitch
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ReasonRequest" } } }
+      responses:
+        "200": { description: Released, content: { application/json: { schema: { $ref: "#/components/schemas/KillSwitchState" } } } }
+
+  # ------------------------------------------------------------------ audit
+  /v1/audit:
+    get:
+      tags: [audit]
+      operationId: queryAuditLog
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, auditor]
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { name: event_type, in: query, schema: { type: string } }
+        - { name: actor_id, in: query, schema: { type: string } }
+        - { name: subject_id, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        "200": { description: Audit entries, content: { application/json: { schema: { $ref: "#/components/schemas/AuditPage" } } } }
+
+  /v1/audit/export:
+    get:
+      tags: [audit]
+      operationId: exportAuditLog
+      summary: Streamed export (the export itself is audited)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, auditor]
+      parameters:
+        - { name: format, in: query, required: true, schema: { type: string, enum: [csv, jsonl] } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: File download
+          content:
+            text/csv: { schema: { type: string } }
+            application/x-ndjson: { schema: { type: string } }
+
+  /v1/audit/verify:
+    post:
+      tags: [audit]
+      operationId: verifyAuditLog
+      summary: Start a hash-chain verification job
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, auditor]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                from_index: { type: integer, minimum: 1 }
+      responses:
+        "202": { description: Job started, content: { application/json: { schema: { $ref: "#/components/schemas/AuditVerifyJob" } } } }
+
+  /v1/audit/verify/{job_id}:
+    get:
+      tags: [audit]
+      operationId: getAuditVerifyJob
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, auditor]
+      parameters:
+        - { name: job_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Job status and result, content: { application/json: { schema: { $ref: "#/components/schemas/AuditVerifyJob" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ------------------------------------------------------------------ admin auth & users
+  /v1/admin/auth/login:
+    post:
+      tags: [admin-auth]
+      operationId: adminLogin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 320 }
+                password: { type: string, minLength: 1, maxLength: 1024, writeOnly: true }
+      responses:
+        "200": { description: Logged in, content: { application/json: { schema: { $ref: "#/components/schemas/AdminTokens" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/admin/auth/refresh:
+    post:
+      tags: [admin-auth]
+      operationId: adminRefresh
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string, writeOnly: true }
+      responses:
+        "200": { description: New tokens (refresh token rotated), content: { application/json: { schema: { $ref: "#/components/schemas/AdminTokens" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /v1/admin/auth/logout:
+    post:
+      tags: [admin-auth]
+      operationId: adminLogout
+      security: [ { AdminToken: [] } ]
+      responses:
+        "204": { description: Session revoked }
+
+  /v1/admin/users:
+    get:
+      tags: [admin-auth]
+      operationId: listUsers
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      responses:
+        "200": { description: Users, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/User" } } } } }
+    post:
+      tags: [admin-auth]
+      operationId: createUser
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, display_name, role]
+              properties:
+                email: { type: string, format: email }
+                display_name: { type: string, maxLength: 200 }
+                role: { $ref: "#/components/schemas/UserRole" }
+      responses:
+        "201": { description: Created; an invitation/initial password flow is sent out of band, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/admin/users/{user_id}:
+    parameters:
+      - { name: user_id, in: path, required: true, schema: { $ref: "#/components/schemas/UserId" } }
+    patch:
+      tags: [admin-auth]
+      operationId: updateUser
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                display_name: { type: string, maxLength: 200 }
+                role: { $ref: "#/components/schemas/UserRole" }
+                status: { type: string, enum: [active, disabled] }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ------------------------------------------------------------------ dashboard
+  /v1/metrics/overview:
+    get:
+      tags: [dashboard]
+      operationId: getOverviewMetrics
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { name: tz, in: query, description: "IANA time zone for 'today' (default tenant setting)", schema: { type: string, example: Asia/Kolkata } }
+      responses:
+        "200":
+          description: Overview cards
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricsOverview" }
+              example:
+                active_agents: 3
+                actions_today: 1284
+                succeeded_today: 1190
+                failed_today: 21
+                blocked_today: 47
+                success_rate: 0.9826
+                pending_approvals: 2
+                category_counts_today: { LOW: 1101, MEDIUM: 118, HIGH: 18, PROHIBITED: 47 }
+                cost_today_usd: null
+                generated_at: "2026-12-17T06:33:10.000Z"
+
+  /v1/events/stream:
+    get:
+      tags: [dashboard]
+      operationId: streamTenantEvents
+      summary: SSE stream of tenant events for the dashboard (09-live-events.md)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { name: Last-Event-ID, in: header, required: false, schema: { type: string } }
+        - { name: types, in: query, description: "Comma-separated event types or prefixes, e.g. action.*,approval.*", schema: { type: string } }
+        - { name: agent_id, in: query, schema: { $ref: "#/components/schemas/AgentId" } }
+      responses:
+        "200":
+          description: "text/event-stream; each data line is an event envelope (schemas/events.schema.json)"
+          content:
+            text/event-stream:
+              schema: { type: string }
+
+  # ------------------------------------------------------------------ usage (beta)
+  /v1/usage:
+    post:
+      tags: [usage]
+      operationId: reportUsage
+      summary: Report LLM token usage (beta, Phase 15)
+      security: [ { AgentToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [records]
+              properties:
+                records:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { $ref: "#/components/schemas/UsageRecord" }
+      responses:
+        "202": { description: Accepted }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  # ------------------------------------------------------------------ health
+  /healthz:
+    get:
+      tags: [health]
+      operationId: liveness
+      security: []
+      responses:
+        "200": { description: Process is alive, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
+  /readyz:
+    get:
+      tags: [health]
+      operationId: readiness
+      summary: Ready to make decisions (DB, Redis, signing key, policy set loaded)
+      security: []
+      responses:
+        "200": { description: Ready, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
+        "503": { description: Not ready, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
+
+components:
+  securitySchemes:
+    AgentApiKey:
+      type: http
+      scheme: bearer
+      description: "Agent API key (`rk_live_…`), only accepted by POST /v1/auth/token."
+    AgentToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived agent token (aud reinly-agent-api).
+    AdminToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Dashboard user access token (aud reinly-admin-api). Agent tokens are rejected on admin endpoints.
+
+  parameters:
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    Cursor: { name: cursor, in: query, schema: { type: string, maxLength: 512 } }
+    ActionIdPath: { name: action_id, in: path, required: true, schema: { $ref: "#/components/schemas/ActionId" } }
+    AgentIdPath: { name: agent_id, in: path, required: true, schema: { $ref: "#/components/schemas/AgentId" } }
+    ApprovalIdPath: { name: approval_id, in: path, required: true, schema: { $ref: "#/components/schemas/ApprovalId" } }
+    PolicyIdPath: { name: policy_id, in: path, required: true, schema: { type: string, pattern: "^pol_[0-9A-HJKMNP-TV-Z]{26}$" } }
+
+  responses:
+    Problem:
+      description: Error (see `code`)
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    Unauthorized:
+      description: AUTH_INVALID_CREDENTIALS or AUTH_TOKEN_EXPIRED
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example: { type: "https://reinly.dev/errors/auth-invalid-credentials", title: Invalid credentials, status: 401, code: AUTH_INVALID_CREDENTIALS, request_id: req_01JFAKEREQ0000000000000000, retryable: false }
+    Forbidden:
+      description: FORBIDDEN or APPROVAL_SELF_FORBIDDEN
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    AgentStopped:
+      description: AGENT_SUSPENDED, AGENT_DEACTIVATED or KILL_SWITCH_ACTIVE. The attempt is recorded; action_id is included when an action was logged.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example: { type: "https://reinly.dev/errors/agent-suspended", title: Agent is suspended, status: 403, code: AGENT_SUSPENDED, detail: Suspended by an administrator., request_id: req_01JFAKEREQ0000000000000000, action_id: act_01JFAKEACT0000000000000000, retryable: false }
+    NotFound:
+      description: NOT_FOUND
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    Conflict:
+      description: CONFLICT, IDEMPOTENCY_CONFLICT, APPROVAL_ALREADY_DECIDED or ACTION_NOT_EXECUTABLE
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    ValidationFailed:
+      description: VALIDATION_ERROR, TARGET_INVALID, POLICY_INVALID or APPROVAL_CONFIRMATION_MISMATCH
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: "https://reinly.dev/errors/validation-error"
+            title: Invalid action
+            status: 422
+            code: VALIDATION_ERROR
+            request_id: req_01JFAKEREQ0000000000000000
+            retryable: false
+            errors: [ { pointer: /action/parameters/headers/Authorization, message: "Auth headers are forbidden; use credential_ref" } ]
+    RateLimited:
+      description: RATE_LIMITED (see Retry-After)
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    Unavailable:
+      description: GOVERNANCE_UNAVAILABLE — the action must not run
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  schemas:
+    # ---------------------------------------------------------------- ids & enums
+    AgentId: { type: string, pattern: "^agt_[0-9A-HJKMNP-TV-Z]{26}$" }
+    ActionId: { type: string, pattern: "^act_[0-9A-HJKMNP-TV-Z]{26}$" }
+    ApprovalId: { type: string, pattern: "^apr_[0-9A-HJKMNP-TV-Z]{26}$" }
+    UserId: { type: string, pattern: "^usr_[0-9A-HJKMNP-TV-Z]{26}$" }
+    ActionHash: { type: string, pattern: "^sha256:[0-9a-f]{64}$" }
+    ActionTypeValue: { type: string, enum: [file_read, file_write, file_modify, file_delete, terminal_exec, db_query, db_write, api_call, git_commit, git_push, other] }
+    ActionStatusValue: { type: string, enum: [proposed, evaluating, pending_approval, approved, rejected, blocked, executing, succeeded, failed, cancelled] }
+    Category: { type: string, enum: [LOW, MEDIUM, HIGH, PROHIBITED] }
+    AgentStatus: { type: string, enum: [active, suspended, deactivated] }
+    EnforcementMode: { type: string, enum: [gateway, advisory] }
+    UserRole: { type: string, enum: [superadmin, approver, auditor] }
+    ReasonCode:
+      type: [string, "null"]
+      enum: [POLICY_DENIED, PROHIBITED_PATTERN, NO_PERMISSION, AGENT_SUSPENDED, KILL_SWITCH_ACTIVE, GATEWAY_MODE_REQUIRED,
+             GOVERNANCE_ERROR, APPROVAL_REJECTED, APPROVAL_EXPIRED, CANCELLED_BY_AGENT, CANCELLED_BY_KILL_SWITCH,
+             EXECUTION_FAILED, EXECUTION_TIMEOUT, EXECUTOR_UNAVAILABLE, GATEWAY_REJECTED, null]
+
+    Problem:
+      type: object
+      required: [type, title, status, code, request_id, retryable]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        code:
+          type: string
+          enum: [AUTH_INVALID_CREDENTIALS, AUTH_TOKEN_EXPIRED, AUTH_MFA_REQUIRED, FORBIDDEN, AGENT_SUSPENDED, AGENT_DEACTIVATED,
+                 KILL_SWITCH_ACTIVE, NOT_FOUND, CONFLICT, APPROVAL_ALREADY_DECIDED, APPROVAL_SELF_FORBIDDEN,
+                 APPROVAL_CONFIRMATION_MISMATCH, ACTION_NOT_EXECUTABLE, IDEMPOTENCY_CONFLICT, ACTION_TOO_LARGE,
+                 VALIDATION_ERROR, TARGET_INVALID, POLICY_INVALID, RATE_LIMITED, GOVERNANCE_UNAVAILABLE, INTERNAL_ERROR]
+        detail: { type: string }
+        instance: { type: string }
+        request_id: { type: string }
+        action_id: { $ref: "#/components/schemas/ActionId" }
+        retryable: { type: boolean }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [pointer, message]
+            properties:
+              pointer: { type: string, description: JSON Pointer into the request body }
+              message: { type: string }
+
+    # ---------------------------------------------------------------- actions
+    ProposeActionRequest:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action: { $ref: "../schemas/action.schema.json" }
+        enforcement: { $ref: "#/components/schemas/EnforcementMode", default: gateway }
+        wait_seconds: { type: integer, minimum: 0, maximum: 30, default: 30 }
+        auto_execute_on_approval: { type: boolean, default: false }
+        idempotency_key: { type: string, minLength: 8, maxLength: 128 }
+
+    MatchedRule:
+      type: object
+      additionalProperties: false
+      required: [policy, policy_version, rule_id, effect, enforcement]
+      properties:
+        policy: { type: string }
+        policy_version: { type: integer, minimum: 1 }
+        rule_id: { type: string }
+        effect: { type: string, enum: [allow, deny, require_approval] }
+        enforcement: { type: string, enum: [enforce, dry_run] }
+
+    Decision:
+      type: object
+      additionalProperties: false
+      required: [outcome, category, risk_score, reason_code, matched_rules]
+      properties:
+        outcome: { type: string, enum: [allow, require_approval, require_flagged_approval, deny] }
+        category: { $ref: "#/components/schemas/Category" }
+        risk_score: { type: integer, minimum: 0, maximum: 100 }
+        reason_code: { $ref: "#/components/schemas/ReasonCode" }
+        message: { type: [string, "null"], description: Human-readable message from the deciding rule, safe to show to the model }
+        matched_rules: { type: array, items: { $ref: "#/components/schemas/MatchedRule" } }
+
+    ApprovalSummary:
+      type: object
+      additionalProperties: false
+      required: [approval_id, status, flagged, required_approvals, approvals_received, expires_at]
+      properties:
+        approval_id: { $ref: "#/components/schemas/ApprovalId" }
+        status: { type: string, enum: [pending, approved, rejected, expired, cancelled, consumed] }
+        flagged: { type: boolean }
+        required_approvals: { type: integer, minimum: 1, maximum: 3 }
+        approvals_received: { type: integer, minimum: 0 }
+        expires_at: { type: string, format: date-time }
+        reason: { type: [string, "null"], description: Approver's comment on rejection }
+
+    ExecutionResult:
+      type: object
+      additionalProperties: false
+      required: [source, status, started_at, finished_at]
+      properties:
+        source: { type: string, enum: [gateway, agent] }
+        status: { type: string, enum: [succeeded, failed, timeout, cancelled] }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+        duration_ms: { type: integer, minimum: 0 }
+        exit_code: { type: [integer, "null"] }
+        stdout: { type: [string, "null"], description: Truncated to 64 KiB, secrets scrubbed }
+        stderr: { type: [string, "null"] }
+        stdout_truncated: { type: boolean }
+        http_status: { type: [integer, "null"] }
+        response_body: { description: JSON value or string (truncated) }
+        rows: { type: [array, "null"], items: { type: object }, description: db_query rows (≤ max_rows) }
+        rows_affected: { type: [integer, "null"] }
+        content: { type: [string, "null"], description: file_read content (encoding as requested) }
+        error_code: { type: [string, "null"] }
+        error_message: { type: [string, "null"] }
+
+    ActionStatus:
+      type: object
+      additionalProperties: false
+      required: [action_id, status, reason_code, action_hash, enforcement_mode, received_at, decision, approval, result]
+      properties:
+        action_id: { $ref: "#/components/schemas/ActionId" }
+        status: { $ref: "#/components/schemas/ActionStatusValue" }
+        reason_code: { $ref: "#/components/schemas/ReasonCode" }
+        action_hash: { $ref: "#/components/schemas/ActionHash" }
+        enforcement_mode: { $ref: "#/components/schemas/EnforcementMode" }
+        received_at: { type: string, format: date-time }
+        decision:
+          oneOf:
+            - { $ref: "#/components/schemas/Decision" }
+            - { type: "null" }
+        approval:
+          oneOf:
+            - { $ref: "#/components/schemas/ApprovalSummary" }
+            - { type: "null" }
+        result:
+          oneOf:
+            - { $ref: "#/components/schemas/ExecutionResult" }
+            - { type: "null" }
+
+    ActionSummary:
+      type: object
+      additionalProperties: false
+      required: [action_id, agent_id, agent_name, type, resource, status, category, risk_score, received_at]
+      properties:
+        action_id: { $ref: "#/components/schemas/ActionId" }
+        agent_id: { $ref: "#/components/schemas/AgentId" }
+        agent_name: { type: string }
+        type: { $ref: "#/components/schemas/ActionTypeValue" }
+        resource: { type: string }
+        status: { $ref: "#/components/schemas/ActionStatusValue" }
+        reason_code: { $ref: "#/components/schemas/ReasonCode" }
+        category: { oneOf: [ { $ref: "#/components/schemas/Category" }, { type: "null" } ] }
+        risk_score: { type: [integer, "null"], minimum: 0, maximum: 100 }
+        approval_status: { type: [string, "null"] }
+        enforcement_mode: { $ref: "#/components/schemas/EnforcementMode" }
+        received_at: { type: string, format: date-time }
+        completed_at: { type: [string, "null"], format: date-time }
+
+    ActionSummaryPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ActionSummary" } }
+        next_cursor: { type: [string, "null"] }
+
+    TimelineEntry:
+      type: object
+      required: [at, event_type, actor_type, actor_id]
+      properties:
+        at: { type: string, format: date-time }
+        event_type: { type: string }
+        actor_type: { type: string, enum: [agent, user, system] }
+        actor_id: { type: string }
+        detail: { type: object }
+
+    ActionDetail:
+      description: Dashboard view of one action (role-checked; parameters shown to Approver/SuperAdmin/Auditor).
+      allOf:
+        - { $ref: "#/components/schemas/ActionSummary" }
+        - type: object
+          required: [canonical_action, action_hash, context, decision, risk_explanation, timeline]
+          properties:
+            canonical_action: { type: object, description: Normalised hashed payload (ADR-0006) }
+            action_hash: { $ref: "#/components/schemas/ActionHash" }
+            context: { type: object, description: "Untrusted, agent-supplied" }
+            delegation_chain: { type: array, items: { $ref: "#/components/schemas/AgentId" } }
+            decision: { oneOf: [ { $ref: "#/components/schemas/Decision" }, { type: "null" } ] }
+            risk_explanation: { type: [object, "null"], description: 07-risk-model.md §5 }
+            approval: { oneOf: [ { $ref: "#/components/schemas/ApprovalSummary" }, { type: "null" } ] }
+            result: { oneOf: [ { $ref: "#/components/schemas/ExecutionResult" }, { type: "null" } ] }
+            timeline: { type: array, items: { $ref: "#/components/schemas/TimelineEntry" } }
+
+    AgentReportedResult:
+      type: object
+      additionalProperties: false
+      required: [status, started_at, finished_at]
+      properties:
+        status: { type: string, enum: [succeeded, failed, timeout, cancelled] }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+        exit_code: { type: [integer, "null"] }
+        http_status: { type: [integer, "null"] }
+        rows_affected: { type: [integer, "null"] }
+        summary: { type: string, maxLength: 4000 }
+        error_message: { type: string, maxLength: 4000 }
+
+    # ---------------------------------------------------------------- agents
+    AgentTokenResponse:
+      type: object
+      required: [access_token, token_type, expires_in, agent_id]
+      properties:
+        access_token: { type: string }
+        token_type: { const: Bearer }
+        expires_in: { type: integer, maximum: 900 }
+        agent_id: { $ref: "#/components/schemas/AgentId" }
+
+    AgentSelf:
+      type: object
+      required: [agent_id, name, status, enforcement_mode, global_kill_switch_engaged]
+      properties:
+        agent_id: { $ref: "#/components/schemas/AgentId" }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/AgentStatus" }
+        enforcement_mode: { $ref: "#/components/schemas/EnforcementMode" }
+        global_kill_switch_engaged: { type: boolean }
+        roles: { type: array, items: { type: string } }
+
+    Agent:
+      type: object
+      required: [agent_id, name, owner_user_id, status, enforcement_mode, max_advisory_category, roles, depth, created_at]
+      properties:
+        agent_id: { $ref: "#/components/schemas/AgentId" }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        owner_user_id: { $ref: "#/components/schemas/UserId" }
+        parent_id: { oneOf: [ { $ref: "#/components/schemas/AgentId" }, { type: "null" } ] }
+        root_id: { $ref: "#/components/schemas/AgentId" }
+        depth: { type: integer, minimum: 0, maximum: 2 }
+        status: { $ref: "#/components/schemas/AgentStatus" }
+        status_reason: { type: [string, "null"] }
+        enforcement_mode: { $ref: "#/components/schemas/EnforcementMode" }
+        max_advisory_category: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        roles: { type: array, items: { type: string } }
+        framework: { type: [string, "null"] }
+        framework_version: { type: [string, "null"] }
+        tags: { type: array, items: { type: string } }
+        last_action_at: { type: [string, "null"], format: date-time }
+        last_bypass_self_test: { type: [object, "null"], description: "{at, passed} — ADR-0005" }
+        created_at: { type: string, format: date-time }
+
+    AgentPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Agent" } }
+        next_cursor: { type: [string, "null"] }
+
+    AgentCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{0,62}$" }
+        description: { type: string, maxLength: 2000 }
+        owner_user_id: { $ref: "#/components/schemas/UserId" }
+        parent_id: { $ref: "#/components/schemas/AgentId" }
+        roles: { type: array, items: { type: string }, maxItems: 20, uniqueItems: true }
+        enforcement_mode: { $ref: "#/components/schemas/EnforcementMode", default: gateway }
+        max_advisory_category: { type: string, enum: [LOW, MEDIUM, HIGH], default: MEDIUM }
+        framework: { type: string, maxLength: 64 }
+        framework_version: { type: string, maxLength: 64 }
+        tags: { type: array, items: { type: string, maxLength: 64 }, maxItems: 20 }
+
+    AgentUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        description: { type: string, maxLength: 2000 }
+        owner_user_id: { $ref: "#/components/schemas/UserId" }
+        enforcement_mode: { $ref: "#/components/schemas/EnforcementMode" }
+        max_advisory_category: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        framework_version: { type: string, maxLength: 64 }
+        tags: { type: array, items: { type: string, maxLength: 64 }, maxItems: 20 }
+
+    ApiKey:
+      type: object
+      required: [key_id, key_prefix, created_at]
+      properties:
+        key_id: { type: string, pattern: "^key_[0-9A-HJKMNP-TV-Z]{26}$" }
+        key_prefix: { type: string, description: "e.g. rk_live_ab12" }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: [string, "null"], format: date-time }
+        revoked_at: { type: [string, "null"], format: date-time }
+        last_used_at: { type: [string, "null"], format: date-time }
+
+    ApiKeyCreated:
+      allOf:
+        - { $ref: "#/components/schemas/ApiKey" }
+        - type: object
+          required: [api_key]
+          properties:
+            api_key: { type: string, description: "Full secret — returned exactly once. Format rk_live_ + 43 base64url chars." }
+
+    AgentCreated:
+      type: object
+      required: [agent, api_key]
+      properties:
+        agent: { $ref: "#/components/schemas/Agent" }
+        api_key: { $ref: "#/components/schemas/ApiKeyCreated" }
+
+    ReasonRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 1000 }
+
+    # ---------------------------------------------------------------- approvals
+    ApprovalVoteRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 2000 }
+        confirmation: { type: string, maxLength: 64, description: "Required for flagged approvals: first 8 hex chars of the action hash" }
+
+    ApprovalListItem:
+      type: object
+      required: [approval_id, action_id, agent_id, agent_name, type, resource, category, risk_score, flagged, status, created_at, expires_at]
+      properties:
+        approval_id: { $ref: "#/components/schemas/ApprovalId" }
+        action_id: { $ref: "#/components/schemas/ActionId" }
+        agent_id: { $ref: "#/components/schemas/AgentId" }
+        agent_name: { type: string }
+        type: { $ref: "#/components/schemas/ActionTypeValue" }
+        resource: { type: string }
+        category: { type: string, enum: [MEDIUM, HIGH] }
+        risk_score: { type: integer, minimum: 0, maximum: 100 }
+        flagged: { type: boolean }
+        status: { type: string, enum: [pending, approved, rejected, expired, cancelled, consumed] }
+        required_approvals: { type: integer }
+        approvals_received: { type: integer }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+
+    ApprovalPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ApprovalListItem" } }
+        next_cursor: { type: [string, "null"] }
+
+    ApprovalDetail:
+      allOf:
+        - { $ref: "#/components/schemas/ApprovalListItem" }
+        - type: object
+          required: [canonical_action, action_hash, confirmation_hint, decision, risk_explanation, votes, outside_agent_roles, you_can_decide]
+          properties:
+            canonical_action: { type: object, description: The exact payload that will execute }
+            action_hash: { $ref: "#/components/schemas/ActionHash" }
+            confirmation_hint: { type: string, description: What to type for flagged approvals }
+            context: { type: object, description: "Untrusted agent-supplied context (shown labelled as such)" }
+            decision: { $ref: "#/components/schemas/Decision" }
+            risk_explanation: { type: object }
+            outside_agent_roles: { type: boolean }
+            forbid_owner_approval: { type: boolean }
+            you_can_decide: { type: boolean, description: "False if the caller is the owner (when forbidden), already voted, or lacks the role" }
+            votes:
+              type: array
+              items:
+                type: object
+                required: [user_id, vote, reason, decided_at]
+                properties:
+                  user_id: { $ref: "#/components/schemas/UserId" }
+                  vote: { type: string, enum: [approve, reject] }
+                  reason: { type: string }
+                  decided_at: { type: string, format: date-time }
+
+    # ---------------------------------------------------------------- policies
+    PolicyWrite:
+      type: object
+      additionalProperties: false
+      required: [source_yaml]
+      properties:
+        source_yaml: { type: string, maxLength: 262144, description: One Policy or Role document (schemas/policy.schema.json) }
+        change_note: { type: string, maxLength: 1000 }
+
+    PolicyDocument:
+      type: object
+      required: [policy_id, kind, name, version, content, updated_at]
+      properties:
+        policy_id: { type: string, pattern: "^pol_[0-9A-HJKMNP-TV-Z]{26}$" }
+        kind: { type: string, enum: [Policy, Role] }
+        name: { type: string }
+        version: { type: integer, minimum: 1 }
+        content: { $ref: "../schemas/policy.schema.json" }
+        source_yaml: { type: string }
+        policy_set_version: { type: integer, minimum: 1 }
+        updated_by: { $ref: "#/components/schemas/UserId" }
+        updated_at: { type: string, format: date-time }
+
+    PolicyDocumentVersion:
+      type: object
+      required: [version, created_at, created_by]
+      properties:
+        version: { type: integer, minimum: 1 }
+        change_note: { type: [string, "null"] }
+        source_yaml: { type: string }
+        created_by: { $ref: "#/components/schemas/UserId" }
+        created_at: { type: string, format: date-time }
+
+    PolicyValidationResult:
+      type: object
+      required: [valid, errors, warnings]
+      properties:
+        valid: { type: boolean }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [document, message]
+            properties:
+              document: { type: string, description: "Document name or index" }
+              pointer: { type: string }
+              message: { type: string }
+        warnings:
+          type: array
+          items:
+            type: object
+            required: [document, code, message]
+            properties:
+              document: { type: string }
+              rule_id: { type: string }
+              code: { type: string, enum: [SHADOWED_RULE, UNUSED_VERB, EMPTY_SCOPE, BROAD_ALLOW, DRY_RUN_ACTIVE] }
+              message: { type: string }
+
+    SimulateRequest:
+      type: object
+      additionalProperties: false
+      required: [agent_id, action]
+      properties:
+        agent_id: { $ref: "#/components/schemas/AgentId" }
+        action: { $ref: "../schemas/action.schema.json" }
+        enforcement: { $ref: "#/components/schemas/EnforcementMode" }
+        draft_source_yaml: { type: string, maxLength: 1048576, description: "Evaluate against current set + these draft documents" }
+
+    SimulateResult:
+      type: object
+      required: [decision, risk_explanation, action_hash, resource]
+      properties:
+        decision: { $ref: "#/components/schemas/Decision" }
+        risk_explanation: { type: object }
+        action_hash: { $ref: "#/components/schemas/ActionHash" }
+        resource: { type: string }
+        dry_run_matches: { type: array, items: { $ref: "#/components/schemas/MatchedRule" } }
+
+    RiskConfigVersion:
+      type: object
+      required: [version, content, created_at]
+      properties:
+        version: { type: integer, minimum: 1 }
+        content: { type: object }
+        change_note: { type: [string, "null"] }
+        created_by: { oneOf: [ { $ref: "#/components/schemas/UserId" }, { type: "null" } ] }
+        created_at: { type: string, format: date-time }
+
+    # ---------------------------------------------------------------- kill switch
+    GlobalStopRequest:
+      type: object
+      additionalProperties: false
+      required: [reason, confirmation]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 1000 }
+        confirmation: { const: "STOP ALL AGENTS" }
+
+    KillSwitchState:
+      type: object
+      required: [global_engaged, suspended_agents]
+      properties:
+        global_engaged: { type: boolean }
+        global_reason: { type: [string, "null"] }
+        global_changed_by: { oneOf: [ { $ref: "#/components/schemas/UserId" }, { type: "null" } ] }
+        global_changed_at: { type: [string, "null"], format: date-time }
+        suspended_agents:
+          type: array
+          items:
+            type: object
+            required: [agent_id, name, reason, since]
+            properties:
+              agent_id: { $ref: "#/components/schemas/AgentId" }
+              name: { type: string }
+              reason: { type: string }
+              since: { type: string, format: date-time }
+              cascade_from: { oneOf: [ { $ref: "#/components/schemas/AgentId" }, { type: "null" } ] }
+
+    # ---------------------------------------------------------------- audit
+    AuditEntry:
+      type: object
+      required: [chain_index, occurred_at, event_type, actor_type, actor_id, subject_type, subject_id, data, sealed]
+      properties:
+        chain_index: { type: [integer, "null"] }
+        occurred_at: { type: string, format: date-time }
+        event_type: { type: string }
+        actor_type: { type: string, enum: [agent, user, system] }
+        actor_id: { type: string }
+        subject_type: { type: string }
+        subject_id: { type: string }
+        request_id: { type: [string, "null"] }
+        data: { type: object, description: Redacted }
+        hash: { type: [string, "null"], description: Hex SHA-256 once sealed }
+        sealed: { type: boolean }
+
+    AuditPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AuditEntry" } }
+        next_cursor: { type: [string, "null"] }
+
+    AuditVerifyJob:
+      type: object
+      required: [job_id, status]
+      properties:
+        job_id: { type: string }
+        status: { type: string, enum: [queued, running, passed, failed] }
+        started_at: { type: [string, "null"], format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        checked_entries: { type: integer }
+        first_failure: { type: [object, "null"], description: "{chain_index, check, message}" }
+        checks:
+          type: object
+          properties:
+            chain: { type: boolean }
+            head: { type: boolean }
+            checkpoints: { type: boolean }
+            freshness: { type: boolean }
+            completeness: { type: boolean }
+
+    # ---------------------------------------------------------------- admin auth
+    AdminTokens:
+      type: object
+      required: [access_token, refresh_token, expires_in, user]
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        expires_in: { type: integer, description: Seconds (access token lifetime, default 900) }
+        user: { $ref: "#/components/schemas/User" }
+
+    User:
+      type: object
+      required: [user_id, email, display_name, role, status]
+      properties:
+        user_id: { $ref: "#/components/schemas/UserId" }
+        email: { type: string, format: email }
+        display_name: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        status: { type: string, enum: [active, disabled] }
+        last_login_at: { type: [string, "null"], format: date-time }
+
+    # ---------------------------------------------------------------- dashboard
+    MetricsOverview:
+      type: object
+      required: [active_agents, actions_today, succeeded_today, failed_today, blocked_today, success_rate, pending_approvals, category_counts_today, cost_today_usd, generated_at]
+      properties:
+        active_agents: { type: integer, minimum: 0 }
+        actions_today: { type: integer, minimum: 0 }
+        succeeded_today: { type: integer, minimum: 0 }
+        failed_today: { type: integer, minimum: 0 }
+        blocked_today: { type: integer, minimum: 0 }
+        success_rate: { type: [number, "null"], minimum: 0, maximum: 1, description: "succeeded / (succeeded + failed); null when no executions" }
+        pending_approvals: { type: integer, minimum: 0 }
+        category_counts_today:
+          type: object
+          required: [LOW, MEDIUM, HIGH, PROHIBITED]
+          properties:
+            LOW: { type: integer }
+            MEDIUM: { type: integer }
+            HIGH: { type: integer }
+            PROHIBITED: { type: integer }
+        cost_today_usd: { type: [number, "null"], description: null until the cost tracker (Phase 15) }
+        generated_at: { type: string, format: date-time }
+
+    UsageRecord:
+      type: object
+      additionalProperties: false
+      required: [provider, model, input_tokens, output_tokens, occurred_at]
+      properties:
+        provider: { type: string, maxLength: 64 }
+        model: { type: string, maxLength: 128 }
+        input_tokens: { type: integer, minimum: 0 }
+        output_tokens: { type: integer, minimum: 0 }
+        action_id: { $ref: "#/components/schemas/ActionId" }
+        occurred_at: { type: string, format: date-time }
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok, degraded, unavailable] }
+        checks:
+          type: object
+          additionalProperties: { type: string, enum: [ok, failed] }
+        version: { type: string }

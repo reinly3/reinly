@@ -1,0 +1,106 @@
+/* Reinly design tokens (task 2.3.2) — source of truth for the dashboard (13.1.2).
+ * The prototype (prototype/index.html) inlines a copy; scripts/validate_design.py checks
+ * the copy matches and that every text/background pair meets WCAG AA contrast.
+ */
+:root {
+  /* ---- neutrals (light) ---- */
+  --color-canvas: #f6f8fa;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-border: #d0d7de;
+  --color-border-strong: #8c959f;
+  --color-text: #1b1f24;
+  --color-text-muted: #57606a;
+  --color-text-inverse: #ffffff;
+
+  /* ---- brand / interactive ---- */
+  --color-primary: #2550d9;
+  --color-primary-hover: #1c3fae;
+  --color-primary-subtle: #e8eefc;
+  --color-focus-ring: #2550d9;
+
+  /* ---- risk categories (never colour alone: always icon + label) ---- */
+  --risk-low-fg: #156140;
+  --risk-low-bg: #e3f4ea;
+  --risk-low-border: #7cc29c;
+  --risk-medium-fg: #7a4d00;
+  --risk-medium-bg: #fff3d6;
+  --risk-medium-border: #e0b25c;
+  --risk-high-fg: #a11a12;
+  --risk-high-bg: #fde8e6;
+  --risk-high-border: #ec8a82;
+  --risk-prohibited-fg: #ffffff;
+  --risk-prohibited-bg: #5c1530;
+  --risk-prohibited-border: #5c1530;
+
+  /* ---- action status ---- */
+  --status-success-fg: #156140;
+  --status-failed-fg: #a11a12;
+  --status-pending-fg: #7a4d00;
+  --status-neutral-fg: #57606a;
+
+  /* ---- emergency ---- */
+  --color-danger: #b3151b;
+  --color-danger-hover: #8e1015;
+  --color-danger-subtle: #fde8e6;
+
+  /* ---- typography ---- */
+  --font-sans: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* ---- spacing, radius, elevation ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+  --shadow-1: 0 1px 2px rgba(27, 31, 36, 0.08);
+  --shadow-2: 0 8px 24px rgba(27, 31, 36, 0.16);
+}
+
+[data-theme="dark"] {
+  --color-canvas: #0d1117;
+  --color-surface: #161b22;
+  --color-surface-raised: #1f2630;
+  --color-border: #30363d;
+  --color-border-strong: #6e7681;
+  --color-text: #e6edf3;
+  --color-text-muted: #9aa5b1;
+  --color-text-inverse: #0d1117;
+  --color-primary: #6d93ff;
+  --color-primary-hover: #8eabff;
+  --color-primary-subtle: #1b2a4d;
+  --color-focus-ring: #6d93ff;
+  --risk-low-fg: #6fdc9c;
+  --risk-low-bg: #10301f;
+  --risk-low-border: #2a6b45;
+  --risk-medium-fg: #ffcb6b;
+  --risk-medium-bg: #3a2a06;
+  --risk-medium-border: #7a5a14;
+  --risk-high-fg: #ff9a92;
+  --risk-high-bg: #3d1210;
+  --risk-high-border: #8a2a24;
+  --risk-prohibited-fg: #ffffff;
+  --risk-prohibited-bg: #8c2149;
+  --risk-prohibited-border: #b8336a;
+  --status-success-fg: #6fdc9c;
+  --status-failed-fg: #ff9a92;
+  --status-pending-fg: #ffcb6b;
+  --status-neutral-fg: #9aa5b1;
+  --color-danger: #f05a60;
+  --color-danger-hover: #ff6369;
+  --color-danger-subtle: #3d1210;
+}

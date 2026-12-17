@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reinly.dev/schemas/v1/action.schema.json",
+  "title": "Reinly canonical action (as proposed by an agent)",
+  "description": "Task 2.2.2. The action an agent proposes. tenant_id and agent_id are NOT part of the request: the server adds them from the authenticated identity before hashing (ADR-0006). See docs/architecture/06-canonical-action.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "type", "target", "parameters"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "type": { "$ref": "#/$defs/ActionType" },
+    "target": { "$ref": "#/$defs/Target" },
+    "parameters": { "type": "object" },
+    "context": { "$ref": "#/$defs/Context" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "enum": ["file_read", "file_write", "file_modify", "file_delete"] } } },
+      "then": { "properties": { "target": { "$ref": "#/$defs/FileTarget" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "terminal_exec" } } },
+      "then": { "properties": { "target": { "$ref": "#/$defs/TerminalTarget" }, "parameters": { "$ref": "#/$defs/TerminalExecParams" } } }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["db_query", "db_write"] } } },
+      "then": { "properties": { "target": { "$ref": "#/$defs/DatabaseTarget" }, "parameters": { "$ref": "#/$defs/DbParams" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "api_call" } } },
+      "then": { "properties": { "target": { "$ref": "#/$defs/HttpTarget" }, "parameters": { "$ref": "#/$defs/ApiCallParams" } } }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["git_commit", "git_push"] } } },
+      "then": { "properties": { "target": { "$ref": "#/$defs/GitTarget" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "other" } } },
+      "then": { "properties": { "target": { "$ref": "#/$defs/OtherTarget" }, "parameters": { "$ref": "#/$defs/OtherParams" } } }
+    },
+    { "if": { "properties": { "type": { "const": "file_read" } } }, "then": { "properties": { "parameters": { "$ref": "#/$defs/FileReadParams" } } } },
+    { "if": { "properties": { "type": { "const": "file_write" } } }, "then": { "properties": { "parameters": { "$ref": "#/$defs/FileWriteParams" } } } },
+    { "if": { "properties": { "type": { "const": "file_modify" } } }, "then": { "properties": { "parameters": { "$ref": "#/$defs/FileModifyParams" } } } },
+    { "if": { "properties": { "type": { "const": "file_delete" } } }, "then": { "properties": { "parameters": { "$ref": "#/$defs/FileDeleteParams" } } } },
+    { "if": { "properties": { "type": { "const": "git_commit" } } }, "then": { "properties": { "parameters": { "$ref": "#/$defs/GitCommitParams" } } } },
+    { "if": { "properties": { "type": { "const": "git_push" } } }, "then": { "properties": { "parameters": { "$ref": "#/$defs/GitPushParams" } } } }
+  ],
+  "$defs": {
+    "ActionType": {
+      "type": "string",
+      "enum": [
+        "file_read", "file_write", "file_modify", "file_delete",
+        "terminal_exec",
+        "db_query", "db_write",
+        "api_call",
+        "git_commit", "git_push",
+        "other"
+      ]
+    },
+    "Name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,62}$" },
+    "Target": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": { "kind": { "enum": ["file", "terminal", "database", "http", "git", "other"] } }
+    },
+    "FileTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "root", "path"],
+      "properties": {
+        "kind": { "const": "file" },
+        "root": { "$ref": "#/$defs/Name", "description": "Registered file root (e.g. 'workspace'). Paths outside the root are rejected." },
+        "path": { "type": "string", "minLength": 1, "maxLength": 4096, "description": "Path relative to the root. Normalised server-side; '..' escaping the root is rejected." }
+      }
+    },
+    "TerminalTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "sandbox"],
+      "properties": {
+        "kind": { "const": "terminal" },
+        "sandbox": { "$ref": "#/$defs/Name", "description": "Registered sandbox profile (image, mounts, limits), e.g. 'default'." }
+      }
+    },
+    "DatabaseTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "connection"],
+      "properties": {
+        "kind": { "const": "database" },
+        "connection": { "$ref": "#/$defs/Name", "description": "Registered connection held in the gateway vault, e.g. 'app_db'." }
+      }
+    },
+    "HttpTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "url"],
+      "properties": {
+        "kind": { "const": "http" },
+        "url": { "type": "string", "format": "uri", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://", "maxLength": 2048 }
+      }
+    },
+    "GitTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "repo"],
+      "properties": {
+        "kind": { "const": "git" },
+        "repo": { "$ref": "#/$defs/Name", "description": "Registered repository (working copy + remote credentials in the gateway)." }
+      }
+    },
+    "OtherTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "resource"],
+      "properties": {
+        "kind": { "const": "other" },
+        "resource": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
+    },
+    "Encoding": { "enum": ["utf-8", "base64"] },
+    "FileReadParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "encoding": { "$ref": "#/$defs/Encoding", "default": "utf-8" },
+        "max_bytes": { "type": "integer", "minimum": 1, "maximum": 10485760, "default": 1048576 }
+      }
+    },
+    "FileWriteParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content"],
+      "properties": {
+        "content": { "type": "string", "maxLength": 1048576 },
+        "encoding": { "$ref": "#/$defs/Encoding", "default": "utf-8" },
+        "overwrite": { "type": "boolean", "default": false },
+        "create_dirs": { "type": "boolean", "default": false }
+      }
+    },
+    "FileModifyParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["patch"],
+      "properties": {
+        "patch": { "type": "string", "maxLength": 1048576, "description": "Unified diff against the current file content." }
+      }
+    },
+    "FileDeleteParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "recursive": { "type": "boolean", "default": false } }
+    },
+    "TerminalExecParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [ { "required": ["argv"] }, { "required": ["shell"] } ],
+      "properties": {
+        "argv": { "type": "array", "minItems": 1, "maxItems": 256, "items": { "type": "string", "maxLength": 8192 } },
+        "shell": { "type": "string", "maxLength": 16384, "description": "Shell string run with /bin/sh -c. Scored higher risk than argv because it is harder to analyse." },
+        "cwd": { "type": "string", "maxLength": 4096 },
+        "env": { "type": "object", "maxProperties": 64, "additionalProperties": { "type": "string", "maxLength": 4096 } },
+        "stdin": { "type": "string", "maxLength": 1048576 },
+        "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 3600, "default": 60 }
+      }
+    },
+    "DbParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sql"],
+      "properties": {
+        "sql": { "type": "string", "minLength": 1, "maxLength": 65536 },
+        "params": { "type": "array", "maxItems": 1000 },
+        "max_rows": { "type": "integer", "minimum": 1, "maximum": 100000, "default": 1000 },
+        "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 600, "default": 30 }
+      }
+    },
+    "ApiCallParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method"],
+      "properties": {
+        "method": { "enum": ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] },
+        "headers": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": { "not": { "pattern": "(?i)^(authorization|cookie|proxy-authorization|x-api-key)$" } },
+          "additionalProperties": { "type": "string", "maxLength": 8192 },
+          "description": "Auth headers are forbidden: credentials are injected by the gateway from credential_ref."
+        },
+        "body": { "description": "JSON body (any JSON value) when body_encoding is 'json'; a string otherwise." },
+        "body_encoding": { "enum": ["json", "text", "base64"], "default": "json" },
+        "credential_ref": { "$ref": "#/$defs/Name" },
+        "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 300, "default": 30 }
+      }
+    },
+    "GitCommitParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branch", "message"],
+      "properties": {
+        "branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 10000 },
+        "paths": { "type": "array", "items": { "type": "string", "maxLength": 4096 }, "maxItems": 10000, "description": "Paths to stage; omitted = all changes in the working copy." }
+      }
+    },
+    "GitPushParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branch"],
+      "properties": {
+        "branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "remote": { "type": "string", "default": "origin", "maxLength": 255 },
+        "force": { "type": "boolean", "default": false }
+      }
+    },
+    "OtherParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation"],
+      "properties": {
+        "operation": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "arguments": { "type": "object" }
+      }
+    },
+    "Context": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Informational only. NOT hashed and never used to grant anything. agent_reasoning is untrusted text and is displayed as such.",
+      "properties": {
+        "framework": { "type": "string", "maxLength": 64 },
+        "framework_version": { "type": "string", "maxLength": 64 },
+        "sdk_version": { "type": "string", "maxLength": 64 },
+        "tool_name": { "type": "string", "maxLength": 255 },
+        "session_id": { "type": "string", "maxLength": 128 },
+        "parent_action_id": { "type": "string", "pattern": "^act_[0-9A-HJKMNP-TV-Z]{26}$" },
+        "delegation_chain": { "type": "array", "maxItems": 10, "items": { "type": "string", "pattern": "^agt_[0-9A-HJKMNP-TV-Z]{26}$" } },
+        "agent_reasoning": { "type": "string", "maxLength": 4000 },
+        "labels": { "type": "object", "maxProperties": 20, "additionalProperties": { "type": "string", "maxLength": 256 } }
+      }
+    }
+  }
+}
