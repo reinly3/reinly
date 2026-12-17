@@ -1,0 +1,7 @@
+# Gitleaks config: default rules plus allowlist for documented local-only example values.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local-only example configuration"
+paths = ['''\.env\.example$''']

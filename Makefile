@@ -1,0 +1,34 @@
+# Common developer commands. Run `make help`.
+.PHONY: help install check check-backend check-sdk lint format test hooks tasks-progress
+
+PY_PACKAGES := backend sdk-python
+
+help:  ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
+
+install:  ## Install all Python packages in editable mode with dev tools
+	for p in $(PY_PACKAGES); do pip install -e "$$p[dev]"; done
+	pip install pre-commit pyyaml
+
+hooks:  ## Install git pre-commit hooks
+	pre-commit install
+
+check: check-backend check-sdk  ## Lint, type check and test everything
+
+check-backend:  ## Lint, type check and test the backend
+	cd backend && ruff check . && ruff format --check . && mypy && pytest
+
+check-sdk:  ## Lint, type check and test the SDK
+	cd sdk-python && ruff check . && ruff format --check . && mypy && pytest
+
+lint:  ## Lint all Python code
+	for p in $(PY_PACKAGES); do (cd $$p && ruff check . && ruff format --check .) || exit 1; done
+
+format:  ## Auto-format all Python code
+	for p in $(PY_PACKAGES); do (cd $$p && ruff check --fix . && ruff format .); done
+
+test:  ## Run all unit tests
+	for p in $(PY_PACKAGES); do (cd $$p && pytest) || exit 1; done
+
+tasks-progress:  ## Print progress per phase from docs/development/tasks.yaml
+	python scripts/tasks_progress.py
