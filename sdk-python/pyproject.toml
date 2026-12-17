@@ -35,3 +35,6 @@ packages = ["reinly"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-ra --strict-markers"
+markers = [
+  "integration: needs a running Reinly server or other external services",
+]

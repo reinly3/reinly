@@ -111,7 +111,7 @@ paths:
                 context: { framework: langchain, tool_name: delete_path, session_id: s-42 }
               enforcement: gateway
               wait_seconds: 30
-              idempotency_key: "7c1e1b0e-4f7d-4b36-9a43-0a5f2b0f9b11"
+              idempotency_key: "example-retry-key-0001"
       responses:
         "200":
           description: Final or decided state reached within wait_seconds (succeeded, failed, blocked, approved in advisory mode …)
