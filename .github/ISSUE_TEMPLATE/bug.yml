@@ -1,0 +1,31 @@
+name: Bug report
+description: Something does not work as expected
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [backend, sdk-python, dashboard, infra, docs, ci]
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security
+      options:
+        - label: This could let an action bypass governance or leak secrets (if so, do NOT give details here — contact the maintainers privately)

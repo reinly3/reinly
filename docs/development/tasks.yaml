@@ -1,0 +1,3390 @@
+# Reinly task list: machine-readable copy of the detailed project schedule.
+#
+# Source: AI_Agent_Governance_Platform_Detailed_Project_Schedule.pdf (365 tasks).
+# This file is the single source of truth for task status. Update it in the same PR
+# as the work. scripts/sync_issues.py creates and updates GitHub issues from it.
+#
+# Fields
+#   status:    todo | in_progress | review | done | blocked
+#   executor:  ai    = can be implemented by an AI agent (always with human PR review)
+#              human = needs people (meetings, sign-offs, external tests, decisions)
+#   estimate_days: ideal working days for one person; null = ongoing or research
+#   pr:        number of the PR that delivers the task, once one exists
+
+milestones:
+  M0: Kickoff ready (end W2)
+  M1: Design frozen (end W4)
+  M2: Core backend alpha (end W10)
+  M3: Approval + Gateway + Kill switch (end W14)
+  M4: 'MVP: SDK + dashboard (end W18)'
+  M5: Beta (end W24)
+  M6: v1.0 release (end W28)
+  M7: Post-launch (W29+)
+phases:
+  1:
+    name: Discovery and Setup
+    weeks: W1-W2
+    milestone: M0
+  2:
+    name: Architecture and Design
+    weeks: W3-W4
+    milestone: M1
+  3:
+    name: Foundation and Infrastructure
+    weeks: W3-W6
+    milestone: M2
+  4:
+    name: Authentication and Agent Registry
+    weeks: W5-W6
+    milestone: M2
+  5:
+    name: Action Interception and Audit Logging
+    weeks: W6-W8
+    milestone: M2
+  6:
+    name: Policy Engine and RBAC
+    weeks: W6-W9
+    milestone: M2
+  7:
+    name: Risk Assessment Engine
+    weeks: W7-W10
+    milestone: M2
+  8:
+    name: Decision Engine
+    weeks: W10
+    milestone: M2
+  9:
+    name: Human Approval Service
+    weeks: W11-W12
+    milestone: M3
+  10:
+    name: Execution Gateway
+    weeks: W11-W14
+    milestone: M3
+  11:
+    name: Kill Switch
+    weeks: W13-W14
+    milestone: M3
+  12:
+    name: Python SDK and Framework Adapters
+    weeks: W11-W16
+    milestone: M4
+  13:
+    name: Admin Dashboard MVP
+    weeks: W11-W17
+    milestone: M4
+  14:
+    name: MVP Integration, Testing and Demo
+    weeks: W17-W18
+    milestone: M4
+  15:
+    name: Cost Tracker
+    weeks: W19-W20
+    milestone: M5
+  16:
+    name: Advanced Analytics and Risk Monitoring
+    weeks: W20-W22
+    milestone: M5
+  17:
+    name: Additional Adapters and Integrations
+    weeks: W21-W24
+    milestone: M5
+  18:
+    name: Hardening, Security and Performance
+    weeks: W23-W26
+    milestone: M6
+  19:
+    name: Documentation, Packaging and Release
+    weeks: W25-W28
+    milestone: M6
+  20:
+    name: Post-Launch
+    weeks: W29+
+    milestone: M7
+
+tasks:
+- id: 1.1.1
+  title: Review project overview with all stakeholders and list open questions
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: review
+  pr: 2
+- id: 1.1.2
+  title: 'Define personas: Admin, Security Officer, Developer integrating SDK, Auditor'
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: [1.1.1]
+  executor: ai
+  status: review
+  pr: 2
+- id: 1.1.3
+  title: Write user stories for all 8 core components
+  phase: 1
+  milestone: M0
+  estimate_days: 3.0
+  depends_on: [1.1.2]
+  executor: ai
+  status: review
+  pr: 2
+- id: 1.1.4
+  title: Define MVP scope vs post-MVP scope in writing
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: [1.1.3]
+  executor: ai
+  status: review
+  pr: 2
+- id: 1.1.5
+  title: 'Define non-functional requirements: latency budget per decision, throughput, availability, retention'
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 2
+- id: 1.1.6
+  title: Define success metrics (e.g. 100% of actions logged, zero bypass, p95 decision latency)
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 2
+- id: 1.1.7
+  title: Competitive review of governance and observability tools to confirm differentiator
+  phase: 1
+  milestone: M0
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 2
+- id: 1.1.8
+  title: 'Define threat model draft: agent bypass, prompt injection, replay, insider abuse'
+  phase: 1
+  milestone: M0
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 2
+- id: 1.1.9
+  title: Create risk register (technical, schedule, security)
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 2
+- id: 1.2.1
+  title: Create monorepo (backend, sdk-python, dashboard, docs, infra)
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 3
+- id: 1.2.2
+  title: Define branching strategy and PR review rules
+  phase: 1
+  milestone: M0
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 3
+- id: 1.2.3
+  title: Define coding standards, linters, formatters, pre-commit hooks
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 3
+- id: 1.2.4
+  title: 'Set up CI pipeline: lint, unit tests, build on every PR'
+  phase: 1
+  milestone: M0
+  estimate_days: 2.0
+  depends_on: [1.2.1]
+  executor: ai
+  status: review
+  pr: 3
+- id: 1.2.5
+  title: Set up project tracker (issues from this schedule)
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 3
+- id: 1.2.6
+  title: Set up shared secrets management for dev
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 3
+- id: 1.2.7
+  title: Define Definition of Done and release checklist
+  phase: 1
+  milestone: M0
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 3
+- id: 1.2.8
+  title: Create ADR (architecture decision record) template
+  phase: 1
+  milestone: M0
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 3
+- id: 1.2.9
+  title: Agree on sprint cadence (2-week sprints) and ceremonies
+  phase: 1
+  milestone: M0
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: review
+  pr: 3
+- id: 1.2.10
+  title: Kickoff meeting, role assignment, communication channels
+  phase: 1
+  milestone: M0
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: 1.2.11
+  title: Milestone M0 sign-off
+  phase: 1
+  milestone: M0
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: 1.2.12
+  title: 'Procure accounts: cloud, container registry, domain, error tracking'
+  phase: 1
+  milestone: M0
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: 2.1.1
+  title: 'Draw high-level architecture: Agent, SDK, Governance API, engines, gateway, dashboard, datastores'
+  phase: 2
+  milestone: M1
+  estimate_days: 2.0
+  depends_on: [M0]
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.1.2
+  title: 'Decide deployment topology: monolith-first modular services vs microservices (ADR)'
+  phase: 2
+  milestone: M1
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.1.3
+  title: Define the request lifecycle (Authenticate, Log, Policy, Risk, Decision, Approval, Execute, Record) as sequence diagrams
+  phase: 2
+  milestone: M1
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.1.4
+  title: Define sync vs async paths (what must block the agent, what can be queued)
+  phase: 2
+  milestone: M1
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.1.5
+  title: 'Design "no-bypass" strategy: gateway-held credentials, network isolation, signed execution tokens'
+  phase: 2
+  milestone: M1
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.1.6
+  title: 'Design approval binding: hash of canonical action payload plus nonce plus expiry'
+  phase: 2
+  milestone: M1
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.1.7
+  title: 'Design failure modes: fail-closed behavior when governance is unreachable'
+  phase: 2
+  milestone: M1
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.1.8
+  title: Design multi-agent and collaboration identity model (parent/child agents, delegation)
+  phase: 2
+  milestone: M1
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.2.1
+  title: 'Design database schema: agents, api_keys, roles, permissions, policies, actions, decisions, approvals, executions, audit_log, costs, kill_switch_state'
+  phase: 2
+  milestone: M1
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.2.2
+  title: Design canonical Action schema (type, target, parameters, agent, context, timestamp, correlation id)
+  phase: 2
+  milestone: M1
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.2.3
+  title: 'Define risk score model: features, weights, thresholds (initial values)'
+  phase: 2
+  milestone: M1
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.2.4
+  title: 'Define policy language/format (JSON/YAML schema, priority, effect: allow/deny/require_approval)'
+  phase: 2
+  milestone: M1
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.2.5
+  title: Write OpenAPI specification for all governance endpoints
+  phase: 2
+  milestone: M1
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.2.6
+  title: Define WebSocket/SSE event contracts for live feed
+  phase: 2
+  milestone: M1
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.2.7
+  title: Define audit log integrity design (hash chain, append-only)
+  phase: 2
+  milestone: M1
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.2.8
+  title: Define error codes and SDK exception hierarchy
+  phase: 2
+  milestone: M1
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.3.1
+  title: Wireframes for all 7 dashboard sections plus login and settings
+  phase: 2
+  milestone: M1
+  estimate_days: 4.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.3.2
+  title: 'Design system: colors for risk levels, components, typography'
+  phase: 2
+  milestone: M1
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 2.3.3
+  title: Clickable prototype review with stakeholders
+  phase: 2
+  milestone: M1
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: 2.3.4
+  title: 'Milestone M1 sign-off: design freeze'
+  phase: 2
+  milestone: M1
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: 3.1.1
+  title: Scaffold backend service with config, logging, health endpoint
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.1.2
+  title: Set up PostgreSQL locally via Docker Compose
+  phase: 3
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.1.3
+  title: Set up Redis locally (cache, pub/sub, queues)
+  phase: 3
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.1.4
+  title: Set up ORM and migration tool, first migration
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.1.5
+  title: Implement base repository/service layers and dependency injection
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.1.6
+  title: Implement global error handling and structured error responses
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.1.7
+  title: Implement request ID/correlation ID middleware
+  phase: 3
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.1.8
+  title: Implement environment-based config and secrets loading
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.1.9
+  title: Implement structured JSON logging with redaction of secrets
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.1
+  title: Dockerfiles for backend and dashboard
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.2
+  title: Docker Compose for full local stack
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.3
+  title: Provision dev and staging environments
+  phase: 3
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.4
+  title: CD pipeline to staging on merge to main
+  phase: 3
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: [3.2.3]
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.5
+  title: 'Set up observability for the platform itself: metrics, traces, error tracking'
+  phase: 3
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.6
+  title: Database backup and restore procedure on staging
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.7
+  title: Seed data scripts and test fixtures
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.8
+  title: 'Test framework setup: unit, integration, contract tests'
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.9
+  title: Dependency and container vulnerability scanning in CI
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.10
+  title: Basic rate limiting middleware
+  phase: 3
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 3.2.11
+  title: Developer onboarding README and make/just commands
+  phase: 3
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.1.1
+  title: Agents table and model (name, framework, owner, status, metadata)
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.1.2
+  title: POST /agents register agent endpoint
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.1.3
+  title: GET/PATCH/DELETE /agents endpoints with pagination and filters
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.1.4
+  title: Generate unique agent ID and secure API key (hashed at rest)
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.1.5
+  title: API key rotation and revocation
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.1.6
+  title: 'Agent status model: active, suspended, deactivated'
+  phase: 4
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.1.7
+  title: 'Agent metadata: framework type, version, owner, description, tags'
+  phase: 4
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.1.8
+  title: Parent/child agent relationship for multi-agent systems
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.1
+  title: API key authentication middleware for agent requests
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.2
+  title: Short-lived JWT/session token exchange for agents
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.3
+  title: Admin user model and password hashing
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.4
+  title: Admin login, JWT access and refresh tokens
+  phase: 4
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.5
+  title: Optional SSO/OIDC hooks (design only for MVP)
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.6
+  title: Brute-force protection and login rate limits
+  phase: 4
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.7
+  title: Reject all calls from unauthenticated or suspended agents
+  phase: 4
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.8
+  title: Unit and integration tests for auth flows
+  phase: 4
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.9
+  title: Security review of auth implementation
+  phase: 4
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: 4.2.10
+  title: Auth API documentation
+  phase: 4
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.11
+  title: Audit log entry for every auth event
+  phase: 4
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 4.2.12
+  title: Seed default admin and bootstrap procedure
+  phase: 4
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.1.1
+  title: Implement canonical Action model and validation
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: [2.2.2]
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.1.2
+  title: POST /actions/propose endpoint (accepts proposed action, returns decision)
+  phase: 5
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.1.3
+  title: 'Normalize action types: file_read, file_write, file_delete, file_modify, terminal_exec, db_query, db_write, api_call, git_commit, other'
+  phase: 5
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.1.4
+  title: Target normalization (canonical paths, hostnames, table names, URL parsing)
+  phase: 5
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.1.5
+  title: Parameter sanitization and size limits
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.1.6
+  title: Idempotency keys for repeated submissions
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.1.7
+  title: 'Action lifecycle states: proposed, evaluating, pending_approval, approved, rejected, blocked, executing, succeeded, failed, cancelled'
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.1.8
+  title: State transition guard (no illegal transitions)
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.1
+  title: Actions and audit_log tables with indexes
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.2
+  title: Log every proposed action with agent, type, target, parameters, timestamp, status
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.3
+  title: Log decision, risk score, matched policies and rules per action
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.4
+  title: Log execution result and duration
+  phase: 5
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.5
+  title: Append-only enforcement and hash-chain integrity
+  phase: 5
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.6
+  title: Sensitive parameter redaction at log time (secrets, tokens)
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.7
+  title: 'Query API: filter by agent, type, risk, status, date range, with pagination'
+  phase: 5
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.8
+  title: Audit log export (CSV/JSON)
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.9
+  title: Integrity verification tool for the hash chain
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.10
+  title: Retention policy configuration
+  phase: 5
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.11
+  title: Tests for logging completeness (every path writes a log)
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 5.2.12
+  title: Publish live events to Redis pub/sub for the dashboard feed
+  phase: 5
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.1.1
+  title: Roles and permissions tables
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.1.2
+  title: 'Permission verbs: read, write, modify, delete, execute'
+  phase: 6
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.1.3
+  title: Default roles for agents (read-only, developer, ops, restricted)
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.1.4
+  title: Assign roles to agents (API and model)
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.1.5
+  title: 'Admin roles for dashboard users: Super Admin, Approver, Auditor (read-only)'
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.1.6
+  title: RBAC enforcement on admin API endpoints
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.1.7
+  title: 'Resource model: resource types, patterns, sensitivity labels'
+  phase: 6
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.1
+  title: Policy schema implementation (conditions, effect, priority, scope)
+  phase: 6
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: [2.2.4]
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.2
+  title: Policy CRUD API with versioning
+  phase: 6
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.3
+  title: Policy validation and linting (conflicting or unreachable rules)
+  phase: 6
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.4
+  title: Resource pattern matching (glob for paths, regex for commands, URL patterns)
+  phase: 6
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.5
+  title: Restricted resource lists (e.g. /etc/** , .env , production DB)
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.6
+  title: Prohibited command patterns (e.g. rm -rf / , DROP DATABASE )
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.7
+  title: Approval requirement flags per policy
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.8
+  title: 'Policy scoping: global, per role, per agent'
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.9
+  title: Default policy pack shipped with the product
+  phase: 6
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.2.10
+  title: Policy import/export (YAML/JSON)
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.3.1
+  title: Policy evaluation engine (matches action to policies, resolves priority)
+  phase: 6
+  milestone: M2
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.3.2
+  title: 'Conflict resolution rule: explicit deny overrides allow; default deny'
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.3.3
+  title: Policy violation overrides risk score (PROHIBITED regardless of score)
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.3.4
+  title: Policy cache with invalidation on change
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.3.5
+  title: Policy dry-run / simulation endpoint (test an action against policies)
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.3.6
+  title: Policy change audit trail (who changed what)
+  phase: 6
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.3.7
+  title: 'Unit tests: large matrix of allow/deny cases'
+  phase: 6
+  milestone: M2
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 6.3.8
+  title: 'Performance test: policy evaluation under 10 ms p95'
+  phase: 6
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.1
+  title: Feature extractor framework (pluggable extractors)
+  phase: 7
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.2
+  title: Action type feature (base risk per type)
+  phase: 7
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.3
+  title: 'Target resource feature: path depth, system dirs, config files, secrets files'
+  phase: 7
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.4
+  title: Resource sensitivity feature from labels
+  phase: 7
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.5
+  title: 'Terminal command analysis: tokenizer, flags ( -rf , --force ), pipes, sudo, redirects'
+  phase: 7
+  milestone: M2
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.6
+  title: 'SQL analysis: statement type, WHERE-less UPDATE/DELETE, DDL detection'
+  phase: 7
+  milestone: M2
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.7
+  title: 'API call analysis: method, host (internal/external), payment or auth endpoints'
+  phase: 7
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.8
+  title: 'File operation scope: single file vs recursive/bulk'
+  phase: 7
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.9
+  title: 'Agent permission features: has permission, scope exceeded'
+  phase: 7
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.10
+  title: Potential impact estimation (reversibility, blast radius)
+  phase: 7
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.1.11
+  title: 'Agent history features: recent denial rate, unusual frequency'
+  phase: 7
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.2.1
+  title: Weighted rule engine definition (rules, weights, caps)
+  phase: 7
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.2.2
+  title: Score aggregation to 0 to 100 with normalization
+  phase: 7
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.2.3
+  title: 'Threshold configuration: Low, Medium, High boundaries'
+  phase: 7
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.2.4
+  title: 'Category classification: LOW, MEDIUM, HIGH, PROHIBITED'
+  phase: 7
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.2.5
+  title: 'Explanation output: which rules fired and their contribution'
+  phase: 7
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.2.6
+  title: Admin-configurable weights via API
+  phase: 7
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.2.7
+  title: Test suite of at least 200 labeled sample actions with expected categories
+  phase: 7
+  milestone: M2
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.2.8
+  title: Calibration review with security stakeholders and weight tuning
+  phase: 7
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: 7.2.9
+  title: 'Performance target: under 20 ms p95 per assessment'
+  phase: 7
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 7.2.10
+  title: Extension point for future ML-based scoring (interface only)
+  phase: 7
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.1'
+  title: Decision service combining policy result and risk score
+  phase: 8
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: [6.3.1, 7.2.4]
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.2'
+  title: 'Enforce rule: policy deny or prohibited overrides any score'
+  phase: 8
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.3'
+  title: 'Map decision to outcome: auto-execute, require approval, flagged approval, block'
+  phase: 8
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.4'
+  title: Persist decision with full reasoning in audit log
+  phase: 8
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.5'
+  title: Fail-closed behavior on engine error
+  phase: 8
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.6'
+  title: Decision response schema returned to SDK
+  phase: 8
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.7'
+  title: 'Tests: all combinations of policy result and risk category'
+  phase: 8
+  milestone: M2
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.8'
+  title: Fuzz tests for decision edge cases
+  phase: 8
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.9'
+  title: 'End-to-end API test: propose action to decision'
+  phase: 8
+  milestone: M2
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '8.10'
+  title: 'Milestone M2 review: core backend alpha demo'
+  phase: 8
+  milestone: M2
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '9.1'
+  title: Approvals table and model
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.2'
+  title: Create approval request when decision is MEDIUM or HIGH
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.3'
+  title: 'Bind approval to exact action: hash of canonical payload'
+  phase: 9
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.4'
+  title: Approval expiry (TTL) and automatic rejection on timeout
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.5'
+  title: GET /approvals pending list with filters
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.6'
+  title: POST /approvals/{id}/approve and /reject with reason
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.7'
+  title: Only authorized approver roles may decide
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.8'
+  title: Prevent self-approval and double decisions
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.9'
+  title: 'Pause/resume mechanism: SDK long-poll, webhook or callback for approval result'
+  phase: 9
+  milestone: M3
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.10'
+  title: Re-verify hash and agent status at resume time
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.11'
+  title: 'HIGH risk flagged approvals: require explicit confirmation text and optional second approver'
+  phase: 9
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.12'
+  title: Real-time notification to dashboard on new approval
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.13'
+  title: 'Notification channels: email and webhook (Slack later)'
+  phase: 9
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.14'
+  title: Approval audit trail (who, when, reason)
+  phase: 9
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.15'
+  title: 'Tests: tampered payload after approval must fail'
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.16'
+  title: 'Tests: expired, rejected and replayed approvals'
+  phase: 9
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '9.17'
+  title: Approval API documentation
+  phase: 9
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.1.1
+  title: 'Gateway service design: executes on behalf of agents using gateway-held credentials'
+  phase: 10
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.1.2
+  title: 'Execution token: single-use, signed, bound to approved action hash'
+  phase: 10
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.1.3
+  title: Verify decision and token before any execution
+  phase: 10
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.1.4
+  title: Executor plugin interface (one executor per resource type)
+  phase: 10
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.1.5
+  title: Timeouts, resource limits and cancellation hooks per execution
+  phase: 10
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.1.6
+  title: Capture stdout, stderr, return values and exit codes
+  phase: 10
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.1.7
+  title: Record execution result to audit log
+  phase: 10
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.1.8
+  title: Block and log all unauthorized execution attempts
+  phase: 10
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.2.1
+  title: 'File executor: read, write, modify, delete within allowed roots'
+  phase: 10
+  milestone: M3
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.2.2
+  title: Path traversal and symlink escape protection
+  phase: 10
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.2.3
+  title: 'Terminal executor: sandboxed shell (container or restricted user)'
+  phase: 10
+  milestone: M3
+  estimate_days: 4.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.2.4
+  title: Command allow/deny enforcement at execution time
+  phase: 10
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.2.5
+  title: 'Database executor: query execution with read-only and write modes'
+  phase: 10
+  milestone: M3
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.2.6
+  title: Query timeout and row-limit controls
+  phase: 10
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.2.7
+  title: HTTP/API executor with allowed host list and secret injection
+  phase: 10
+  milestone: M3
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.2.8
+  title: 'Git executor: commit, push with branch protection rules'
+  phase: 10
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.2.9
+  title: Execution sandbox hardening (no network by default, read-only mounts)
+  phase: 10
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.3.1
+  title: 'Credential vault: agents never hold real credentials'
+  phase: 10
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.3.2
+  title: Network isolation guidance and reference deployment
+  phase: 10
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.3.3
+  title: 'Bypass test suite: attempt direct access, forged tokens, replayed tokens'
+  phase: 10
+  milestone: M3
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.3.4
+  title: Penetration test round 1 on gateway
+  phase: 10
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: 10.3.5
+  title: Gateway load test
+  phase: 10
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 10.3.6
+  title: 'Milestone M3 review: end-to-end demo for each executor'
+  phase: 10
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '11.1'
+  title: Kill switch state storage (per-agent and global) in Redis plus DB
+  phase: 11
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.2'
+  title: POST /agents/{id}/suspend and /resume
+  phase: 11
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.3'
+  title: POST /kill-switch/global emergency stop and release
+  phase: 11
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.4'
+  title: Check kill switch state at the top of every decision
+  phase: 11
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.5'
+  title: Check kill switch state again at execution time
+  phase: 11
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.6'
+  title: Reject new actions from suspended agents with clear error
+  phase: 11
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.7'
+  title: Invalidate pending approvals and tokens for suspended agents
+  phase: 11
+  milestone: M3
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.8'
+  title: Cancel in-flight executions where the executor supports it
+  phase: 11
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.9'
+  title: Propagate state to SDKs fast (push channel plus polling fallback)
+  phase: 11
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.10'
+  title: Require reason and confirmation for global stop; audit log entry
+  phase: 11
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.11'
+  title: 'Tests: kill during pending approval, during execution, global stop'
+  phase: 11
+  milestone: M3
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.12'
+  title: Measure time-to-effect and set target (under 2 seconds)
+  phase: 11
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '11.13'
+  title: Kill switch API documentation
+  phase: 11
+  milestone: M3
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.1
+  title: SDK package scaffold, typing, versioning
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.2
+  title: Client class with config (base URL, API key, timeouts, retries)
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.3
+  title: Agent registration and login helpers
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.4
+  title: propose_action() with typed Action objects
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.5
+  title: '@governed decorator to wrap any function or tool'
+  phase: 12
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.6
+  title: Context manager for governed sections
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.7
+  title: 'Approval wait: blocking, async and callback modes'
+  phase: 12
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.8
+  title: Sync and async client variants
+  phase: 12
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.9
+  title: 'Exceptions: ActionBlocked, ApprovalRejected, ApprovalTimeout, AgentSuspended'
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.10
+  title: Fail-closed default with configurable behavior
+  phase: 12
+  milestone: M4
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.11
+  title: Retry, backoff, and circuit breaker
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.12
+  title: Offline buffering of log-only events
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.1.13
+  title: SDK unit tests and mock server for tests
+  phase: 12
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.2.1
+  title: Standard adapter interface (tool wrapper protocol)
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.2.2
+  title: 'LangChain adapter: wrap tools and callbacks'
+  phase: 12
+  milestone: M4
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.2.3
+  title: Example agent using LangChain with governance
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.2.4
+  title: Adapter conformance test suite
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.2.5
+  title: Custom/plain Python agent example
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.2.6
+  title: 'Quickstart guide: governed agent in 10 minutes'
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.2.7
+  title: Publish SDK to private index for testing
+  phase: 12
+  milestone: M4
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 12.2.8
+  title: Developer feedback round on SDK ergonomics
+  phase: 12
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: 13.1.1
+  title: Frontend project scaffold, routing, state management
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.1.2
+  title: Implement design system components (buttons, tables, badges, modals)
+  phase: 13
+  milestone: M4
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.1.3
+  title: API client layer generated from OpenAPI
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.1.4
+  title: Login page, session handling, token refresh, logout
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.1.5
+  title: 'App shell: sidebar, header, role-aware navigation'
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.1.6
+  title: WebSocket/SSE client with reconnect
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.1.7
+  title: Global error, loading and empty states
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.2.1
+  title: 'Metric cards: active agents, actions today, success/failure, success rate, pending approvals'
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.2.2
+  title: Metrics aggregation API endpoints
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.2.3
+  title: Cost metric card placeholder (wired in Phase 15)
+  phase: 13
+  milestone: M4
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.3.1
+  title: Agents list with status, identity, permissions, current activity
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.3.2
+  title: Register agent form and API key reveal-once modal
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.3.3
+  title: 'Agent detail page: history, role assignments, stats'
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.3.4
+  title: Edit permissions and role assignment UI
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.4.1
+  title: Real-time feed list (type, target, risk score and category, execution and approval status)
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.4.2
+  title: Filters and search (agent, risk, status)
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.4.3
+  title: 'Action detail drawer: params, matched rules, risk explanation, timeline'
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.5.1
+  title: Pending approvals list with live updates
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.5.2
+  title: Approval detail view with exact action payload and risk reasoning
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.5.3
+  title: Approve and reject buttons with reason field and confirmation for HIGH
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.5.4
+  title: Browser notification and badge counter
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.6.1
+  title: Policy list and detail view
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.6.2
+  title: Policy editor (form plus raw YAML/JSON mode) with validation
+  phase: 13
+  milestone: M4
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.6.3
+  title: Restricted resources and approval-requirement configuration
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.6.4
+  title: Policy test/simulator panel
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.6.5
+  title: Version history and rollback
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.7.1
+  title: Suspend/resume agent button with confirmation
+  phase: 13
+  milestone: M4
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.7.2
+  title: Global kill switch, prominent, double-confirmation
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.7.3
+  title: 'Basic risk view: distribution chart and recent high-risk and blocked actions'
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.7.4
+  title: Audit log viewer with export
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.7.5
+  title: Frontend unit and component tests
+  phase: 13
+  milestone: M4
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.7.6
+  title: Frontend end-to-end tests for approval and kill switch flows
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: 13.7.7
+  title: Accessibility and responsive pass
+  phase: 13
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '14.1'
+  title: Full end-to-end scenario tests across all risk categories
+  phase: 14
+  milestone: M4
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '14.2'
+  title: Multi-agent scenario test (2 agents, shared resources)
+  phase: 14
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '14.3'
+  title: 'Failure scenarios: DB down, Redis down, gateway down (fail-closed verified)'
+  phase: 14
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '14.4'
+  title: Load test at target concurrency; record baseline
+  phase: 14
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '14.5'
+  title: Security review round 1 (OWASP checklist for API and dashboard)
+  phase: 14
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '14.6'
+  title: Fix critical and high defects from testing
+  phase: 14
+  milestone: M4
+  estimate_days: 4.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '14.7'
+  title: Seed realistic demo data and demo script
+  phase: 14
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '14.8'
+  title: Internal demo with a real LangChain agent doing risky tasks
+  phase: 14
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '14.9'
+  title: Collect stakeholder feedback and reprioritize backlog
+  phase: 14
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '14.10'
+  title: Operations runbook v1 (deploy, rollback, backup)
+  phase: 14
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '14.11'
+  title: Update this schedule with real velocity and adjust Phases 15 to 19
+  phase: 14
+  milestone: M4
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '14.12'
+  title: 'Milestone M4 sign-off: MVP complete'
+  phase: 14
+  milestone: M4
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '14.13'
+  title: Pilot deployment with 1 to 2 friendly users
+  phase: 14
+  milestone: M4
+  estimate_days: 2.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '14.14'
+  title: Pilot feedback summary
+  phase: 14
+  milestone: M4
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '14.15'
+  title: Triage pilot bugs into the backlog
+  phase: 14
+  milestone: M4
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '14.16'
+  title: Tag MVP release
+  phase: 14
+  milestone: M4
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.1'
+  title: Cost and usage tables (tokens in/out, model, provider, cost, agent, action link)
+  phase: 15
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.2'
+  title: POST /usage endpoint and SDK helper to report LLM usage
+  phase: 15
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.3'
+  title: Pricing table for major models, admin-editable
+  phase: 15
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.4'
+  title: Automatic cost calculation from tokens and pricing
+  phase: 15
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.5'
+  title: Track costs of governed API calls via gateway
+  phase: 15
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.6'
+  title: Per-agent, per-day and overall aggregations
+  phase: 15
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.7'
+  title: Budget limits per agent with alert and optional auto-suspend
+  phase: 15
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.8'
+  title: 'Cost dashboard page: totals, per-agent breakdown, trend chart'
+  phase: 15
+  milestone: M5
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.9'
+  title: Wire cost card into the overview page
+  phase: 15
+  milestone: M5
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.10'
+  title: Cost export (CSV)
+  phase: 15
+  milestone: M5
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.11'
+  title: LangChain callback integration for automatic token capture
+  phase: 15
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.12'
+  title: Tests for cost accuracy
+  phase: 15
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.13'
+  title: Cost API documentation
+  phase: 15
+  milestone: M5
+  estimate_days: 0.5
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '15.14'
+  title: Budget alert notifications (email/webhook)
+  phase: 15
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.1'
+  title: Risk distribution over time and per agent
+  phase: 16
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.2'
+  title: Top risky agents and top risky targets
+  phase: 16
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.3'
+  title: Blocked and flagged action explorer
+  phase: 16
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.4'
+  title: 'Anomaly detection: sudden spikes in rate or risk per agent'
+  phase: 16
+  milestone: M5
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.5'
+  title: Alerting rules engine (thresholds to notifications)
+  phase: 16
+  milestone: M5
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.6'
+  title: Scheduled report generation (weekly summary email)
+  phase: 16
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.7'
+  title: 'Approval analytics: response time, approve/reject ratios'
+  phase: 16
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.8'
+  title: Policy effectiveness view (most-triggered policies, never-triggered policies)
+  phase: 16
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.9'
+  title: Risk weight tuning suggestions from historical data
+  phase: 16
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.10'
+  title: Analytics API and caching/materialized views
+  phase: 16
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.11'
+  title: Dashboard performance tuning for large data volumes
+  phase: 16
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '16.12'
+  title: Tests for analytics correctness
+  phase: 16
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.1'
+  title: CrewAI adapter
+  phase: 17
+  milestone: M5
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.2'
+  title: CrewAI example project and test
+  phase: 17
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.3'
+  title: AutoGen adapter
+  phase: 17
+  milestone: M5
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.4'
+  title: AutoGen example project and test
+  phase: 17
+  milestone: M5
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.5'
+  title: OpenAI Agents/Assistants function-calling adapter
+  phase: 17
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.6'
+  title: Anthropic tool-use adapter
+  phase: 17
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.7'
+  title: 'MCP (Model Context Protocol) proxy mode: govern MCP tool calls'
+  phase: 17
+  milestone: M5
+  estimate_days: 4.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.8'
+  title: TypeScript/Node SDK core
+  phase: 17
+  milestone: M5
+  estimate_days: 5.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.9'
+  title: Slack integration for approvals (approve/reject from Slack)
+  phase: 17
+  milestone: M5
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.10'
+  title: Webhooks and SIEM export (syslog/JSON)
+  phase: 17
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.11'
+  title: SSO (OIDC) for dashboard login
+  phase: 17
+  milestone: M5
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.12'
+  title: Adapter compatibility matrix and CI jobs
+  phase: 17
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.13'
+  title: Adapter docs and examples
+  phase: 17
+  milestone: M5
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '17.14'
+  title: 'Milestone M5 review: beta readiness'
+  phase: 17
+  milestone: M5
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '18.1'
+  title: Full threat model update and mitigation tracking
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.2'
+  title: External or independent penetration test
+  phase: 18
+  milestone: M6
+  estimate_days: 5.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '18.3'
+  title: Fix pen-test findings
+  phase: 18
+  milestone: M6
+  estimate_days: 5.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.4'
+  title: 'Prompt-injection resilience tests: agents cannot talk the governance layer into approval'
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.5'
+  title: Secrets handling audit; key encryption at rest
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.6'
+  title: TLS everywhere; mTLS option between SDK and server
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.7'
+  title: Data retention, deletion and privacy controls
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.8'
+  title: 'Performance tuning: DB indexes, query plans, caching'
+  phase: 18
+  milestone: M6
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.9'
+  title: Load test to target (e.g. 500 decisions/sec) and soak test 24h
+  phase: 18
+  milestone: M6
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.10'
+  title: Horizontal scaling validation (multiple API instances, shared Redis)
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.11'
+  title: High availability and backup/restore drill
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.12'
+  title: 'Chaos tests: kill services during operations'
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.13'
+  title: Multi-tenant isolation design and implementation (orgs/workspaces)
+  phase: 18
+  milestone: M6
+  estimate_days: 5.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.14'
+  title: Rate limits and quotas per agent and per tenant
+  phase: 18
+  milestone: M6
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.15'
+  title: Compliance mapping (SOC 2, ISO 27001 controls) as docs
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.16'
+  title: Dependency updates and license audit
+  phase: 18
+  milestone: M6
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.17'
+  title: Kubernetes manifests/Helm chart
+  phase: 18
+  milestone: M6
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.18'
+  title: Observability dashboards and alerts for the platform
+  phase: 18
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.19'
+  title: Final regression test pass
+  phase: 18
+  milestone: M6
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '18.20'
+  title: Release candidate sign-off
+  phase: 18
+  milestone: M6
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '19.1'
+  title: Product documentation site scaffold
+  phase: 19
+  milestone: M6
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.2'
+  title: 'Concepts guide: governance vs observability, risk levels, policies, approvals'
+  phase: 19
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.3'
+  title: Quickstart and tutorials per framework
+  phase: 19
+  milestone: M6
+  estimate_days: 3.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.4'
+  title: Policy authoring guide with cookbook examples
+  phase: 19
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.5'
+  title: Admin and approver user guide with screenshots
+  phase: 19
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.6'
+  title: API reference (generated from OpenAPI) and SDK reference
+  phase: 19
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.7'
+  title: Deployment and operations guide (Docker, Kubernetes)
+  phase: 19
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.8'
+  title: Security whitepaper and architecture overview
+  phase: 19
+  milestone: M6
+  estimate_days: 2.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.9'
+  title: Publish SDK to package index (PyPI/npm), semantic versioning and changelog
+  phase: 19
+  milestone: M6
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.10'
+  title: Publish container images and Helm chart
+  phase: 19
+  milestone: M6
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.11'
+  title: Licensing and legal review
+  phase: 19
+  milestone: M6
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '19.12'
+  title: Landing page and demo video
+  phase: 19
+  milestone: M6
+  estimate_days: 3.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '19.13'
+  title: Support process, issue templates and SLA definitions
+  phase: 19
+  milestone: M6
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '19.14'
+  title: Release notes and upgrade guide
+  phase: 19
+  milestone: M6
+  estimate_days: 1.0
+  depends_on: []
+  executor: ai
+  status: todo
+  pr: null
+- id: '19.15'
+  title: Go/no-go review
+  phase: 19
+  milestone: M6
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '19.16'
+  title: v1.0 release
+  phase: 19
+  milestone: M6
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '19.17'
+  title: Milestone M6 sign-off
+  phase: 19
+  milestone: M6
+  estimate_days: 0.5
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '20.1'
+  title: Monitor production metrics and incidents for the first 2 weeks
+  phase: 20
+  milestone: M7
+  estimate_days: null
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '20.2'
+  title: Triage and fix launch bugs
+  phase: 20
+  milestone: M7
+  estimate_days: null
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '20.3'
+  title: Gather user feedback and usage analytics
+  phase: 20
+  milestone: M7
+  estimate_days: null
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '20.4'
+  title: 'Roadmap: ML-assisted risk scoring'
+  phase: 20
+  milestone: M7
+  estimate_days: null
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '20.5'
+  title: 'Roadmap: policy-as-code with OPA/Rego compatibility'
+  phase: 20
+  milestone: M7
+  estimate_days: null
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '20.6'
+  title: 'Roadmap: Java/Go SDKs and more framework adapters'
+  phase: 20
+  milestone: M7
+  estimate_days: null
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '20.7'
+  title: 'Roadmap: compliance report packs and approval workflows with multi-step chains'
+  phase: 20
+  milestone: M7
+  estimate_days: null
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
+- id: '20.8'
+  title: Retrospective and plan v1.1
+  phase: 20
+  milestone: M7
+  estimate_days: 1.0
+  depends_on: []
+  executor: human
+  status: todo
+  pr: null
