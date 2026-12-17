@@ -60,3 +60,7 @@ bin/
 tmp/
 temp/
 *.bak
+
+# local/CI database backups
+backups/
+ci-backups/

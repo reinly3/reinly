@@ -90,17 +90,18 @@ jobs:
         run: python -m reinly_server.seed && python -m reinly_server.seed
       - name: Backup and restore round trip (3.2.6)
         working-directory: .
-        env:
-          PGPASSWORD: ci-only-not-a-secret
+        # The scripts run inside postgres:16 so the client tools match the server version.
         run: |
-          # Client tools must match the server's major version (PostgreSQL 16).
-          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16 >/dev/null
-          export PATH=/usr/lib/postgresql/16/bin:$PATH
-          backup=$(infra/scripts/db-backup.sh "$RUNNER_TEMP/backups")
-          psql "postgresql://reinly@localhost:5432/reinly" -c "CREATE DATABASE restore_check"
-          RESTORE_DATABASE_URL=postgresql://reinly@localhost:5432/restore_check infra/scripts/db-restore.sh "$backup"
-          src=$(psql "postgresql://reinly@localhost:5432/reinly" -tAc "SELECT count(*) FROM reinly.tenants")
-          dst=$(psql "postgresql://reinly@localhost:5432/restore_check" -tAc "SELECT count(*) FROM reinly.tenants")
+          pg() { docker run --rm --network host -v "$PWD:/work" -w /work \
+                   -e PGPASSWORD=ci-only-not-a-secret -e REINLY_DATABASE_URL -e RESTORE_DATABASE_URL \
+                   postgres:16 "$@"; }
+          export REINLY_DATABASE_URL=postgresql://reinly@localhost:5432/reinly
+          backup=$(pg bash infra/scripts/db-backup.sh /work/ci-backups)
+          pg psql "$REINLY_DATABASE_URL" -c "CREATE DATABASE restore_check"
+          export RESTORE_DATABASE_URL=postgresql://reinly@localhost:5432/restore_check
+          pg bash infra/scripts/db-restore.sh "$backup"
+          src=$(pg psql "$REINLY_DATABASE_URL" -tAc "SELECT count(*) FROM reinly.tenants")
+          dst=$(pg psql postgresql://reinly@localhost:5432/restore_check -tAc "SELECT count(*) FROM reinly.tenants")
           echo "tenants: source=$src restored=$dst"
           test "$src" -gt 0 && test "$src" = "$dst"
 
