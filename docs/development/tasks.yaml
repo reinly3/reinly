@@ -561,7 +561,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 3.2.2
   title: Docker Compose for full local stack
   phase: 3
@@ -570,7 +570,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 3.2.3
   title: Provision dev and staging environments
   phase: 3
@@ -579,7 +579,7 @@ tasks:
   depends_on: []
   executor: ai
   status: blocked
-  pr: null
+  pr: 71
 - id: 3.2.4
   title: CD pipeline to staging on merge to main
   phase: 3
@@ -588,7 +588,7 @@ tasks:
   depends_on: [3.2.3]
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 3.2.5
   title: 'Set up observability for the platform itself: metrics, traces, error tracking'
   phase: 3
@@ -597,7 +597,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 3.2.6
   title: Database backup and restore procedure on staging
   phase: 3
@@ -606,7 +606,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 3.2.7
   title: Seed data scripts and test fixtures
   phase: 3
@@ -615,7 +615,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 3.2.8
   title: 'Test framework setup: unit, integration, contract tests'
   phase: 3
@@ -624,7 +624,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 3.2.9
   title: Dependency and container vulnerability scanning in CI
   phase: 3
@@ -633,7 +633,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 3.2.10
   title: Basic rate limiting middleware
   phase: 3
@@ -642,7 +642,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 3.2.11
   title: Developer onboarding README and make/just commands
   phase: 3
@@ -651,7 +651,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 71
 - id: 4.1.1
   title: Agents table and model (name, framework, owner, status, metadata)
   phase: 4
