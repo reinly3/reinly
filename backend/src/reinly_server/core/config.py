@@ -1,0 +1,122 @@
+"""Environment-based configuration and secrets loading (task 3.1.8).
+
+All settings come from environment variables with the ``REINLY_`` prefix (see
+``.env.example``). Secrets can also be supplied as files, one file per setting, in the
+directory named by ``REINLY_SECRETS_DIR`` (e.g. Docker/Kubernetes secrets mounted at
+``/run/secrets``): a file called ``secret_key`` sets ``REINLY_SECRET_KEY``.
+
+Outside ``local`` and ``test`` the application refuses to start with the placeholder
+values from ``.env.example`` (fail fast instead of running with known secrets).
+"""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Environment = Literal["local", "test", "dev", "staging", "production"]
+LogLevel = Literal["debug", "info", "warning", "error", "critical"]
+
+# Placeholder values from .env.example. They are not secrets; they mark "not configured".
+PLACEHOLDER_MARKERS = ("change-me", "local-only")
+DEFAULT_DATABASE_URL = "postgresql+asyncpg://reinly:reinly-local-only@localhost:5432/reinly"
+DEFAULT_SECRET_KEY = "change-me-local-only"  # noqa: S105 - documented placeholder, rejected outside local/test
+MIN_SECRET_KEY_LENGTH = 32
+
+
+class Settings(BaseSettings):
+    """Typed application settings."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="REINLY_",
+        env_file=None,
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    env: Environment = "local"
+    log_level: LogLevel = "info"
+    service_name: str = "reinly-api"
+    http_host: str = "127.0.0.1"
+    http_port: int = Field(default=8000, ge=1, le=65535)
+
+    database_url: SecretStr = SecretStr(DEFAULT_DATABASE_URL)
+    db_pool_size: int = Field(default=10, ge=1, le=200)
+    db_statement_timeout_ms: int = Field(default=2000, ge=100, le=60_000)
+
+    redis_url: SecretStr = SecretStr("redis://localhost:6379/0")
+    redis_timeout_ms: int = Field(default=200, ge=10, le=10_000)
+
+    secret_key: SecretStr = SecretStr(DEFAULT_SECRET_KEY)
+
+    readiness_timeout_s: float = Field(default=1.0, gt=0, le=10)
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _use_async_driver(cls, value: object) -> object:
+        """Accept plain ``postgresql://`` URLs (as in .env.example) and use asyncpg."""
+        raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+        if isinstance(raw, str):
+            for prefix in ("postgresql://", "postgres://"):
+                if raw.startswith(prefix):
+                    return "postgresql+asyncpg://" + raw[len(prefix) :]
+        return value
+
+    @model_validator(mode="after")
+    def _reject_placeholders_outside_local(self) -> Settings:
+        if self.env in ("local", "test"):
+            return self
+        problems = []
+        key = self.secret_key.get_secret_value()
+        if any(m in key for m in PLACEHOLDER_MARKERS) or len(key) < MIN_SECRET_KEY_LENGTH:
+            problems.append(
+                "REINLY_SECRET_KEY must be a random value of at least "
+                f"{MIN_SECRET_KEY_LENGTH} characters"
+            )
+        if any(m in self.database_url.get_secret_value() for m in PLACEHOLDER_MARKERS):
+            problems.append("REINLY_DATABASE_URL still uses the local placeholder credentials")
+        if problems:
+            raise ValueError(f"unsafe configuration for env={self.env!r}: " + "; ".join(problems))
+        return self
+
+    @property
+    def is_local(self) -> bool:
+        return self.env in ("local", "test")
+
+
+def _read_secret_files(directory: Path) -> dict[str, str]:
+    """Settings supplied as files: ``<dir>/<field name>`` (e.g. /run/secrets/secret_key)."""
+    values: dict[str, str] = {}
+    for name in Settings.model_fields:
+        path = directory / name
+        if path.is_file():
+            values[name] = path.read_text(encoding="utf-8").strip()
+    return values
+
+
+def load_settings(**overrides: Any) -> Settings:
+    """Build settings: secret files < environment variables < explicit overrides.
+
+    Environment variables win over secret files so that a deployment can still override
+    one value without rewriting mounted secrets.
+    """
+    values: dict[str, Any] = {}
+    secrets_dir = os.environ.get("REINLY_SECRETS_DIR")
+    if secrets_dir and Path(secrets_dir).is_dir():
+        env_set = {name for name in Settings.model_fields if f"REINLY_{name.upper()}" in os.environ}
+        values.update(
+            {k: v for k, v in _read_secret_files(Path(secrets_dir)).items() if k not in env_set}
+        )
+    values.update(overrides)
+    return Settings(**values)
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Process-wide settings (cached). Tests should use ``load_settings`` instead."""
+    return load_settings()

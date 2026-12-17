@@ -1,0 +1,68 @@
+"""Dependency container (task 3.1.5).
+
+One :class:`Container` per application instance holds the long-lived resources
+(settings, DB engine and session factory, Redis client) and the readiness checks.
+FastAPI dependencies in :mod:`reinly_server.core.deps` read from it, so tests can build
+an app with a container of fakes and no database.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+
+from redis.asyncio import Redis
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+
+from reinly_server.core.config import Settings
+from reinly_server.core.db import create_engine, create_session_factory
+from reinly_server.core.redis_client import create_redis, ping
+
+logger = logging.getLogger("reinly.container")
+
+ReadinessCheck = Callable[[], Awaitable[None]]
+
+
+@dataclass
+class Container:
+    settings: Settings
+    engine: AsyncEngine | None = None
+    session_factory: async_sessionmaker[AsyncSession] | None = None
+    redis: Redis | None = None
+    readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> Container:
+        engine = create_engine(settings)
+        redis = create_redis(settings)
+        container = cls(
+            settings=settings,
+            engine=engine,
+            session_factory=create_session_factory(engine),
+            redis=redis,
+        )
+        container.readiness_checks = {
+            "database": container._check_database,
+            "redis": container._check_redis,
+        }
+        return container
+
+    async def _check_database(self) -> None:
+        if self.engine is None:
+            raise RuntimeError("database not configured")
+        async with self.engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+
+    async def _check_redis(self) -> None:
+        if self.redis is None:
+            raise RuntimeError("redis not configured")
+        if not await ping(self.redis):
+            raise RuntimeError("redis ping failed")
+
+    async def aclose(self) -> None:
+        if self.redis is not None:
+            await self.redis.aclose()
+        if self.engine is not None:
+            await self.engine.dispose()

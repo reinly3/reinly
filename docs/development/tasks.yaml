@@ -110,7 +110,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: human
-  status: review
+  status: done
   pr: 2
 - id: 1.1.2
   title: 'Define personas: Admin, Security Officer, Developer integrating SDK, Auditor'
@@ -119,7 +119,7 @@ tasks:
   estimate_days: 1.0
   depends_on: [1.1.1]
   executor: ai
-  status: review
+  status: done
   pr: 2
 - id: 1.1.3
   title: Write user stories for all 8 core components
@@ -128,7 +128,7 @@ tasks:
   estimate_days: 3.0
   depends_on: [1.1.2]
   executor: ai
-  status: review
+  status: done
   pr: 2
 - id: 1.1.4
   title: Define MVP scope vs post-MVP scope in writing
@@ -137,7 +137,7 @@ tasks:
   estimate_days: 1.0
   depends_on: [1.1.3]
   executor: ai
-  status: review
+  status: done
   pr: 2
 - id: 1.1.5
   title: 'Define non-functional requirements: latency budget per decision, throughput, availability, retention'
@@ -146,7 +146,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 2
 - id: 1.1.6
   title: Define success metrics (e.g. 100% of actions logged, zero bypass, p95 decision latency)
@@ -155,7 +155,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 2
 - id: 1.1.7
   title: Competitive review of governance and observability tools to confirm differentiator
@@ -164,7 +164,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 2
 - id: 1.1.8
   title: 'Define threat model draft: agent bypass, prompt injection, replay, insider abuse'
@@ -173,7 +173,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 2
 - id: 1.1.9
   title: Create risk register (technical, schedule, security)
@@ -182,7 +182,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 2
 - id: 1.2.1
   title: Create monorepo (backend, sdk-python, dashboard, docs, infra)
@@ -191,7 +191,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 3
 - id: 1.2.2
   title: Define branching strategy and PR review rules
@@ -200,7 +200,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 3
 - id: 1.2.3
   title: Define coding standards, linters, formatters, pre-commit hooks
@@ -209,7 +209,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 3
 - id: 1.2.4
   title: 'Set up CI pipeline: lint, unit tests, build on every PR'
@@ -218,7 +218,7 @@ tasks:
   estimate_days: 2.0
   depends_on: [1.2.1]
   executor: ai
-  status: review
+  status: done
   pr: 3
 - id: 1.2.5
   title: Set up project tracker (issues from this schedule)
@@ -227,7 +227,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 3
 - id: 1.2.6
   title: Set up shared secrets management for dev
@@ -236,7 +236,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 3
 - id: 1.2.7
   title: Define Definition of Done and release checklist
@@ -245,7 +245,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 3
 - id: 1.2.8
   title: Create ADR (architecture decision record) template
@@ -254,7 +254,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 3
 - id: 1.2.9
   title: Agree on sprint cadence (2-week sprints) and ceremonies
@@ -263,7 +263,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: human
-  status: review
+  status: done
   pr: 3
 - id: 1.2.10
   title: Kickoff meeting, role assignment, communication channels
@@ -299,7 +299,7 @@ tasks:
   estimate_days: 2.0
   depends_on: [M0]
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.1.2
   title: 'Decide deployment topology: monolith-first modular services vs microservices (ADR)'
@@ -308,7 +308,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.1.3
   title: Define the request lifecycle (Authenticate, Log, Policy, Risk, Decision, Approval, Execute, Record) as sequence diagrams
@@ -317,7 +317,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.1.4
   title: Define sync vs async paths (what must block the agent, what can be queued)
@@ -326,7 +326,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.1.5
   title: 'Design "no-bypass" strategy: gateway-held credentials, network isolation, signed execution tokens'
@@ -335,7 +335,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.1.6
   title: 'Design approval binding: hash of canonical action payload plus nonce plus expiry'
@@ -344,7 +344,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.1.7
   title: 'Design failure modes: fail-closed behavior when governance is unreachable'
@@ -353,7 +353,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.1.8
   title: Design multi-agent and collaboration identity model (parent/child agents, delegation)
@@ -362,7 +362,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.2.1
   title: 'Design database schema: agents, api_keys, roles, permissions, policies, actions, decisions, approvals, executions, audit_log, costs, kill_switch_state'
@@ -371,7 +371,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.2.2
   title: Design canonical Action schema (type, target, parameters, agent, context, timestamp, correlation id)
@@ -380,7 +380,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.2.3
   title: 'Define risk score model: features, weights, thresholds (initial values)'
@@ -389,7 +389,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.2.4
   title: 'Define policy language/format (JSON/YAML schema, priority, effect: allow/deny/require_approval)'
@@ -398,7 +398,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.2.5
   title: Write OpenAPI specification for all governance endpoints
@@ -407,7 +407,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.2.6
   title: Define WebSocket/SSE event contracts for live feed
@@ -416,7 +416,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.2.7
   title: Define audit log integrity design (hash chain, append-only)
@@ -425,7 +425,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.2.8
   title: Define error codes and SDK exception hierarchy
@@ -434,7 +434,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.3.1
   title: Wireframes for all 7 dashboard sections plus login and settings
@@ -443,7 +443,7 @@ tasks:
   estimate_days: 4.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.3.2
   title: 'Design system: colors for risk levels, components, typography'
@@ -452,7 +452,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 47
 - id: 2.3.3
   title: Clickable prototype review with stakeholders
@@ -479,7 +479,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.1.2
   title: Set up PostgreSQL locally via Docker Compose
@@ -488,7 +488,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.1.3
   title: Set up Redis locally (cache, pub/sub, queues)
@@ -497,7 +497,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.1.4
   title: Set up ORM and migration tool, first migration
@@ -506,7 +506,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.1.5
   title: Implement base repository/service layers and dependency injection
@@ -515,7 +515,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.1.6
   title: Implement global error handling and structured error responses
@@ -524,7 +524,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.1.7
   title: Implement request ID/correlation ID middleware
@@ -533,7 +533,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.1.8
   title: Implement environment-based config and secrets loading
@@ -542,7 +542,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.1.9
   title: Implement structured JSON logging with redaction of secrets
@@ -551,7 +551,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.1
   title: Dockerfiles for backend and dashboard
