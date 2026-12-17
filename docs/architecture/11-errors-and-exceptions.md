@@ -43,6 +43,7 @@ Agent suspension and an active kill switch are returned as **request errors** (`
 | `AGENT_DEACTIVATED` | 403 | no | Agent permanently deactivated |
 | `KILL_SWITCH_ACTIVE` | 403 | no | Global emergency stop is engaged |
 | `NOT_FOUND` | 404 | no | Resource doesn't exist *or the caller may not see it* |
+| `METHOD_NOT_ALLOWED` | 405 | no | The endpoint exists but not with this HTTP method (response includes `Allow`) |
 | `CONFLICT` | 409 | no | Generic state conflict |
 | `APPROVAL_ALREADY_DECIDED` | 409 | no | Approval is no longer pending |
 | `APPROVAL_SELF_FORBIDDEN` | 403 | no | Approver owns the agent and the policy forbids self-approval |

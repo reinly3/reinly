@@ -1,5 +1,6 @@
 # Common developer commands. Run `make help`.
-.PHONY: help install check check-backend check-sdk lint format test hooks tasks-progress
+.PHONY: help install check check-backend check-sdk lint format test hooks tasks-progress \
+	up down migrate run test-integration
 
 PY_PACKAGES := backend sdk-python
 
@@ -15,8 +16,8 @@ hooks:  ## Install git pre-commit hooks
 
 check: check-backend check-sdk  ## Lint, type check and test everything
 
-check-backend:  ## Lint, type check and test the backend
-	cd backend && ruff check . && ruff format --check . && mypy && pytest
+check-backend:  ## Lint, type check and unit-test the backend
+	cd backend && ruff check . && ruff format --check . && mypy && pytest -m "not integration"
 
 check-sdk:  ## Lint, type check and test the SDK
 	cd sdk-python && ruff check . && ruff format --check . && mypy && pytest
@@ -32,3 +33,21 @@ test:  ## Run all unit tests
 
 tasks-progress:  ## Print progress per phase from docs/development/tasks.yaml
 	python scripts/tasks_progress.py
+
+up:  ## Start local PostgreSQL and Redis (docker compose)
+	docker compose up -d --wait postgres redis
+
+down:  ## Stop local services (data is kept)
+	docker compose down
+
+# Loads .env (if present) into the environment of the command that follows.
+WITH_ENV = set -a; [ -f .env ] && . ./.env; set +a;
+
+migrate:  ## Apply database migrations (reads .env; default is the local compose DB)
+	$(WITH_ENV) cd backend && alembic upgrade head
+
+run:  ## Run the API locally with auto-reload on http://127.0.0.1:8000
+	$(WITH_ENV) cd backend && uvicorn reinly_server.main:create_app --factory --reload
+
+test-integration:  ## Run backend integration tests (needs `make up` and `make migrate`)
+	$(WITH_ENV) cd backend && pytest -m integration

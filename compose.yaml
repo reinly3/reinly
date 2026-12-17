@@ -1,0 +1,41 @@
+# Local development services (tasks 3.1.2, 3.1.3).
+#   make up      # start PostgreSQL and Redis
+#   make down    # stop them (data is kept in the named volumes)
+# The full stack (API, gateway, dashboard) is added in task 3.2.2.
+# Credentials here are local-only placeholders matching .env.example; never reuse them.
+
+name: reinly
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: reinly
+      POSTGRES_PASSWORD: reinly-local-only
+      POSTGRES_DB: reinly
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reinly -d reinly"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:

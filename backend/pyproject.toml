@@ -5,12 +5,24 @@ description = "Reinly governance server: auth, action logging, policy, risk, dec
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-dependencies = []
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30",
+  "alembic>=1.14",
+  "redis>=5.2",
+]
 
 [project.optional-dependencies]
 dev = [
   "pytest>=8",
+  "pytest-asyncio>=0.24",
   "pytest-cov>=5",
+  "httpx>=0.28",
+  "pyyaml>=6",
   "mypy>=1.10",
   "ruff>=0.6",
 ]
@@ -30,11 +42,18 @@ python_version = "3.11"
 strict = true
 mypy_path = "src"
 packages = ["reinly_server"]
+plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-ra --strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
   "integration: needs PostgreSQL/Redis (docker compose up)",
 ]
+
+[tool.coverage.run]
+source = ["reinly_server"]
+branch = true
