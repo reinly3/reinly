@@ -299,7 +299,7 @@ tasks:
   estimate_days: 2.0
   depends_on: [M0]
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.1.2
   title: 'Decide deployment topology: monolith-first modular services vs microservices (ADR)'
@@ -308,7 +308,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.1.3
   title: Define the request lifecycle (Authenticate, Log, Policy, Risk, Decision, Approval, Execute, Record) as sequence diagrams
@@ -317,7 +317,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.1.4
   title: Define sync vs async paths (what must block the agent, what can be queued)
@@ -326,7 +326,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.1.5
   title: 'Design "no-bypass" strategy: gateway-held credentials, network isolation, signed execution tokens'
@@ -335,7 +335,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.1.6
   title: 'Design approval binding: hash of canonical action payload plus nonce plus expiry'
@@ -344,7 +344,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.1.7
   title: 'Design failure modes: fail-closed behavior when governance is unreachable'
@@ -353,7 +353,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.1.8
   title: Design multi-agent and collaboration identity model (parent/child agents, delegation)
@@ -362,7 +362,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.2.1
   title: 'Design database schema: agents, api_keys, roles, permissions, policies, actions, decisions, approvals, executions, audit_log, costs, kill_switch_state'
@@ -371,7 +371,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.2.2
   title: Design canonical Action schema (type, target, parameters, agent, context, timestamp, correlation id)
@@ -380,7 +380,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.2.3
   title: 'Define risk score model: features, weights, thresholds (initial values)'
@@ -389,7 +389,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.2.4
   title: 'Define policy language/format (JSON/YAML schema, priority, effect: allow/deny/require_approval)'
@@ -398,7 +398,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.2.5
   title: Write OpenAPI specification for all governance endpoints
@@ -407,7 +407,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.2.6
   title: Define WebSocket/SSE event contracts for live feed
@@ -416,7 +416,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.2.7
   title: Define audit log integrity design (hash chain, append-only)
@@ -425,7 +425,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.2.8
   title: Define error codes and SDK exception hierarchy
@@ -434,7 +434,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.3.1
   title: Wireframes for all 7 dashboard sections plus login and settings
@@ -443,7 +443,7 @@ tasks:
   estimate_days: 4.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.3.2
   title: 'Design system: colors for risk levels, components, typography'
@@ -452,7 +452,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 2.3.3
   title: Clickable prototype review with stakeholders

@@ -1,0 +1,14 @@
+{
+  "description": "Actions that must be rejected by schema validation (422 VALIDATION_ERROR) or normalisation (422 TARGET_INVALID).",
+  "examples": [
+    { "name": "missing_target", "stage": "schema", "action": { "schema_version": "1.0", "type": "file_read", "parameters": {} } },
+    { "name": "unknown_type", "stage": "schema", "action": { "schema_version": "1.0", "type": "format_disk", "target": { "kind": "other", "resource": "x" }, "parameters": {} } },
+    { "name": "file_type_with_http_target", "stage": "schema", "action": { "schema_version": "1.0", "type": "file_read", "target": { "kind": "http", "url": "https://x.test/" }, "parameters": {} } },
+    { "name": "terminal_both_argv_and_shell", "stage": "schema", "action": { "schema_version": "1.0", "type": "terminal_exec", "target": { "kind": "terminal", "sandbox": "default" }, "parameters": { "argv": ["ls"], "shell": "ls" } } },
+    { "name": "api_call_with_auth_header", "stage": "schema", "action": { "schema_version": "1.0", "type": "api_call", "target": { "kind": "http", "url": "https://x.test/" }, "parameters": { "method": "GET", "headers": { "Authorization": "Bearer fake-token" } } } },
+    { "name": "extra_top_level_field_agent_id", "stage": "schema", "action": { "schema_version": "1.0", "agent_id": "agt_01JFAKEAGENT00000000000000", "type": "file_read", "target": { "kind": "file", "root": "workspace", "path": "a" }, "parameters": {} } },
+    { "name": "path_escapes_root", "stage": "normalise", "action": { "schema_version": "1.0", "type": "file_read", "target": { "kind": "file", "root": "workspace", "path": "../../etc/passwd" }, "parameters": {} } },
+    { "name": "absolute_path", "stage": "normalise", "action": { "schema_version": "1.0", "type": "file_read", "target": { "kind": "file", "root": "workspace", "path": "/etc/passwd" }, "parameters": {} } },
+    { "name": "credentials_in_url", "stage": "normalise", "action": { "schema_version": "1.0", "type": "api_call", "target": { "kind": "http", "url": "https://user:pass@x.test/" }, "parameters": { "method": "GET" } } }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reinly.dev/schemas/v1/events.schema.json",
+  "title": "Reinly live event (SSE)",
+  "description": "Task 2.2.6. Envelope and payloads for /v1/events/stream (dashboard) and /v1/agents/me/control-stream (SDK). See docs/architecture/09-live-events.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "occurred_at", "tenant_id", "data"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[0-9]+-[0-9]+$", "description": "Redis Stream entry ID; also sent as the SSE id field." },
+    "type": { "$ref": "#/$defs/EventType" },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "tenant_id": { "type": "string", "pattern": "^ten_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "data": { "type": "object" }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "action.proposed" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/ActionProposed" } } } },
+    { "if": { "properties": { "type": { "const": "action.decided" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/ActionDecided" } } } },
+    { "if": { "properties": { "type": { "const": "action.status_changed" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/ActionStatusChanged" } } } },
+    { "if": { "properties": { "type": { "const": "action.completed" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/ActionCompleted" } } } },
+    { "if": { "properties": { "type": { "const": "approval.requested" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/ApprovalRequested" } } } },
+    { "if": { "properties": { "type": { "const": "approval.decided" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/ApprovalDecided" } } } },
+    { "if": { "properties": { "type": { "const": "approval.expired" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/ApprovalExpired" } } } },
+    { "if": { "properties": { "type": { "const": "agent.registered" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/AgentRegistered" } } } },
+    { "if": { "properties": { "type": { "const": "agent.status_changed" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/AgentStatusChanged" } } } },
+    { "if": { "properties": { "type": { "const": "killswitch.changed" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/KillSwitchChanged" } } } },
+    { "if": { "properties": { "type": { "const": "policy.changed" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/PolicyChanged" } } } },
+    { "if": { "properties": { "type": { "const": "metrics.tick" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/MetricsTick" } } } },
+    { "if": { "properties": { "type": { "const": "resync.required" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/ResyncRequired" } } } }
+  ],
+  "$defs": {
+    "EventType": {
+      "enum": [
+        "action.proposed", "action.decided", "action.status_changed", "action.completed",
+        "approval.requested", "approval.decided", "approval.expired",
+        "agent.registered", "agent.status_changed",
+        "killswitch.changed", "policy.changed",
+        "metrics.tick", "resync.required"
+      ]
+    },
+    "AgentId": { "type": "string", "pattern": "^agt_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "ActionId": { "type": "string", "pattern": "^act_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "ApprovalId": { "type": "string", "pattern": "^apr_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "UserId": { "type": "string", "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$" },
+    "ActionStatus": { "enum": ["proposed", "evaluating", "pending_approval", "approved", "rejected", "blocked", "executing", "succeeded", "failed", "cancelled"] },
+    "Category": { "enum": ["LOW", "MEDIUM", "HIGH", "PROHIBITED"] },
+    "ActionType": { "enum": ["file_read", "file_write", "file_modify", "file_delete", "terminal_exec", "db_query", "db_write", "api_call", "git_commit", "git_push", "other"] },
+    "ActionProposed": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action_id", "agent_id", "agent_name", "type", "resource", "enforcement_mode"],
+      "properties": {
+        "action_id": { "$ref": "#/$defs/ActionId" }, "agent_id": { "$ref": "#/$defs/AgentId" },
+        "agent_name": { "type": "string" }, "type": { "$ref": "#/$defs/ActionType" },
+        "resource": { "type": "string", "description": "Unified resource string; never parameters." },
+        "enforcement_mode": { "enum": ["gateway", "advisory"] },
+        "session_id": { "type": ["string", "null"] }
+      }
+    },
+    "ActionDecided": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action_id", "agent_id", "outcome", "category", "risk_score", "status"],
+      "properties": {
+        "action_id": { "$ref": "#/$defs/ActionId" }, "agent_id": { "$ref": "#/$defs/AgentId" },
+        "outcome": { "enum": ["allow", "require_approval", "require_flagged_approval", "deny"] },
+        "category": { "$ref": "#/$defs/Category" },
+        "risk_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "reason_code": { "type": ["string", "null"] },
+        "status": { "$ref": "#/$defs/ActionStatus" },
+        "top_rules": { "type": "array", "maxItems": 3, "items": { "type": "string" } }
+      }
+    },
+    "ActionStatusChanged": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action_id", "agent_id", "from", "to"],
+      "properties": {
+        "action_id": { "$ref": "#/$defs/ActionId" }, "agent_id": { "$ref": "#/$defs/AgentId" },
+        "from": { "$ref": "#/$defs/ActionStatus" }, "to": { "$ref": "#/$defs/ActionStatus" },
+        "reason_code": { "type": ["string", "null"] }
+      }
+    },
+    "ActionCompleted": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action_id", "agent_id", "status"],
+      "properties": {
+        "action_id": { "$ref": "#/$defs/ActionId" }, "agent_id": { "$ref": "#/$defs/AgentId" },
+        "status": { "enum": ["succeeded", "failed", "cancelled", "rejected", "blocked"] },
+        "reason_code": { "type": ["string", "null"] },
+        "duration_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "result_source": { "enum": ["gateway", "agent", null] }
+      }
+    },
+    "ApprovalRequested": {
+      "type": "object", "additionalProperties": false,
+      "required": ["approval_id", "action_id", "agent_id", "category", "flagged", "expires_at"],
+      "properties": {
+        "approval_id": { "$ref": "#/$defs/ApprovalId" }, "action_id": { "$ref": "#/$defs/ActionId" },
+        "agent_id": { "$ref": "#/$defs/AgentId" }, "category": { "enum": ["MEDIUM", "HIGH"] },
+        "flagged": { "type": "boolean" }, "required_approvals": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "expires_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "ApprovalDecided": {
+      "type": "object", "additionalProperties": false,
+      "required": ["approval_id", "action_id", "vote", "decided_by", "status"],
+      "properties": {
+        "approval_id": { "$ref": "#/$defs/ApprovalId" }, "action_id": { "$ref": "#/$defs/ActionId" },
+        "vote": { "enum": ["approve", "reject"] }, "decided_by": { "$ref": "#/$defs/UserId" },
+        "status": { "enum": ["pending", "approved", "rejected"], "description": "Approval status after this vote (pending if more votes are needed)." }
+      }
+    },
+    "ApprovalExpired": {
+      "type": "object", "additionalProperties": false,
+      "required": ["approval_id", "action_id"],
+      "properties": { "approval_id": { "$ref": "#/$defs/ApprovalId" }, "action_id": { "$ref": "#/$defs/ActionId" } }
+    },
+    "AgentRegistered": {
+      "type": "object", "additionalProperties": false,
+      "required": ["agent_id", "name"],
+      "properties": { "agent_id": { "$ref": "#/$defs/AgentId" }, "name": { "type": "string" }, "parent_id": { "anyOf": [ { "$ref": "#/$defs/AgentId" }, { "type": "null" } ] } }
+    },
+    "AgentStatusChanged": {
+      "type": "object", "additionalProperties": false,
+      "required": ["agent_id", "status"],
+      "properties": {
+        "agent_id": { "$ref": "#/$defs/AgentId" }, "status": { "enum": ["active", "suspended", "deactivated"] },
+        "reason": { "type": ["string", "null"] }, "changed_by": { "anyOf": [ { "$ref": "#/$defs/UserId" }, { "type": "null" } ] },
+        "cascade_from": { "anyOf": [ { "$ref": "#/$defs/AgentId" }, { "type": "null" } ], "description": "Set when suspended because an ancestor was suspended." }
+      }
+    },
+    "KillSwitchChanged": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scope", "engaged", "reason", "changed_by"],
+      "properties": {
+        "scope": { "enum": ["global", "agent"] },
+        "agent_id": { "anyOf": [ { "$ref": "#/$defs/AgentId" }, { "type": "null" } ] },
+        "engaged": { "type": "boolean" }, "reason": { "type": "string" }, "changed_by": { "$ref": "#/$defs/UserId" }
+      }
+    },
+    "PolicyChanged": {
+      "type": "object", "additionalProperties": false,
+      "required": ["policy_set_version", "changed_by", "documents"],
+      "properties": {
+        "policy_set_version": { "type": "integer", "minimum": 1 },
+        "changed_by": { "$ref": "#/$defs/UserId" },
+        "documents": { "type": "array", "items": { "type": "object", "required": ["kind", "name", "change"], "properties": { "kind": { "enum": ["Policy", "Role"] }, "name": { "type": "string" }, "change": { "enum": ["created", "updated", "deleted", "rolled_back"] } } } }
+      }
+    },
+    "MetricsTick": {
+      "type": "object", "additionalProperties": false,
+      "required": ["active_agents", "actions_today", "succeeded_today", "failed_today", "blocked_today", "pending_approvals"],
+      "properties": {
+        "active_agents": { "type": "integer", "minimum": 0 }, "actions_today": { "type": "integer", "minimum": 0 },
+        "succeeded_today": { "type": "integer", "minimum": 0 }, "failed_today": { "type": "integer", "minimum": 0 },
+        "blocked_today": { "type": "integer", "minimum": 0 }, "pending_approvals": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ResyncRequired": {
+      "type": "object", "additionalProperties": false,
+      "required": ["reason"],
+      "properties": { "reason": { "enum": ["last_event_id_too_old", "stream_reset"] } }
+    }
+  }
+}

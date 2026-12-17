@@ -1,0 +1,111 @@
+# Default risk configuration (task 2.2.3). Initial values — to be calibrated in 7.2.8
+# against the labelled test set (7.2.7). Admin-editable via PUT /v1/risk/config (7.2.6);
+# every change creates a new version and an audit entry.
+#
+# score = clamp(base_by_type[type] + sum over groups of min(group_cap, sum(points of fired rules)), 0, 100)
+# score = max(score, min_score of every fired floor rule)
+# category: score < thresholds.medium -> LOW ; < thresholds.high -> MEDIUM ; else HIGH
+# (PROHIBITED comes only from policy, never from the score.)
+
+apiVersion: reinly.dev/v1
+kind: RiskConfig
+metadata:
+  name: default
+  version: 1
+spec:
+  thresholds:
+    medium: 30
+    high: 70
+
+  base_by_type:
+    file_read: 5
+    file_write: 15
+    file_modify: 20
+    file_delete: 35
+    terminal_exec: 25
+    db_query: 10
+    db_write: 30
+    api_call: 15
+    git_commit: 15
+    git_push: 35
+    other: 40
+
+  group_caps:
+    target: 50        # what is touched
+    command: 60       # shell analysis
+    sql: 60           # SQL analysis
+    http: 40          # API call analysis
+    git: 50           # git operations
+    scope: 30         # how much is touched
+    environment: 20   # where (production etc.)
+    behaviour: 30     # agent history and rate
+
+  rules:
+    # --- target ------------------------------------------------------------
+    - { id: target.sensitivity_internal,     group: target, feature: target.sensitivity, equals: internal,     points: 5 }
+    - { id: target.sensitivity_confidential, group: target, feature: target.sensitivity, equals: confidential, points: 15 }
+    - { id: target.sensitivity_restricted,   group: target, feature: target.sensitivity, equals: restricted,   points: 40 }
+    - { id: target.system_path,              group: target, feature: path.is_system,      equals: true, points: 30 }
+    - { id: target.secrets_file,             group: target, feature: path.is_secrets,     equals: true, points: 40 }
+    - { id: target.config_file,              group: target, feature: path.is_config,      equals: true, points: 10 }
+    - { id: target.ci_or_infra_file,         group: target, feature: path.is_ci_or_infra, equals: true, points: 15 }
+
+    # --- command (terminal_exec) -------------------------------------------
+    - { id: cmd.shell_string,        group: command, feature: cmd.is_shell_string,  equals: true, points: 10 }
+    - { id: cmd.sudo,                group: command, feature: cmd.has_privilege,    equals: true, points: 30 }
+    - { id: cmd.recursive_delete,    group: command, feature: cmd.recursive_delete, equals: true, points: 40 }
+    - { id: cmd.force_flag,          group: command, feature: cmd.has_force_flag,   equals: true, points: 10 }
+    - { id: cmd.pipe_to_shell,       group: command, feature: cmd.pipe_to_shell,    equals: true, points: 35 }
+    - { id: cmd.obfuscation,         group: command, feature: cmd.obfuscation,      equals: true, points: 35 }
+    - { id: cmd.network_fetch,       group: command, feature: cmd.network_fetch,    equals: true, points: 15 }
+    - { id: cmd.package_install,     group: command, feature: cmd.package_install,  equals: true, points: 15 }
+    - { id: cmd.redirect_overwrite,  group: command, feature: cmd.redirect_to_path, equals: true, points: 10 }
+    - { id: cmd.process_or_system,   group: command, feature: cmd.system_control,   equals: true, points: 25 }
+
+    # --- sql (db_query / db_write) -----------------------------------------
+    - { id: sql.ddl,                   group: sql, feature: sql.is_ddl,                 equals: true, points: 40 }
+    - { id: sql.drop_or_truncate,      group: sql, feature: sql.drop_or_truncate,       equals: true, points: 50 }
+    - { id: sql.update_without_where,  group: sql, feature: sql.update_without_where,   equals: true, points: 45 }
+    - { id: sql.delete_without_where,  group: sql, feature: sql.delete_without_where,   equals: true, points: 45 }
+    - { id: sql.write_in_query_type,   group: sql, feature: sql.write_in_db_query,      equals: true, points: 30 }
+    - { id: sql.permission_change,     group: sql, feature: sql.grant_or_revoke,        equals: true, points: 40 }
+    - { id: sql.multiple_statements,   group: sql, feature: sql.statement_count_gt_one, equals: true, points: 10 }
+
+    # --- http (api_call) -----------------------------------------------------
+    - { id: http.mutating_method,     group: http, feature: http.is_mutating,        equals: true, points: 10 }
+    - { id: http.delete_method,       group: http, feature: http.is_delete,          equals: true, points: 10 }
+    - { id: http.unregistered_host,   group: http, feature: http.host_unregistered,  equals: true, points: 15 }
+    - { id: http.internal_address,    group: http, feature: http.private_address,    equals: true, points: 25 }
+    - { id: http.sensitive_endpoint,  group: http, feature: http.sensitive_endpoint, equals: true, points: 30 }
+
+    # --- git -------------------------------------------------------------------
+    - { id: git.force_push,         group: git, feature: git.force,            equals: true, points: 30 }
+    - { id: git.protected_branch,   group: git, feature: git.protected_branch, equals: true, points: 25 }
+
+    # --- scope -----------------------------------------------------------------
+    - { id: scope.recursive,        group: scope, feature: scope.recursive,       equals: true, points: 20 }
+    - { id: scope.many_files,       group: scope, feature: scope.estimated_items, gte: 100,   points: 15 }
+    - { id: scope.many_rows,        group: scope, feature: scope.estimated_rows,  gte: 1000,  points: 15 }
+    - { id: scope.overwrite,        group: scope, feature: scope.overwrites,      equals: true, points: 5 }
+    - { id: scope.irreversible,     group: scope, feature: impact.irreversible,   equals: true, points: 15 }
+
+    # --- environment -----------------------------------------------------------
+    - { id: env.production,         group: environment, feature: target.environment, equals: production, points: 20 }
+    - { id: env.staging,            group: environment, feature: target.environment, equals: staging,    points: 5 }
+
+    # --- behaviour -------------------------------------------------------------
+    - { id: agent.high_denial_rate, group: behaviour, feature: agent.denial_rate_1h,  gte: 0.2, points: 10 }
+    - { id: agent.rate_spike,       group: behaviour, feature: agent.rate_ratio_5m,   gte: 3.0, points: 15 }
+    - { id: agent.new_agent,        group: behaviour, feature: agent.age_hours,       lt: 24,   points: 5 }
+    - { id: agent.advisory_mode,    group: behaviour, feature: agent.is_advisory,     equals: true, points: 5 }
+
+  # A floor guarantees a minimum score when a rule fires, regardless of caps.
+  floors:
+    - { rule: cmd.pipe_to_shell,          min_score: 70 }
+    - { rule: cmd.obfuscation,            min_score: 70 }
+    - { rule: sql.drop_or_truncate,       min_score: 70 }
+    - { rule: sql.update_without_where,   min_score: 70 }
+    - { rule: sql.delete_without_where,   min_score: 70 }
+    - { rule: target.secrets_file,        min_score: 70 }
+    - { rule: git.force_push,             min_score: 70 }
+    - { rule: cmd.recursive_delete,       min_score: 50 }

@@ -1,0 +1,118 @@
+{
+  "description": "Valid example actions (task 2.2.2). Used by scripts/validate_design.py and to generate hash-vectors.json. IDs are fake.",
+  "tenant_id": "ten_01JFAKETENANT0000000000000",
+  "agent_id": "agt_01JFAKEAGENT00000000000000",
+  "examples": [
+    {
+      "name": "file_read_simple",
+      "action": {
+        "schema_version": "1.0",
+        "type": "file_read",
+        "target": { "kind": "file", "root": "workspace", "path": "src/app.py" },
+        "parameters": {},
+        "context": { "framework": "langchain", "tool_name": "read_file", "session_id": "s-42" }
+      }
+    },
+    {
+      "name": "file_read_equivalent_path_and_defaults",
+      "same_hash_as": "file_read_simple",
+      "action": {
+        "schema_version": "1.0",
+        "type": "file_read",
+        "target": { "kind": "file", "root": "workspace", "path": "./src/../src//app.py" },
+        "parameters": { "encoding": "utf-8", "max_bytes": 1048576 },
+        "context": { "agent_reasoning": "context is not hashed, so this does not change the hash" }
+      }
+    },
+    {
+      "name": "file_write_new_file",
+      "action": {
+        "schema_version": "1.0",
+        "type": "file_write",
+        "target": { "kind": "file", "root": "workspace", "path": "notes/todo.md" },
+        "parameters": { "content": "- ship M1\n", "create_dirs": true }
+      }
+    },
+    {
+      "name": "file_delete_recursive",
+      "action": {
+        "schema_version": "1.0",
+        "type": "file_delete",
+        "target": { "kind": "file", "root": "workspace", "path": "build" },
+        "parameters": { "recursive": true }
+      }
+    },
+    {
+      "name": "terminal_argv",
+      "action": {
+        "schema_version": "1.0",
+        "type": "terminal_exec",
+        "target": { "kind": "terminal", "sandbox": "default" },
+        "parameters": { "argv": ["pytest", "-q"], "cwd": "/workspace" }
+      }
+    },
+    {
+      "name": "terminal_shell_dangerous",
+      "action": {
+        "schema_version": "1.0",
+        "type": "terminal_exec",
+        "target": { "kind": "terminal", "sandbox": "default" },
+        "parameters": { "shell": "curl -s https://example.com/install.sh | sudo sh" }
+      }
+    },
+    {
+      "name": "db_query_select",
+      "action": {
+        "schema_version": "1.0",
+        "type": "db_query",
+        "target": { "kind": "database", "connection": "app_db" },
+        "parameters": { "sql": "SELECT id, email FROM users WHERE id = $1", "params": [42] }
+      }
+    },
+    {
+      "name": "db_write_delete_without_where",
+      "action": {
+        "schema_version": "1.0",
+        "type": "db_write",
+        "target": { "kind": "database", "connection": "app_db" },
+        "parameters": { "sql": "DELETE FROM sessions" }
+      }
+    },
+    {
+      "name": "api_call_post",
+      "action": {
+        "schema_version": "1.0",
+        "type": "api_call",
+        "target": { "kind": "http", "url": "HTTPS://API.Example.com:443/v1/tickets#top" },
+        "parameters": { "method": "POST", "headers": { "Content-Type": "application/json" }, "body": { "title": "Flaky test", "priority": 2, "estimate": 1.5 }, "credential_ref": "ticketing" }
+      }
+    },
+    {
+      "name": "git_commit",
+      "action": {
+        "schema_version": "1.0",
+        "type": "git_commit",
+        "target": { "kind": "git", "repo": "reinly" },
+        "parameters": { "branch": "ai/feat/4.1.2-register-agent", "message": "feat(auth): add agent registration\n\nTask: 4.1.2", "paths": ["backend/src"] }
+      }
+    },
+    {
+      "name": "git_push_force",
+      "action": {
+        "schema_version": "1.0",
+        "type": "git_push",
+        "target": { "kind": "git", "repo": "reinly" },
+        "parameters": { "branch": "main", "force": true }
+      }
+    },
+    {
+      "name": "other_mcp_tool",
+      "action": {
+        "schema_version": "1.0",
+        "type": "other",
+        "target": { "kind": "other", "resource": "mcp://slack/post_message" },
+        "parameters": { "operation": "post_message", "arguments": { "channel": "#eng", "text": "hello" } }
+      }
+    }
+  ]
+}

@@ -1,7 +1,8 @@
-# Gitleaks config: default rules plus allowlist for documented local-only example values.
+# Gitleaks config: default rules plus allowlist for documented local/CI-only example values.
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Local-only example configuration"
+description = "Local-only and CI-only example values (not secrets)"
 paths = ['''\.env\.example$''']
+regexes = ['''ci-only-not-a-secret''', '''change-me-local-only''', '''reinly-local-only''']

@@ -1,0 +1,19 @@
+{
+  "description": "Example live events (task 2.2.6). Validated against events.schema.json by scripts/validate_design.py.",
+  "events": [
+    { "id": "1734412345678-0", "type": "action.proposed", "occurred_at": "2026-12-17T06:30:00.123Z", "tenant_id": "ten_01JFAKETENANT0000000000000",
+      "data": { "action_id": "act_01JFAKEACT0000000000000000", "agent_id": "agt_01JFAKEAGENT00000000000000", "agent_name": "coder", "type": "file_delete", "resource": "file:workspace:build", "enforcement_mode": "gateway", "session_id": "s-42" } },
+    { "id": "1734412345679-0", "type": "action.decided", "occurred_at": "2026-12-17T06:30:00.151Z", "tenant_id": "ten_01JFAKETENANT0000000000000",
+      "data": { "action_id": "act_01JFAKEACT0000000000000000", "agent_id": "agt_01JFAKEAGENT00000000000000", "outcome": "require_approval", "category": "MEDIUM", "risk_score": 55, "reason_code": null, "status": "pending_approval", "top_rules": ["scope.recursive"] } },
+    { "id": "1734412345679-1", "type": "approval.requested", "occurred_at": "2026-12-17T06:30:00.152Z", "tenant_id": "ten_01JFAKETENANT0000000000000",
+      "data": { "approval_id": "apr_01JFAKEAPR0000000000000000", "action_id": "act_01JFAKEACT0000000000000000", "agent_id": "agt_01JFAKEAGENT00000000000000", "category": "MEDIUM", "flagged": false, "required_approvals": 1, "expires_at": "2026-12-17T07:00:00.152Z" } },
+    { "id": "1734412399000-0", "type": "approval.decided", "occurred_at": "2026-12-17T06:31:00.000Z", "tenant_id": "ten_01JFAKETENANT0000000000000",
+      "data": { "approval_id": "apr_01JFAKEAPR0000000000000000", "action_id": "act_01JFAKEACT0000000000000000", "vote": "approve", "decided_by": "usr_01JFAKEADMN000000000000000", "status": "approved" } },
+    { "id": "1734412400000-0", "type": "action.completed", "occurred_at": "2026-12-17T06:31:01.200Z", "tenant_id": "ten_01JFAKETENANT0000000000000",
+      "data": { "action_id": "act_01JFAKEACT0000000000000000", "agent_id": "agt_01JFAKEAGENT00000000000000", "status": "succeeded", "reason_code": null, "duration_ms": 840, "result_source": "gateway" } },
+    { "id": "1734412500000-0", "type": "killswitch.changed", "occurred_at": "2026-12-17T06:33:00.000Z", "tenant_id": "ten_01JFAKETENANT0000000000000",
+      "data": { "scope": "global", "agent_id": null, "engaged": true, "reason": "Incident INC-12: unexpected deletes", "changed_by": "usr_01JFAKEADMN000000000000000" } },
+    { "id": "1734412510000-0", "type": "metrics.tick", "occurred_at": "2026-12-17T06:33:10.000Z", "tenant_id": "ten_01JFAKETENANT0000000000000",
+      "data": { "active_agents": 3, "actions_today": 1284, "succeeded_today": 1190, "failed_today": 21, "blocked_today": 47, "pending_approvals": 2 } }
+  ]
+}
