@@ -192,7 +192,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 3
 - id: 1.2.2
   title: Define branching strategy and PR review rules
   phase: 1
@@ -201,7 +201,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 3
 - id: 1.2.3
   title: Define coding standards, linters, formatters, pre-commit hooks
   phase: 1
@@ -210,7 +210,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 3
 - id: 1.2.4
   title: 'Set up CI pipeline: lint, unit tests, build on every PR'
   phase: 1
@@ -219,7 +219,7 @@ tasks:
   depends_on: [1.2.1]
   executor: ai
   status: review
-  pr: null
+  pr: 3
 - id: 1.2.5
   title: Set up project tracker (issues from this schedule)
   phase: 1
@@ -228,7 +228,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 3
 - id: 1.2.6
   title: Set up shared secrets management for dev
   phase: 1
@@ -237,7 +237,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 3
 - id: 1.2.7
   title: Define Definition of Done and release checklist
   phase: 1
@@ -246,7 +246,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 3
 - id: 1.2.8
   title: Create ADR (architecture decision record) template
   phase: 1
@@ -255,7 +255,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 3
 - id: 1.2.9
   title: Agree on sprint cadence (2-week sprints) and ceremonies
   phase: 1
@@ -264,7 +264,7 @@ tasks:
   depends_on: []
   executor: human
   status: review
-  pr: null
+  pr: 3
 - id: 1.2.10
   title: Kickoff meeting, role assignment, communication channels
   phase: 1
