@@ -1,0 +1,84 @@
+name: CD
+
+# Task 3.2.4. On every merge to main:
+#   1. build the API image and push it to GitHub Container Registry
+#      (ghcr.io/<owner>/reinly-api:<commit sha> and :main);
+#   2. deploy that image to staging — only once staging exists (task 3.2.3).
+#
+# Staging deploy is switched on by a repository *variable* STAGING_DEPLOY_ENABLED=true and
+# needs these settings in the "staging" GitHub environment (with required reviewers if
+# you want a human gate):
+#   secrets: STAGING_SSH_KEY (private key for the deploy user)
+#   vars:    STAGING_HOST, STAGING_USER, STAGING_KNOWN_HOSTS (output of ssh-keyscan)
+# See infra/environments/README.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-main
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/reinly-api
+
+jobs:
+  image:
+    name: Build and push image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: meta
+        run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build
+        run: |
+          docker build \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            --label org.opencontainers.image.revision=${{ github.sha }} \
+            -t "$IMAGE:${{ steps.meta.outputs.tag }}" -t "$IMAGE:main" backend
+      - name: Scan before publishing (Trivy)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image \
+            --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --no-progress "$IMAGE:${{ steps.meta.outputs.tag }}"
+      - name: Push
+        run: |
+          docker push "$IMAGE:${{ steps.meta.outputs.tag }}"
+          docker push "$IMAGE:main"
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: image
+    if: vars.STAGING_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.STAGING_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Back up, migrate and roll out on the staging host
+        env:
+          TAG: ${{ needs.image.outputs.tag }}
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ vars.STAGING_USER }}@${{ vars.STAGING_HOST }}" \
+            "cd /opt/reinly && ./deploy.sh $TAG"
+      - name: Check the deployed version is healthy
+        run: |
+          ssh -i ~/.ssh/id_deploy "${{ vars.STAGING_USER }}@${{ vars.STAGING_HOST }}" \
+            "curl -fsS --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/readyz"

@@ -86,6 +86,61 @@ jobs:
         run: alembic upgrade head
       - name: Integration tests
         run: pytest -m integration --cov --cov-report=term-missing
+      - name: Seed data is idempotent
+        run: python -m reinly_server.seed && python -m reinly_server.seed
+      - name: Backup and restore round trip (3.2.6)
+        working-directory: .
+        env:
+          PGPASSWORD: ci-only-not-a-secret
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+          backup=$(infra/scripts/db-backup.sh "$RUNNER_TEMP/backups")
+          psql "postgresql://reinly@localhost:5432/reinly" -c "CREATE DATABASE restore_check"
+          RESTORE_DATABASE_URL=postgresql://reinly@localhost:5432/restore_check infra/scripts/db-restore.sh "$backup"
+          src=$(psql "postgresql://reinly@localhost:5432/reinly" -tAc "SELECT count(*) FROM reinly.tenants")
+          dst=$(psql "postgresql://reinly@localhost:5432/restore_check" -tAc "SELECT count(*) FROM reinly.tenants")
+          echo "tenants: source=$src restored=$dst"
+          test "$src" -gt 0 && test "$src" = "$dst"
+
+  container:
+    name: Container image (build, smoke test, Trivy scan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -t reinly-api:ci backend
+      - name: Smoke test (/healthz answers, runs as non-root)
+        run: |
+          docker run -d --name api -p 8000:8000 reinly-api:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/healthz
+          test "$(docker exec api id -u)" = "10001"
+          docker run --rm reinly-api:ci alembic --help >/dev/null
+          docker logs api | head -n 5
+          docker rm -f api
+      - name: Trivy vulnerability scan (fixable CRITICAL/HIGH fail the build)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image \
+            --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --no-progress reinly-api:ci
+
+  dependency-audit:
+    name: Dependency audit (pip-audit)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [backend, sdk-python]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Audit installed dependencies for known vulnerabilities
+        run: |
+          python -m venv /tmp/audit && . /tmp/audit/bin/activate
+          pip install -q --upgrade pip
+          pip install -q ./${{ matrix.package }} pip-audit
+          pip-audit --skip-editable --progress-spinner off
 
   repo-checks:
     name: Repo checks

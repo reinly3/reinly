@@ -9,6 +9,8 @@ from reinly_server.core.container import Container
 from reinly_server.core.deps import SessionDep
 from reinly_server.main import create_app
 
+from .fakes import FakeRedis
+
 
 def test_docs_only_in_local_environments() -> None:
     local = create_app(
@@ -27,7 +29,9 @@ def test_docs_only_in_local_environments() -> None:
 
 
 def test_session_dependency_fails_closed_without_database() -> None:
-    app = create_app(container=Container(settings=load_settings(env="test")), configure_logs=False)
+    # Fake Redis so the request passes the rate limiter and reaches the session dependency.
+    container = Container(settings=load_settings(env="test"), redis=FakeRedis())  # type: ignore[arg-type]
+    app = create_app(container=container, configure_logs=False)
     router = APIRouter()
 
     @router.get("/test/db")

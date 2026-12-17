@@ -56,6 +56,23 @@ class Settings(BaseSettings):
 
     readiness_timeout_s: float = Field(default=1.0, gt=0, le=10)
 
+    # Rate limiting (3.2.10). Fixed one-minute windows per client, stored in Redis.
+    rate_limit_enabled: bool = True
+    rate_limit_per_minute: int = Field(default=600, ge=1, le=1_000_000)
+    # What to do if Redis can't be reached: "deny" (fail closed, the only choice outside
+    # local/test) or "allow" (convenience for local development without Redis).
+    rate_limit_on_redis_error: Literal["deny", "allow"] = "deny"
+
+    # Observability (3.2.5)
+    metrics_enabled: bool = True
+    metrics_token: SecretStr | None = (
+        None  # if set, /metrics requires "Authorization: Bearer <token>"
+    )
+    otel_exporter_otlp_endpoint: str | None = (
+        None  # e.g. http://otel-collector:4318; unset = tracing off
+    )
+    otel_sample_ratio: float = Field(default=1.0, ge=0, le=1)
+
     @field_validator("database_url", mode="before")
     @classmethod
     def _use_async_driver(cls, value: object) -> object:
@@ -80,6 +97,8 @@ class Settings(BaseSettings):
             )
         if any(m in self.database_url.get_secret_value() for m in PLACEHOLDER_MARKERS):
             problems.append("REINLY_DATABASE_URL still uses the local placeholder credentials")
+        if self.rate_limit_on_redis_error != "deny":
+            problems.append("REINLY_RATE_LIMIT_ON_REDIS_ERROR must be 'deny' outside local/test")
         if problems:
             raise ValueError(f"unsafe configuration for env={self.env!r}: " + "; ".join(problems))
         return self

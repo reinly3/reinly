@@ -10,7 +10,8 @@ Every log record becomes one JSON object per line on stdout::
 * The message, extra fields and exception text all go through
   :func:`reinly_server.core.redaction.redact`, so a secret that slips into a log call is
   masked before it is written.
-* The current request ID (``request_context``) is added automatically.
+* The current request ID (``request_context``) is added automatically, and so are
+  ``trace_id`` / ``span_id`` when tracing is on (``tracing``).
 """
 
 from __future__ import annotations
@@ -20,6 +21,8 @@ import logging
 import sys
 from datetime import UTC, datetime
 from typing import Any
+
+from opentelemetry import trace
 
 from reinly_server.core.config import Settings
 from reinly_server.core.redaction import redact, redact_text
@@ -51,6 +54,10 @@ class JsonFormatter(logging.Formatter):
         request_id = current_request_id()
         if request_id:
             payload["request_id"] = request_id
+        span_context = trace.get_current_span().get_span_context()
+        if span_context.is_valid:
+            payload["trace_id"] = format(span_context.trace_id, "032x")
+            payload["span_id"] = format(span_context.span_id, "016x")
         extras = {
             k: v
             for k, v in vars(record).items()

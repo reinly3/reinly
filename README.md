@@ -4,7 +4,7 @@
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
-**Status:** early development, Phase 1 (Discovery and Setup). There is no usable software yet.
+**Status:** early development, Phase 3 (Foundation and Infrastructure). The service skeleton runs; governance features start in Phase 4.
 
 ## What Reinly does
 
@@ -28,7 +28,7 @@ It works alongside existing agent frameworks (LangChain first; CrewAI, AutoGen a
 | [`backend/`](backend/) | Governance server (Python): auth, logging, policy, risk, decisions, approvals, kill switch, gateway |
 | [`sdk-python/`](sdk-python/) | Python SDK and framework adapters |
 | [`dashboard/`](dashboard/) | Admin web dashboard (from task 13.1.1) |
-| [`infra/`](infra/) | Docker, Compose, environments |
+| [`infra/`](infra/) | Environments, staging deployment, backup/restore scripts |
 | [`docs/requirements/`](docs/requirements/) | Scope, personas, user stories, NFRs, threat model, risk register |
 | [`docs/architecture/adr/`](docs/architecture/adr/) | Architecture decision records |
 | [`docs/development/`](docs/development/) | Process: branching, coding standards, secrets, Definition of Done, sprints, task list |
@@ -36,17 +36,15 @@ It works alongside existing agent frameworks (LangChain first; CrewAI, AutoGen a
 
 ## Getting started (contributors)
 
-Requires Python 3.11+, Git, and (from Phase 3) Docker.
+Requires Python 3.11+, Docker and make. Full guide: [docs/development/ONBOARDING.md](docs/development/ONBOARDING.md).
 
 ```bash
-git clone https://github.com/reinly3/reinly.git
-cd reinly
+git clone https://github.com/reinly3/reinly.git && cd reinly
 python -m venv .venv && source .venv/bin/activate
-make install      # editable installs + dev tools + pre-commit
-make hooks        # git pre-commit hook
-cp .env.example .env
-make check        # lint, type check, tests
-make tasks-progress
+make install && make hooks && cp .env.example .env
+make up && make migrate && make seed   # PostgreSQL + Redis in Docker, schema, seed data
+make run                               # API on http://127.0.0.1:8000 (or `make stack` for all-in-Docker)
+make check                             # lint, types, unit + contract tests
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). AI coding agents must follow [CLAUDE.md](CLAUDE.md).

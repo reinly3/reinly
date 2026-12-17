@@ -479,7 +479,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 50
 - id: 3.1.2
   title: Set up PostgreSQL locally via Docker Compose
@@ -488,7 +488,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 50
 - id: 3.1.3
   title: Set up Redis locally (cache, pub/sub, queues)
@@ -497,7 +497,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 50
 - id: 3.1.4
   title: Set up ORM and migration tool, first migration
@@ -506,7 +506,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 50
 - id: 3.1.5
   title: Implement base repository/service layers and dependency injection
@@ -515,7 +515,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 50
 - id: 3.1.6
   title: Implement global error handling and structured error responses
@@ -524,7 +524,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 50
 - id: 3.1.7
   title: Implement request ID/correlation ID middleware
@@ -533,7 +533,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 50
 - id: 3.1.8
   title: Implement environment-based config and secrets loading
@@ -542,7 +542,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 50
 - id: 3.1.9
   title: Implement structured JSON logging with redaction of secrets
@@ -551,7 +551,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 50
 - id: 3.2.1
   title: Dockerfiles for backend and dashboard
@@ -560,7 +560,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.2
   title: Docker Compose for full local stack
@@ -569,7 +569,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.3
   title: Provision dev and staging environments
@@ -578,7 +578,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: blocked
   pr: null
 - id: 3.2.4
   title: CD pipeline to staging on merge to main
@@ -587,7 +587,7 @@ tasks:
   estimate_days: 2.0
   depends_on: [3.2.3]
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.5
   title: 'Set up observability for the platform itself: metrics, traces, error tracking'
@@ -596,7 +596,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.6
   title: Database backup and restore procedure on staging
@@ -605,7 +605,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.7
   title: Seed data scripts and test fixtures
@@ -614,7 +614,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.8
   title: 'Test framework setup: unit, integration, contract tests'
@@ -623,7 +623,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.9
   title: Dependency and container vulnerability scanning in CI
@@ -632,7 +632,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.10
   title: Basic rate limiting middleware
@@ -641,7 +641,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 3.2.11
   title: Developer onboarding README and make/just commands
@@ -650,7 +650,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.1.1
   title: Agents table and model (name, framework, owner, status, metadata)

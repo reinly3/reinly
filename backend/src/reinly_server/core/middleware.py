@@ -6,7 +6,8 @@ endpoints and exception handlers.
 * Sets the request ID (:mod:`reinly_server.core.request_context`) and returns it in the
   ``X-Request-ID`` header of **every** response, including errors.
 * Writes one access-log line per request: method, path (never the query string, which
-  may contain secrets), status, duration.
+  may contain secrets), status, duration; and records Prometheus metrics labelled by
+  route template (``core.metrics``).
 * If an exception escapes the app before a response started, it answers
   ``500 INTERNAL_ERROR`` itself (fail closed, no internal detail) instead of letting the
   server's default handler produce a non-Problem response without a request ID.
@@ -21,15 +22,24 @@ import time
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from reinly_server.core.errors import PROBLEM_MEDIA_TYPE, ErrorCode, problem_body
+from reinly_server.core.metrics import Metrics
 from reinly_server.core.request_context import REQUEST_ID_HEADER, accept_or_generate, request_id_var
 
 access_logger = logging.getLogger("reinly.access")
 error_logger = logging.getLogger("reinly.errors")
 
 
+def route_template(scope: Scope) -> str:
+    """The matched route's path template, e.g. /v1/agents/{agent_id}; "unmatched" otherwise."""
+    route = scope.get("route")
+    path = getattr(route, "path", None)
+    return path if isinstance(path, str) else "unmatched"
+
+
 class RequestContextMiddleware:
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, metrics: Metrics | None = None) -> None:
         self.app = app
+        self.metrics = metrics
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -81,13 +91,18 @@ class RequestContextMiddleware:
             )
             await send_with_header({"type": "http.response.body", "body": body})
         finally:
+            duration_s = time.perf_counter() - started_at
+            route = route_template(scope)
             access_logger.info(
                 "request completed",
                 extra={
                     "http_method": scope.get("method"),
                     "http_path": scope.get("path"),
+                    "http_route": route,
                     "http_status": status_code,
-                    "duration_ms": round((time.perf_counter() - started_at) * 1000, 2),
+                    "duration_ms": round(duration_s * 1000, 2),
                 },
             )
+            if self.metrics is not None:
+                self.metrics.observe(str(scope.get("method")), route, status_code, duration_s)
             request_id_var.reset(token)
