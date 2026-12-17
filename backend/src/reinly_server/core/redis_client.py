@@ -7,9 +7,6 @@ back to PostgreSQL (04-failure-modes §1).
 
 from __future__ import annotations
 
-from collections.abc import Awaitable
-from typing import cast
-
 from redis.asyncio import Redis
 
 from reinly_server.core.config import Settings
@@ -28,5 +25,4 @@ def create_redis(settings: Settings) -> Redis:
 
 
 async def ping(client: Redis) -> bool:
-    # redis-py types ping() as "Awaitable[bool] | bool" for its sync/async variants.
-    return await cast(Awaitable[bool], client.ping())
+    return bool(await client.ping())
