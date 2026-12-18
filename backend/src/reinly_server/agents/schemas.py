@@ -119,10 +119,10 @@ class AgentOut(BaseModel):
             parent_id=agent.parent_id,
             root_id=agent.root_id,
             depth=agent.depth,
-            status=agent.status,  # type: ignore[arg-type]
+            status=agent.status,
             status_reason=agent.status_reason,
-            enforcement_mode=agent.enforcement_mode,  # type: ignore[arg-type]
-            max_advisory_category=agent.max_advisory_category,  # type: ignore[arg-type]
+            enforcement_mode=agent.enforcement_mode,
+            max_advisory_category=agent.max_advisory_category,
             roles=[],  # role assignment arrives with the policy engine (Phase 6)
             framework=agent.framework,
             framework_version=agent.framework_version,

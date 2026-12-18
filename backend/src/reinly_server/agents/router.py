@@ -54,8 +54,8 @@ async def get_current_agent(caller: CurrentAgentRecord) -> AgentSelf:
     return AgentSelf(
         agent_id=agent.id,
         name=agent.name,
-        status=agent.status,  # type: ignore[arg-type]
-        enforcement_mode=agent.enforcement_mode,  # type: ignore[arg-type]
+        status=agent.status,
+        enforcement_mode=agent.enforcement_mode,
         # The global kill switch arrives in Phase 11; until then it can't be engaged.
         global_kill_switch_engaged=False,
         roles=[],

@@ -44,8 +44,8 @@ class UserOut(BaseModel):
             user_id=user.id,
             email=user.email,
             display_name=user.display_name,
-            role=user.role,  # type: ignore[arg-type]
-            status=user.status,  # type: ignore[arg-type]
+            role=user.role,
+            status=user.status,
             last_login_at=user.last_login_at,
         )
 

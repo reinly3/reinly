@@ -305,7 +305,11 @@ def test_deactivate_revokes_keys_and_suspends_the_team(client: TestClient, world
         409,
         "CONFLICT",
     )
-    assert audit_events(child["agent"]["agent_id"])[-1] == "agent.deactivated"
+    # The deactivation, then the refused exchange of the revoked key above.
+    assert audit_events(child["agent"]["agent_id"])[-2:] == [
+        "agent.deactivated",
+        "auth.agent_key_refused",
+    ]
 
 
 def test_resume_keeps_children_suspended(world: World) -> None:

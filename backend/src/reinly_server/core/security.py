@@ -26,7 +26,7 @@ import secrets
 import time
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 import jwt
 from argon2 import PasswordHasher
@@ -43,8 +43,8 @@ API_KEY_DISPLAY_LENGTH = 12  # "rk_live_" + 4 characters, stored as key_prefix
 _API_KEY_RE = re.compile(r"^rk_live_[A-Za-z0-9_-]{43}$")
 
 TOKEN_ISSUER = "reinly"  # noqa: S105 - JWT issuer name, not a secret
-AGENT_AUDIENCE = "reinly-agent-api"
-ADMIN_AUDIENCE = "reinly-admin-api"
+AGENT_AUDIENCE: Final = "reinly-agent-api"
+ADMIN_AUDIENCE: Final = "reinly-admin-api"
 TOKEN_ALGORITHM = "EdDSA"  # noqa: S105 - algorithm name
 TOKEN_LEEWAY_S = 5  # 04-failure-modes.md: clock skew
 
