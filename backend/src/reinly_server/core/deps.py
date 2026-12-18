@@ -46,7 +46,8 @@ async def get_session(container: ContainerDep) -> AsyncIterator[AsyncSession]:
         try:
             yield session
             await session.commit()
-        except (OperationalError, DBAPIError) as exc:
+        except (OperationalError, DBAPIError, OSError, TimeoutError) as exc:
+            # Unreachable, timed out or failing database: refuse (fail closed), never proceed.
             await session.rollback()
             raise GovernanceUnavailableError("database unavailable") from exc
         except BaseException:

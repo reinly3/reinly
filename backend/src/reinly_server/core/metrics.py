@@ -60,6 +60,12 @@ class Metrics:
             "Rate limiter could not reach Redis.",
             registry=self.registry,
         )
+        self.auth_failures = Counter(
+            "reinly_auth_failures",
+            "Refused authentication attempts by kind (agent, admin) and reason.",
+            ["kind", "reason"],
+            registry=self.registry,
+        )
         info = Info("reinly_build", "Build information.", registry=self.registry)
         info.info({"version": __version__, "service": service, "env": env})
 

@@ -16,6 +16,8 @@ from fastapi import FastAPI
 from opentelemetry.sdk.trace.export import SpanExporter
 
 from reinly_server import __version__
+from reinly_server.agents.router import router as agents_router
+from reinly_server.auth.router import router as auth_router
 from reinly_server.core.config import Settings, get_settings
 from reinly_server.core.container import Container
 from reinly_server.core.errors import install_error_handlers
@@ -77,4 +79,6 @@ def create_app(
     configure_tracing(app, settings, exporter=span_exporter)
     app.include_router(health_router)
     app.include_router(metrics_router)
+    app.include_router(auth_router)
+    app.include_router(agents_router)
     return app

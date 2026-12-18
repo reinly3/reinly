@@ -560,7 +560,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 71
 - id: 3.2.2
   title: Docker Compose for full local stack
@@ -569,7 +569,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 71
 - id: 3.2.3
   title: Provision dev and staging environments
@@ -587,7 +587,7 @@ tasks:
   estimate_days: 2.0
   depends_on: [3.2.3]
   executor: ai
-  status: review
+  status: blocked
   pr: 71
 - id: 3.2.5
   title: 'Set up observability for the platform itself: metrics, traces, error tracking'
@@ -596,7 +596,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 71
 - id: 3.2.6
   title: Database backup and restore procedure on staging
@@ -605,7 +605,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 71
 - id: 3.2.7
   title: Seed data scripts and test fixtures
@@ -614,7 +614,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 71
 - id: 3.2.8
   title: 'Test framework setup: unit, integration, contract tests'
@@ -623,7 +623,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 71
 - id: 3.2.9
   title: Dependency and container vulnerability scanning in CI
@@ -632,7 +632,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 71
 - id: 3.2.10
   title: Basic rate limiting middleware
@@ -641,7 +641,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 71
 - id: 3.2.11
   title: Developer onboarding README and make/just commands
@@ -650,7 +650,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 71
 - id: 4.1.1
   title: Agents table and model (name, framework, owner, status, metadata)
@@ -659,7 +659,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.1.2
   title: POST /agents register agent endpoint
@@ -668,7 +668,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.1.3
   title: GET/PATCH/DELETE /agents endpoints with pagination and filters
@@ -677,7 +677,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.1.4
   title: Generate unique agent ID and secure API key (hashed at rest)
@@ -686,7 +686,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.1.5
   title: API key rotation and revocation
@@ -695,7 +695,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.1.6
   title: 'Agent status model: active, suspended, deactivated'
@@ -704,7 +704,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.1.7
   title: 'Agent metadata: framework type, version, owner, description, tags'
@@ -713,7 +713,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.1.8
   title: Parent/child agent relationship for multi-agent systems
@@ -722,7 +722,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.1
   title: API key authentication middleware for agent requests
@@ -731,7 +731,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.2
   title: Short-lived JWT/session token exchange for agents
@@ -740,7 +740,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.3
   title: Admin user model and password hashing
@@ -749,7 +749,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.4
   title: Admin login, JWT access and refresh tokens
@@ -758,7 +758,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.5
   title: Optional SSO/OIDC hooks (design only for MVP)
@@ -767,7 +767,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.6
   title: Brute-force protection and login rate limits
@@ -776,7 +776,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.7
   title: Reject all calls from unauthenticated or suspended agents
@@ -785,7 +785,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.8
   title: Unit and integration tests for auth flows
@@ -794,7 +794,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.9
   title: Security review of auth implementation
@@ -812,7 +812,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.11
   title: Audit log entry for every auth event
@@ -821,7 +821,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 4.2.12
   title: Seed default admin and bootstrap procedure
@@ -830,7 +830,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 5.1.1
   title: Implement canonical Action model and validation

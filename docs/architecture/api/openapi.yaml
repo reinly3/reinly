@@ -1348,9 +1348,9 @@ components:
       properties:
         name: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{0,62}$" }
         description: { type: string, maxLength: 2000 }
-        owner_user_id: { $ref: "#/components/schemas/UserId" }
-        parent_id: { $ref: "#/components/schemas/AgentId" }
-        roles: { type: array, items: { type: string }, maxItems: 20, uniqueItems: true }
+        owner_user_id: { $ref: "#/components/schemas/UserId", description: "Default: the calling admin. Must be an active user." }
+        parent_id: { $ref: "#/components/schemas/AgentId", description: "Makes this a child agent. The parent must be active; teams are at most 3 levels deep." }
+        roles: { type: array, items: { type: string }, maxItems: 20, uniqueItems: true, description: "Until role assignment ships with the policy engine (Phase 6), a non-empty list is refused with 422." }
         enforcement_mode: { $ref: "#/components/schemas/EnforcementMode", default: gateway }
         max_advisory_category: { type: string, enum: [LOW, MEDIUM, HIGH], default: MEDIUM }
         framework: { type: string, maxLength: 64 }
@@ -1630,7 +1630,7 @@ components:
       properties:
         access_token: { type: string }
         refresh_token: { type: string }
-        expires_in: { type: integer, description: Seconds (access token lifetime, default 900) }
+        expires_in: { type: integer, description: "Seconds until the access token expires (default 900)" }
         user: { $ref: "#/components/schemas/User" }
 
     User:

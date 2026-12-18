@@ -65,3 +65,55 @@ def test_constraint_names_match_the_models() -> None:
     }
     assert expected == {"pk_tenants", "ck_tenants_id_format"}
     assert asyncio.run(inner()) == expected
+
+
+PHASE_4_TABLES = ("users", "user_sessions", "agents", "agent_credentials")
+
+
+def test_phase_4_constraint_names_match_the_models() -> None:
+    """Migration 0003 must produce the constraint and index names the models declare."""
+    from sqlalchemy import (
+        CheckConstraint,
+        ForeignKeyConstraint,
+        PrimaryKeyConstraint,
+        UniqueConstraint,
+    )
+
+    from reinly_server.models import Base
+
+    def database_names(conn: Connection) -> dict[str, set[str]]:
+        insp = inspect(conn)
+        result: dict[str, set[str]] = {}
+        for table in PHASE_4_TABLES:
+            names = {c["name"] for c in insp.get_check_constraints(table, schema="reinly")}
+            names |= {c["name"] for c in insp.get_unique_constraints(table, schema="reinly")}
+            names |= {c["name"] for c in insp.get_foreign_keys(table, schema="reinly")}
+            names |= {i["name"] for i in insp.get_indexes(table, schema="reinly")}
+            names.add(insp.get_pk_constraint(table, schema="reinly")["name"])
+            result[table] = {n for n in names if n}
+        return result
+
+    async def inner() -> dict[str, set[str]]:
+        engine = create_async_engine(load_settings().database_url.get_secret_value())
+        try:
+            async with engine.connect() as conn:
+                return await conn.run_sync(database_names)
+        finally:
+            await engine.dispose()
+
+    actual = asyncio.run(inner())
+    for name in PHASE_4_TABLES:
+        table = Base.metadata.tables[f"reinly.{name}"]
+        expected = {
+            str(c.name)
+            for c in table.constraints
+            if isinstance(
+                c, CheckConstraint | PrimaryKeyConstraint | UniqueConstraint | ForeignKeyConstraint
+            )
+            and c.name
+        }
+        expected |= {str(i.name) for i in table.indexes if i.name}
+        assert expected <= actual[name], (name, sorted(expected - actual[name]))
+        # The inspector may also list the indexes behind unique and primary key constraints.
+        extra = actual[name] - expected
+        assert all(n.startswith(("uq_", "pk_")) for n in extra), (name, sorted(extra))
