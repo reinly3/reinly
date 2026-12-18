@@ -1,0 +1,97 @@
+"""Background loops that run inside the API process (MVP; 03-sync-async-paths.md).
+
+* **Audit sealer** (5.2.5): seals new audit rows into the hash chain every
+  ``audit_seal_interval_ms`` and writes hourly signed checkpoints.
+* **Outbox relay** (5.2.12): publishes committed live events to Redis Streams.
+* **Partition maintenance** (5.2.10): keeps ``audit_partitions_ahead`` monthly audit
+  partitions ready.
+
+Several API replicas can run these at once: the sealer takes a per-tenant advisory lock and
+the relay uses ``SKIP LOCKED``. A failing pass is logged and retried on the next tick; none
+of these loops is on the decision path.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+from collections.abc import Awaitable, Callable
+
+from sqlalchemy import text
+
+from reinly_server.audit.chain import seal_all
+from reinly_server.core.container import Container
+from reinly_server.events.service import publish_pending
+
+logger = logging.getLogger("reinly.workers")
+
+PARTITION_CHECK_S = 6 * 3600
+MAX_BACKOFF_S = 30.0
+
+
+async def _loop(name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
+    backoff = interval_s
+    while True:
+        try:
+            await step()
+            backoff = interval_s
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("%s pass failed", name)
+            backoff = min(MAX_BACKOFF_S, max(backoff * 2, interval_s))
+        await asyncio.sleep(backoff)
+
+
+async def ensure_partitions(container: Container) -> int:
+    if container.session_factory is None:
+        return 0
+    async with container.session_factory() as session, session.begin():
+        created = await session.scalar(
+            text("SELECT reinly.ensure_audit_partitions(:n)"),
+            {"n": container.settings.audit_partitions_ahead},
+        )
+    return int(created or 0)
+
+
+class Workers:
+    def __init__(self, container: Container) -> None:
+        self.container = container
+        self.tasks: list[asyncio.Task[None]] = []
+
+    def start(self) -> None:
+        settings, container = self.container.settings, self.container
+        factory = container.session_factory
+        if factory is None:
+            return
+        if settings.audit_sealer_enabled:
+
+            async def seal() -> object:
+                return await seal_all(
+                    factory,
+                    container.checkpoint_signer,
+                    batch=settings.audit_seal_batch,
+                    checkpoint_interval_s=settings.audit_checkpoint_interval_s,
+                )
+
+            self._spawn("audit-sealer", settings.audit_seal_interval_ms / 1000, seal)
+            self._spawn("audit-partitions", PARTITION_CHECK_S, lambda: ensure_partitions(container))
+        if settings.outbox_relay_enabled and container.redis is not None:
+            redis = container.redis
+
+            async def relay() -> object:
+                return await publish_pending(factory, redis)
+
+            self._spawn("outbox-relay", settings.outbox_relay_interval_ms / 1000, relay)
+
+    def _spawn(self, name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
+        self.tasks.append(asyncio.create_task(_loop(name, interval_s, step), name=name))
+
+    async def stop(self) -> None:
+        for task in self.tasks:
+            task.cancel()
+        for task in self.tasks:
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+        self.tasks.clear()

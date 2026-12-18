@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -21,6 +22,10 @@ from reinly_server.core.config import Settings
 from reinly_server.core.db import create_engine, create_session_factory
 from reinly_server.core.redis_client import create_redis, ping
 from reinly_server.core.security import Security
+
+if TYPE_CHECKING:
+    from reinly_server.actions.evaluation import Evaluator
+    from reinly_server.audit.chain import CheckpointSigner
 
 logger = logging.getLogger("reinly.container")
 
@@ -34,7 +39,18 @@ class Container:
     session_factory: async_sessionmaker[AsyncSession] | None = None
     redis: Redis | None = None
     readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
+    evaluator: Evaluator | None = None  # None: no decision engine yet, every action is blocked
     _security: Security | None = field(default=None, init=False, repr=False)
+    _checkpoint_signer: CheckpointSigner | None = field(default=None, init=False, repr=False)
+
+    @property
+    def checkpoint_signer(self) -> CheckpointSigner:
+        """Ed25519 key that signs audit checkpoints, derived from ``settings.secret_key``."""
+        if self._checkpoint_signer is None:
+            from reinly_server.audit.chain import CheckpointSigner
+
+            self._checkpoint_signer = CheckpointSigner(self.settings.secret_key.get_secret_value())
+        return self._checkpoint_signer
 
     @property
     def security(self) -> Security:

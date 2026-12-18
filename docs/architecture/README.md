@@ -36,6 +36,12 @@ The design uses the **proposed defaults** for the open questions in `docs/requir
 | 4.2.10 Auth API documentation, 4.2.12 bootstrap procedure | [12-authentication.md](12-authentication.md) |
 | 4.2.5 SSO/OIDC hooks (design only) | [13-sso-oidc.md](13-sso-oidc.md) |
 
+### Phase 5: Action interception and audit logging
+
+| Task | Deliverable |
+|---|---|
+| 5.1.x intake and lifecycle, 5.2.x audit log, export, verification, retention, live events | [14-actions-and-audit-log.md](14-actions-and-audit-log.md) |
+
 ## Machine-checked consistency
 
 `python scripts/validate_design.py` runs in CI (`Repo checks` job), and `--db` runs in the `Design DB schema checks` job. It verifies that:

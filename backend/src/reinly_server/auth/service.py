@@ -62,14 +62,14 @@ logger = logging.getLogger("reinly.auth")
 class AgentStoppedError(ReinlyError):
     """403 for a suspended or deactivated agent (US-AUTH-02 AC2)."""
 
-    def __init__(self, status: str) -> None:
+    def __init__(self, status: str, *, action_id: str | None = None) -> None:
         code = ErrorCode.AGENT_DEACTIVATED if status == "deactivated" else ErrorCode.AGENT_SUSPENDED
         detail = (
             "Deactivated by an administrator."
             if status == "deactivated"
             else ("Suspended by an administrator.")
         )
-        super().__init__(detail, code=code)
+        super().__init__(detail, code=code, action_id=action_id)
 
 
 def _now() -> datetime:
@@ -164,7 +164,15 @@ class AgentAuthService(_AuthBase):
         await self._record(credential, "auth.agent_token_issued", {"expires_in": ttl})
         return IssuedAgentToken(token=token, expires_in=ttl, agent_id=agent.id)
 
-    async def authenticate(self, token: str) -> tuple[AgentPrincipal, Agent]:
+    async def authenticate(
+        self, token: str, *, allow_stopped: bool = False
+    ) -> tuple[AgentPrincipal, Agent]:
+        """Check an agent token against the current key and agent state.
+
+        ``allow_stopped`` lets a suspended agent through **only** so the proposal endpoint
+        can record the attempt and block it (02-request-lifecycle.md step 5). Every other
+        endpoint refuses stopped agents here.
+        """
         claims = self.security.tokens.verify(token, audience=AGENT_AUDIENCE)
         credential_id = claims.extra.get("cid")
         if not isinstance(credential_id, str) or not is_valid_id(claims.subject, "agt"):
@@ -179,7 +187,7 @@ class AgentAuthService(_AuthBase):
             or not key_is_usable(credential, _now())
         ):
             raise AuthError(reason="revoked")
-        if agent.status != "active":
+        if agent.status != "active" and not allow_stopped:
             raise AgentStoppedError(agent.status)
         principal = AgentPrincipal(
             agent_id=agent.id, tenant_id=agent.tenant_id, credential_id=credential.id

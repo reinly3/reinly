@@ -151,6 +151,12 @@ def test_placeholder_bootstrap_password_is_refused_outside_local() -> None:
         ("POST", "/v1/auth/token", None),
         ("POST", "/v1/admin/auth/login", {"email": "a@example.com", "password": "x"}),
         ("POST", "/v1/admin/auth/logout", None),
+        ("POST", "/v1/actions", {"action": {}}),
+        ("GET", "/v1/actions", None),
+        ("GET", "/v1/actions/act_01JF0000000000000000000000", None),
+        ("POST", "/v1/actions/act_01JF0000000000000000000000/cancel", None),
+        ("GET", "/v1/audit", None),
+        ("POST", "/v1/audit/verify", None),
     ],
 )
 def test_no_database_means_no_access(

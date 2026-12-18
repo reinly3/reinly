@@ -64,6 +64,17 @@ class Settings(BaseSettings):
     login_max_failures: int = Field(default=5, ge=1, le=100)  # then the account is locked
     login_lockout_s: int = Field(default=900, ge=60, le=24 * 3600)
     login_attempts_per_minute: int = Field(default=10, ge=1, le=1000)  # per client IP
+    # Actions and audit log (Phase 5)
+    evaluation_timeout_ms: int = Field(default=2000, ge=50, le=30_000)  # then fail closed
+    audit_sealer_enabled: bool = True
+    audit_seal_interval_ms: int = Field(default=500, ge=50, le=60_000)
+    audit_seal_batch: int = Field(default=1000, ge=1, le=100_000)
+    audit_checkpoint_interval_s: int = Field(default=3600, ge=1, le=7 * 24 * 3600)
+    audit_retention_days: int = Field(default=365, ge=30, le=3650)  # NFR-20, OQ-19
+    audit_partitions_ahead: int = Field(default=3, ge=1, le=24)  # monthly partitions
+    outbox_relay_enabled: bool = True
+    outbox_relay_interval_ms: int = Field(default=200, ge=20, le=60_000)
+
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: SecretStr | None = None
 

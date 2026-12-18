@@ -659,7 +659,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.1.2
   title: POST /agents register agent endpoint
@@ -668,7 +668,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.1.3
   title: GET/PATCH/DELETE /agents endpoints with pagination and filters
@@ -677,7 +677,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.1.4
   title: Generate unique agent ID and secure API key (hashed at rest)
@@ -686,7 +686,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.1.5
   title: API key rotation and revocation
@@ -695,7 +695,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.1.6
   title: 'Agent status model: active, suspended, deactivated'
@@ -704,7 +704,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.1.7
   title: 'Agent metadata: framework type, version, owner, description, tags'
@@ -713,7 +713,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.1.8
   title: Parent/child agent relationship for multi-agent systems
@@ -722,7 +722,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.1
   title: API key authentication middleware for agent requests
@@ -731,7 +731,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.2
   title: Short-lived JWT/session token exchange for agents
@@ -740,7 +740,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.3
   title: Admin user model and password hashing
@@ -749,7 +749,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.4
   title: Admin login, JWT access and refresh tokens
@@ -758,7 +758,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.5
   title: Optional SSO/OIDC hooks (design only for MVP)
@@ -767,7 +767,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.6
   title: Brute-force protection and login rate limits
@@ -776,7 +776,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.7
   title: Reject all calls from unauthenticated or suspended agents
@@ -785,7 +785,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.8
   title: Unit and integration tests for auth flows
@@ -794,7 +794,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.9
   title: Security review of auth implementation
@@ -812,7 +812,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.11
   title: Audit log entry for every auth event
@@ -821,7 +821,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 4.2.12
   title: Seed default admin and bootstrap procedure
@@ -830,7 +830,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 72
 - id: 5.1.1
   title: Implement canonical Action model and validation
@@ -839,8 +839,8 @@ tasks:
   estimate_days: 1.0
   depends_on: [2.2.2]
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.1.2
   title: POST /actions/propose endpoint (accepts proposed action, returns decision)
   phase: 5
@@ -848,8 +848,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.1.3
   title: 'Normalize action types: file_read, file_write, file_delete, file_modify, terminal_exec, db_query, db_write, api_call, git_commit, other'
   phase: 5
@@ -857,8 +857,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.1.4
   title: Target normalization (canonical paths, hostnames, table names, URL parsing)
   phase: 5
@@ -866,8 +866,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.1.5
   title: Parameter sanitization and size limits
   phase: 5
@@ -875,8 +875,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.1.6
   title: Idempotency keys for repeated submissions
   phase: 5
@@ -884,8 +884,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.1.7
   title: 'Action lifecycle states: proposed, evaluating, pending_approval, approved, rejected, blocked, executing, succeeded, failed, cancelled'
   phase: 5
@@ -893,8 +893,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.1.8
   title: State transition guard (no illegal transitions)
   phase: 5
@@ -902,8 +902,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.1
   title: Actions and audit_log tables with indexes
   phase: 5
@@ -911,8 +911,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.2
   title: Log every proposed action with agent, type, target, parameters, timestamp, status
   phase: 5
@@ -920,8 +920,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.3
   title: Log decision, risk score, matched policies and rules per action
   phase: 5
@@ -929,8 +929,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.4
   title: Log execution result and duration
   phase: 5
@@ -938,8 +938,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.5
   title: Append-only enforcement and hash-chain integrity
   phase: 5
@@ -947,8 +947,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.6
   title: Sensitive parameter redaction at log time (secrets, tokens)
   phase: 5
@@ -956,8 +956,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.7
   title: 'Query API: filter by agent, type, risk, status, date range, with pagination'
   phase: 5
@@ -965,8 +965,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.8
   title: Audit log export (CSV/JSON)
   phase: 5
@@ -974,8 +974,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.9
   title: Integrity verification tool for the hash chain
   phase: 5
@@ -983,8 +983,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.10
   title: Retention policy configuration
   phase: 5
@@ -992,8 +992,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.11
   title: Tests for logging completeness (every path writes a log)
   phase: 5
@@ -1001,8 +1001,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 5.2.12
   title: Publish live events to Redis pub/sub for the dashboard feed
   phase: 5
@@ -1010,8 +1010,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 74
 - id: 6.1.1
   title: Roles and permissions tables
   phase: 6

@@ -34,6 +34,7 @@ from reinly_server.core.errors import ConflictError, NotFoundError, ValidationFa
 from reinly_server.core.ids import is_valid_id, new_id
 from reinly_server.core.repository import Service
 from reinly_server.core.security import ApiKeyHasher, NewApiKey
+from reinly_server.events.service import EventService
 
 MAX_PREFIX_ATTEMPTS = 5
 
@@ -70,7 +71,9 @@ class AgentService(Service):
         self.credentials = CredentialRepository(session)
         self.users = UserRepository(session)
         self.audit = AuditService(session)
+        self.events = EventService(session)
         self.api_keys = api_keys
+        self._pending_events: list[dict[str, Any]] = []
 
     # ------------------------------------------------------------ queries
 
@@ -179,6 +182,11 @@ class AgentService(Service):
                 "key_prefix": key.credential.key_prefix,
             },
         )
+        await self.events.emit(
+            tenant_id=tenant_id,
+            event_type="agent.registered",
+            data={"agent_id": agent.id, "name": agent.name, "parent_id": agent.parent_id},
+        )
         return agent, key
 
     # ------------------------------------------------------------ updates
@@ -234,6 +242,7 @@ class AgentService(Service):
                 "suspended_descendants": cascaded,
             },
         )
+        await self._flush_status_events()
         return agent
 
     async def suspend(self, actor: AdminPrincipal, agent_id: str, reason: str) -> Agent:
@@ -254,6 +263,7 @@ class AgentService(Service):
             subject_id=agent.id,
             data={"reason": reason, "suspended_descendants": cascaded},
         )
+        await self._flush_status_events()
         return agent
 
     async def resume(self, actor: AdminPrincipal, agent_id: str, reason: str) -> Agent:
@@ -275,6 +285,7 @@ class AgentService(Service):
             subject_id=agent.id,
             data={"reason": reason},
         )
+        await self._flush_status_events()
         return agent
 
     # ------------------------------------------------------------ keys
@@ -375,15 +386,43 @@ class AgentService(Service):
                 errors=[{"pointer": pointer, "message": "unknown or disabled user"}],
             )
 
-    @staticmethod
     def _set_status(
-        agent: Agent, status: str, reason: str, user_id: str | None, now: datetime
+        self,
+        agent: Agent,
+        status: str,
+        reason: str,
+        user_id: str | None,
+        now: datetime,
+        *,
+        cascade_from: str | None = None,
     ) -> None:
         agent.status = status
         agent.status_reason = reason
         agent.status_changed_by = user_id
         agent.status_changed_at = now
         agent.updated_at = now
+        self._pending_events.append(
+            {
+                "tenant_id": agent.tenant_id,
+                "agent_id": agent.id,
+                "status": status,
+                "reason": reason,
+                "changed_by": user_id,
+                "cascade_from": cascade_from,
+            }
+        )
+
+    async def _flush_status_events(self) -> None:
+        """Queue ``agent.status_changed`` (tenant feed and the agent's control stream)."""
+        pending, self._pending_events = self._pending_events, []
+        for event in pending:
+            tenant_id = event.pop("tenant_id")
+            await self.events.emit(
+                tenant_id=tenant_id,
+                event_type="agent.status_changed",
+                agent_id=event["agent_id"],
+                data=event,
+            )
 
     async def _suspend_descendants(
         self, actor: AdminPrincipal, agent: Agent, reason: str, now: datetime
@@ -392,7 +431,12 @@ class AgentService(Service):
         for child in await self.agents.descendants(actor.tenant_id, agent.id):
             if child.status == "active":
                 self._set_status(
-                    child, "suspended", f"cascade from {agent.id}: {reason}", actor.user_id, now
+                    child,
+                    "suspended",
+                    f"cascade from {agent.id}: {reason}",
+                    actor.user_id,
+                    now,
+                    cascade_from=agent.id,
                 )
                 suspended.append(child.id)
         await self.session.flush()
