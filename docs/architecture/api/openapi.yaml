@@ -25,7 +25,7 @@ servers:
 
 tags:
   - { name: agent-auth, description: Agent credential exchange }
-  - { name: actions, description: Propose, wait for, execute and report actions }
+  - { name: actions, description: "Propose, wait for, execute and report actions" }
   - { name: agents, description: Agent registry, keys, roles, suspension }
   - { name: approvals, description: Human approval workflow }
   - { name: policies, description: Policies, roles, validation, simulation }
@@ -1161,7 +1161,7 @@ components:
         category: { $ref: "#/components/schemas/Category" }
         risk_score: { type: integer, minimum: 0, maximum: 100 }
         reason_code: { $ref: "#/components/schemas/ReasonCode" }
-        message: { type: [string, "null"], description: Human-readable message from the deciding rule, safe to show to the model }
+        message: { type: [string, "null"], description: "Human-readable message from the deciding rule, safe to show to the model" }
         matched_rules: { type: array, items: { $ref: "#/components/schemas/MatchedRule" } }
 
     ApprovalSummary:
@@ -1188,7 +1188,7 @@ components:
         finished_at: { type: string, format: date-time }
         duration_ms: { type: integer, minimum: 0 }
         exit_code: { type: [integer, "null"] }
-        stdout: { type: [string, "null"], description: Truncated to 64 KiB, secrets scrubbed }
+        stdout: { type: [string, "null"], description: "Truncated to 64 KiB, secrets scrubbed" }
         stderr: { type: [string, "null"] }
         stdout_truncated: { type: boolean }
         http_status: { type: [integer, "null"] }
@@ -1224,8 +1224,13 @@ components:
             - { type: "null" }
 
     ActionSummary:
+      description: Closed list of summary fields (unevaluatedProperties, so ActionDetail can extend the same fields).
+      allOf:
+        - { $ref: "#/components/schemas/ActionSummaryFields" }
+      unevaluatedProperties: false
+
+    ActionSummaryFields:
       type: object
-      additionalProperties: false
       required: [action_id, agent_id, agent_name, type, resource, status, category, risk_score, received_at]
       properties:
         action_id: { $ref: "#/components/schemas/ActionId" }
@@ -1261,8 +1266,9 @@ components:
 
     ActionDetail:
       description: Dashboard view of one action (role-checked; parameters shown to Approver/SuperAdmin/Auditor).
+      unevaluatedProperties: false
       allOf:
-        - { $ref: "#/components/schemas/ActionSummary" }
+        - { $ref: "#/components/schemas/ActionSummaryFields" }
         - type: object
           required: [canonical_action, action_hash, context, decision, risk_explanation, timeline]
           properties:

@@ -16,7 +16,9 @@ from fastapi import FastAPI
 from opentelemetry.sdk.trace.export import SpanExporter
 
 from reinly_server import __version__
+from reinly_server.actions.router import router as actions_router
 from reinly_server.agents.router import router as agents_router
+from reinly_server.audit.router import router as audit_router
 from reinly_server.auth.router import router as auth_router
 from reinly_server.core.config import Settings, get_settings
 from reinly_server.core.container import Container
@@ -28,6 +30,7 @@ from reinly_server.core.middleware import RequestContextMiddleware
 from reinly_server.core.rate_limit import RateLimitMiddleware
 from reinly_server.core.tracing import configure_tracing
 from reinly_server.health.router import router as health_router
+from reinly_server.workers import Workers
 
 
 def create_app(
@@ -51,9 +54,15 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         owned = container is None
         app.state.container = container or Container.from_settings(settings)
+        # Background loops only for a real container (tests pass fakes and drive them directly).
+        workers = Workers(app.state.container) if owned else None
+        if workers is not None:
+            workers.start()
         try:
             yield
         finally:
+            if workers is not None:
+                await workers.stop()
             if owned:
                 await app.state.container.aclose()
 
@@ -81,4 +90,6 @@ def create_app(
     app.include_router(metrics_router)
     app.include_router(auth_router)
     app.include_router(agents_router)
+    app.include_router(actions_router)
+    app.include_router(audit_router)
     return app

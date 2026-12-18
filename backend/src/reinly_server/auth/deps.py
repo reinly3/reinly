@@ -58,6 +58,17 @@ async def current_agent_with_record(
         raise
 
 
+async def current_agent_even_if_stopped(
+    request: Request, service: AgentAuthDep, authorization: Authorization = None
+) -> tuple[AgentPrincipal, Agent]:
+    """Only for ``POST /v1/actions``: a suspended agent's proposal is logged, then blocked."""
+    try:
+        return await service.authenticate(bearer_token(authorization), allow_stopped=True)
+    except ReinlyError as error:
+        count_auth_failure(request, "agent", error)
+        raise
+
+
 async def current_agent(
     pair: Annotated[tuple[AgentPrincipal, Agent], Depends(current_agent_with_record)],
 ) -> AgentPrincipal:
@@ -77,6 +88,7 @@ async def current_admin(
 CurrentAgent = Annotated[AgentPrincipal, Depends(current_agent)]
 CurrentAgentRecord = Annotated[tuple[AgentPrincipal, Agent], Depends(current_agent_with_record)]
 CurrentAdmin = Annotated[AdminPrincipal, Depends(current_admin)]
+ProposingAgent = Annotated[tuple[AgentPrincipal, Agent], Depends(current_agent_even_if_stopped)]
 
 
 def require_roles(*roles: str) -> Any:
@@ -101,6 +113,7 @@ __all__ = [
     "CurrentAdmin",
     "CurrentAgent",
     "CurrentAgentRecord",
+    "ProposingAgent",
     "count_auth_failure",
     "require_roles",
 ]
