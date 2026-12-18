@@ -135,8 +135,8 @@ async def verify_tenant(
         ):
             result.fail("checkpoints", "invalid checkpoint signature", checkpoint.chain_index)
             continue
-        row = await _row_at(session, tenant_id, checkpoint.chain_index)
-        if row is not None and row.hash != checkpoint.hash:
+        anchored = await _row_at(session, tenant_id, checkpoint.chain_index)
+        if anchored is not None and anchored.hash != checkpoint.hash:
             result.fail(
                 "checkpoints", "row does not match its signed checkpoint", checkpoint.chain_index
             )
