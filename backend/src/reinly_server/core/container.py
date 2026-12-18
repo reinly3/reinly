@@ -1,7 +1,8 @@
 """Dependency container (task 3.1.5).
 
 One :class:`Container` per application instance holds the long-lived resources
-(settings, DB engine and session factory, Redis client) and the readiness checks.
+(settings, DB engine and session factory, Redis client, signing keys) and the readiness
+checks.
 FastAPI dependencies in :mod:`reinly_server.core.deps` read from it, so tests can build
 an app with a container of fakes and no database.
 """
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from reinly_server.core.config import Settings
 from reinly_server.core.db import create_engine, create_session_factory
 from reinly_server.core.redis_client import create_redis, ping
+from reinly_server.core.security import Security
 
 logger = logging.getLogger("reinly.container")
 
@@ -32,6 +34,14 @@ class Container:
     session_factory: async_sessionmaker[AsyncSession] | None = None
     redis: Redis | None = None
     readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
+    _security: Security | None = field(default=None, init=False, repr=False)
+
+    @property
+    def security(self) -> Security:
+        """API key hasher and token signer, derived from ``settings.secret_key`` once."""
+        if self._security is None:
+            self._security = Security(self.settings.secret_key.get_secret_value())
+        return self._security
 
     @classmethod
     def from_settings(cls, settings: Settings) -> Container:

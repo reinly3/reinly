@@ -29,6 +29,13 @@ The design uses the **proposed defaults** for the open questions in `docs/requir
 | 2.3.3 Prototype review | Human task: use the prototype and the questions in WIREFRAMES.md |
 | 2.3.4 M1 sign-off | Human task |
 
+### Phase 4: Authentication and agent registry
+
+| Task | Deliverable |
+|---|---|
+| 4.2.10 Auth API documentation, 4.2.12 bootstrap procedure | [12-authentication.md](12-authentication.md) |
+| 4.2.5 SSO/OIDC hooks (design only) | [13-sso-oidc.md](13-sso-oidc.md) |
+
 ## Machine-checked consistency
 
 `python scripts/validate_design.py` runs in CI (`Repo checks` job), and `--db` runs in the `Design DB schema checks` job. It verifies that:

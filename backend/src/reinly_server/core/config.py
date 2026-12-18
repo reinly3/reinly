@@ -56,6 +56,17 @@ class Settings(BaseSettings):
 
     readiness_timeout_s: float = Field(default=1.0, gt=0, le=10)
 
+    # Authentication (Phase 4). Token signing keys and the API key pepper are derived from
+    # secret_key (core.security): rotating secret_key invalidates every token and API key.
+    agent_token_ttl_s: int = Field(default=900, ge=60, le=900)  # US-AUTH-02 AC3: <= 15 min
+    admin_access_token_ttl_s: int = Field(default=900, ge=60, le=3600)
+    admin_refresh_token_ttl_s: int = Field(default=7 * 24 * 3600, ge=3600, le=30 * 24 * 3600)
+    login_max_failures: int = Field(default=5, ge=1, le=100)  # then the account is locked
+    login_lockout_s: int = Field(default=900, ge=60, le=24 * 3600)
+    login_attempts_per_minute: int = Field(default=10, ge=1, le=1000)  # per client IP
+    bootstrap_admin_email: str | None = None
+    bootstrap_admin_password: SecretStr | None = None
+
     # Rate limiting (3.2.10). Fixed one-minute windows per client, stored in Redis.
     rate_limit_enabled: bool = True
     rate_limit_per_minute: int = Field(default=600, ge=1, le=1_000_000)
@@ -97,6 +108,14 @@ class Settings(BaseSettings):
             )
         if any(m in self.database_url.get_secret_value() for m in PLACEHOLDER_MARKERS):
             problems.append("REINLY_DATABASE_URL still uses the local placeholder credentials")
+        bootstrap = self.bootstrap_admin_password
+        if bootstrap is not None and any(
+            m in bootstrap.get_secret_value() for m in PLACEHOLDER_MARKERS
+        ):
+            problems.append(
+                "REINLY_BOOTSTRAP_ADMIN_PASSWORD uses the local placeholder; unset it to get a "
+                "random password"
+            )
         if self.rate_limit_on_redis_error != "deny":
             problems.append("REINLY_RATE_LIMIT_ON_REDIS_ERROR must be 'deny' outside local/test")
         if problems:

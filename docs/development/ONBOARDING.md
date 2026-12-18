@@ -28,7 +28,7 @@ cp .env.example .env
 ```bash
 make up             # PostgreSQL 16 + Redis 7 in Docker
 make migrate        # create the schema
-make seed           # default tenant
+make seed           # default tenant + bootstrap admin (prints a generated password once)
 make run            # http://127.0.0.1:8000/docs
 ```
 
