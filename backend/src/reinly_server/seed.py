@@ -13,7 +13,8 @@ Creates:
   password is set, a random one is generated and printed **once**; store it in the team
   password manager. Lost it? ``python -m reinly_server.auth.cli reset-password``.
 
-The default policy pack comes with Phase 6.
+* the default policy pack (roles read-only, developer, ops, restricted and the baseline
+  policies), on a tenant that has none yet.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from collections.abc import Callable
 from reinly_server.auth.users import UserService, generate_password, normalise_email
 from reinly_server.core.config import Settings, load_settings
 from reinly_server.core.db import create_engine, create_session_factory
+from reinly_server.policies.service import PolicyService
 from reinly_server.tenancy.models import Tenant
 from reinly_server.tenancy.service import TenantService
 
@@ -55,6 +57,9 @@ async def seed(
                 tenant = await service.create(DEFAULT_TENANT_NAME)
                 logger.info("created default tenant", extra={"tenant_id": tenant.id})
             result["tenant_id"] = tenant.id
+            # Tenants created before Phase 6 get the default policy pack now.
+            if await PolicyService(session).install_default_pack(tenant.id):
+                logger.info("installed the default policy pack", extra={"tenant_id": tenant.id})
 
             users = UserService(session)
             email = normalise_email(settings.bootstrap_admin_email or DEFAULT_ADMIN_EMAIL)

@@ -839,7 +839,7 @@ tasks:
   estimate_days: 1.0
   depends_on: [2.2.2]
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.1.2
   title: POST /actions/propose endpoint (accepts proposed action, returns decision)
@@ -848,7 +848,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.1.3
   title: 'Normalize action types: file_read, file_write, file_delete, file_modify, terminal_exec, db_query, db_write, api_call, git_commit, other'
@@ -857,7 +857,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.1.4
   title: Target normalization (canonical paths, hostnames, table names, URL parsing)
@@ -866,7 +866,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.1.5
   title: Parameter sanitization and size limits
@@ -875,7 +875,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.1.6
   title: Idempotency keys for repeated submissions
@@ -884,7 +884,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.1.7
   title: 'Action lifecycle states: proposed, evaluating, pending_approval, approved, rejected, blocked, executing, succeeded, failed, cancelled'
@@ -893,7 +893,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.1.8
   title: State transition guard (no illegal transitions)
@@ -902,7 +902,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.1
   title: Actions and audit_log tables with indexes
@@ -911,7 +911,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.2
   title: Log every proposed action with agent, type, target, parameters, timestamp, status
@@ -920,7 +920,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.3
   title: Log decision, risk score, matched policies and rules per action
@@ -929,7 +929,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.4
   title: Log execution result and duration
@@ -938,7 +938,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.5
   title: Append-only enforcement and hash-chain integrity
@@ -947,7 +947,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.6
   title: Sensitive parameter redaction at log time (secrets, tokens)
@@ -956,7 +956,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.7
   title: 'Query API: filter by agent, type, risk, status, date range, with pagination'
@@ -965,7 +965,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.8
   title: Audit log export (CSV/JSON)
@@ -974,7 +974,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.9
   title: Integrity verification tool for the hash chain
@@ -983,7 +983,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.10
   title: Retention policy configuration
@@ -992,7 +992,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.11
   title: Tests for logging completeness (every path writes a log)
@@ -1001,7 +1001,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 5.2.12
   title: Publish live events to Redis pub/sub for the dashboard feed
@@ -1010,7 +1010,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 74
 - id: 6.1.1
   title: Roles and permissions tables
@@ -1019,8 +1019,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.1.2
   title: 'Permission verbs: read, write, modify, delete, execute'
   phase: 6
@@ -1028,8 +1028,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.1.3
   title: Default roles for agents (read-only, developer, ops, restricted)
   phase: 6
@@ -1037,8 +1037,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.1.4
   title: Assign roles to agents (API and model)
   phase: 6
@@ -1046,8 +1046,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.1.5
   title: 'Admin roles for dashboard users: Super Admin, Approver, Auditor (read-only)'
   phase: 6
@@ -1055,8 +1055,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.1.6
   title: RBAC enforcement on admin API endpoints
   phase: 6
@@ -1064,8 +1064,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.1.7
   title: 'Resource model: resource types, patterns, sensitivity labels'
   phase: 6
@@ -1073,8 +1073,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.1
   title: Policy schema implementation (conditions, effect, priority, scope)
   phase: 6
@@ -1082,8 +1082,8 @@ tasks:
   estimate_days: 2.0
   depends_on: [2.2.4]
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.2
   title: Policy CRUD API with versioning
   phase: 6
@@ -1091,8 +1091,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.3
   title: Policy validation and linting (conflicting or unreachable rules)
   phase: 6
@@ -1100,8 +1100,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.4
   title: Resource pattern matching (glob for paths, regex for commands, URL patterns)
   phase: 6
@@ -1109,8 +1109,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.5
   title: Restricted resource lists (e.g. /etc/** , .env , production DB)
   phase: 6
@@ -1118,8 +1118,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.6
   title: Prohibited command patterns (e.g. rm -rf / , DROP DATABASE )
   phase: 6
@@ -1127,8 +1127,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.7
   title: Approval requirement flags per policy
   phase: 6
@@ -1136,8 +1136,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.8
   title: 'Policy scoping: global, per role, per agent'
   phase: 6
@@ -1145,8 +1145,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.9
   title: Default policy pack shipped with the product
   phase: 6
@@ -1154,8 +1154,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.2.10
   title: Policy import/export (YAML/JSON)
   phase: 6
@@ -1163,8 +1163,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.3.1
   title: Policy evaluation engine (matches action to policies, resolves priority)
   phase: 6
@@ -1172,8 +1172,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.3.2
   title: 'Conflict resolution rule: explicit deny overrides allow; default deny'
   phase: 6
@@ -1181,8 +1181,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.3.3
   title: Policy violation overrides risk score (PROHIBITED regardless of score)
   phase: 6
@@ -1190,8 +1190,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.3.4
   title: Policy cache with invalidation on change
   phase: 6
@@ -1199,8 +1199,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.3.5
   title: Policy dry-run / simulation endpoint (test an action against policies)
   phase: 6
@@ -1208,8 +1208,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.3.6
   title: Policy change audit trail (who changed what)
   phase: 6
@@ -1217,8 +1217,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.3.7
   title: 'Unit tests: large matrix of allow/deny cases'
   phase: 6
@@ -1226,8 +1226,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 6.3.8
   title: 'Performance test: policy evaluation under 10 ms p95'
   phase: 6
@@ -1235,8 +1235,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 75
 - id: 7.1.1
   title: Feature extractor framework (pluggable extractors)
   phase: 7

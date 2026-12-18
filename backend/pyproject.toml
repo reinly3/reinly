@@ -23,6 +23,8 @@ dependencies = [
   "pyjwt[crypto]>=2.9",
   "cryptography>=43",
   "jsonschema>=4.18",
+  "pyyaml>=6",
+  "google-re2>=1.1",
 ]
 
 [project.optional-dependencies]
@@ -36,6 +38,7 @@ dev = [
   "referencing>=0.35",
   "mypy>=1.10",
   "types-jsonschema",
+  "types-PyYAML",
   "ruff>=0.6",
 ]
 
@@ -55,6 +58,10 @@ strict = true
 mypy_path = "src"
 packages = ["reinly_server"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["re2"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

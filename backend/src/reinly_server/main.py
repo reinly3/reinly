@@ -30,6 +30,7 @@ from reinly_server.core.middleware import RequestContextMiddleware
 from reinly_server.core.rate_limit import RateLimitMiddleware
 from reinly_server.core.tracing import configure_tracing
 from reinly_server.health.router import router as health_router
+from reinly_server.policies.router import router as policies_router
 from reinly_server.workers import Workers
 
 
@@ -92,4 +93,5 @@ def create_app(
     app.include_router(agents_router)
     app.include_router(actions_router)
     app.include_router(audit_router)
+    app.include_router(policies_router)
     return app

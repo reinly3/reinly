@@ -42,6 +42,12 @@ The design uses the **proposed defaults** for the open questions in `docs/requir
 |---|---|
 | 5.1.x intake and lifecycle, 5.2.x audit log, export, verification, retention, live events | [14-actions-and-audit-log.md](14-actions-and-audit-log.md) |
 
+### Phase 6: Policy engine and RBAC
+
+| Task | Deliverable |
+|---|---|
+| 6.1.x roles, 6.2.x documents and versions, 6.3.x evaluation, simulation, lint | [15-policies-and-roles.md](15-policies-and-roles.md) |
+
 ## Machine-checked consistency
 
 `python scripts/validate_design.py` runs in CI (`Repo checks` job), and `--db` runs in the `Design DB schema checks` job. It verifies that:
