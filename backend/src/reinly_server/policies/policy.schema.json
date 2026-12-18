@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reinly.dev/schemas/v1/policy.schema.json",
+  "title": "Reinly policy document (Policy or Role)",
+  "description": "Task 2.2.4. One YAML/JSON document = one Policy or one Role. See docs/architecture/08-policy-language.md and ADR-0007.",
+  "oneOf": [ { "$ref": "#/$defs/Policy" }, { "$ref": "#/$defs/Role" } ],
+  "$defs": {
+    "Name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$" },
+    "ActionTypePattern": {
+      "type": "string",
+      "pattern": "^(\\*|file_\\*|db_\\*|git_\\*|file_read|file_write|file_modify|file_delete|terminal_exec|db_query|db_write|api_call|git_commit|git_push|other)$"
+    },
+    "ResourcePattern": {
+      "type": "string",
+      "description": "Unified resource pattern: file:<root>:<glob> | terminal:<sandbox> | database:<connection> | http:<url-glob> | git:<repo>:<branch-glob> | other:<glob>. '*' matches within one segment, '**' across segments.",
+      "pattern": "^(file:[^:]+:.+|terminal:.+|database:.+|http:https?://.+|http:\\*\\*|git:[^:]+(:.+)?|other:.+|\\*\\*)$",
+      "maxLength": 1024
+    },
+    "Regex": { "type": "string", "minLength": 1, "maxLength": 1024, "description": "RE2 syntax (linear time; no backreferences or lookaround)." },
+    "Metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "#/$defs/Name" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "labels": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 128 }, "maxProperties": 20 }
+      }
+    },
+    "Scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Who the policy applies to. Omitted or empty = everyone in the tenant (global). Lists are OR-ed.",
+      "properties": {
+        "agents": { "type": "array", "items": { "type": "string", "pattern": "^agt_[0-9A-HJKMNP-TV-Z]{26}$" }, "maxItems": 500 },
+        "roles": { "type": "array", "items": { "$ref": "#/$defs/Name" }, "maxItems": 100 },
+        "teams": { "type": "array", "items": { "type": "string", "pattern": "^agt_[0-9A-HJKMNP-TV-Z]{26}$" }, "maxItems": 100 }
+      }
+    },
+    "Match": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "All present keys must match (AND). Within one list, any item may match (OR). Omitted match = every action of the rule's types.",
+      "properties": {
+        "resources": { "type": "array", "items": { "$ref": "#/$defs/ResourcePattern" }, "minItems": 1, "maxItems": 200 },
+        "exclude_resources": { "type": "array", "items": { "$ref": "#/$defs/ResourcePattern" }, "maxItems": 200 },
+        "commands": { "type": "array", "items": { "$ref": "#/$defs/Regex" }, "maxItems": 100, "description": "Searched in the command text: the shell string, or argv joined with spaces." },
+        "sql": { "type": "array", "items": { "$ref": "#/$defs/Regex" }, "maxItems": 100 },
+        "sql_statements": { "type": "array", "items": { "enum": ["SELECT", "INSERT", "UPDATE", "DELETE", "MERGE", "CREATE", "ALTER", "DROP", "TRUNCATE", "GRANT", "REVOKE", "COPY", "CALL", "OTHER"] }, "uniqueItems": true },
+        "methods": { "type": "array", "items": { "enum": ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] }, "uniqueItems": true },
+        "parameters": { "type": "object", "description": "Exact-value matches on top-level parameters, e.g. {force: true}.", "additionalProperties": { "type": ["string", "number", "boolean", "null"] }, "maxProperties": 20 },
+        "environments": { "type": "array", "items": { "enum": ["production", "staging", "dev"] }, "uniqueItems": true },
+        "sensitivity": { "type": "array", "items": { "enum": ["public", "internal", "confidential", "restricted"] }, "uniqueItems": true },
+        "enforcement_modes": { "type": "array", "items": { "enum": ["gateway", "advisory"] }, "uniqueItems": true }
+      }
+    },
+    "Approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "flagged": { "type": "boolean", "default": false },
+        "min_approvers": { "type": "integer", "minimum": 1, "maximum": 3, "default": 1 },
+        "ttl_minutes": { "type": "integer", "minimum": 1, "maximum": 1440, "default": 30 },
+        "forbid_owner_approval": { "type": "boolean", "default": false }
+      }
+    },
+    "Rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "effect", "actions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Name" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "effect": { "enum": ["allow", "deny", "require_approval"] },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/ActionTypePattern" }, "minItems": 1, "uniqueItems": true },
+        "match": { "$ref": "#/$defs/Match" },
+        "approval": { "$ref": "#/$defs/Approval" },
+        "message": { "type": "string", "maxLength": 500, "description": "Shown to the agent/developer when this rule blocks or holds an action." }
+      },
+      "if": { "properties": { "effect": { "const": "require_approval" } } },
+      "else": { "not": { "required": ["approval"] } }
+    },
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiVersion", "kind", "metadata", "spec"],
+      "properties": {
+        "apiVersion": { "const": "reinly.dev/v1" },
+        "kind": { "const": "Policy" },
+        "metadata": { "$ref": "#/$defs/Metadata" },
+        "spec": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rules"],
+          "properties": {
+            "priority": { "type": "integer", "minimum": 0, "maximum": 10000, "default": 100 },
+            "enforcement": { "enum": ["enforce", "dry_run"], "default": "enforce" },
+            "scope": { "$ref": "#/$defs/Scope" },
+            "rules": { "type": "array", "items": { "$ref": "#/$defs/Rule" }, "minItems": 1, "maxItems": 500 }
+          }
+        }
+      }
+    },
+    "Permission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verbs", "resources"],
+      "properties": {
+        "verbs": { "type": "array", "items": { "enum": ["read", "write", "modify", "delete", "execute"] }, "minItems": 1, "uniqueItems": true },
+        "resources": { "type": "array", "items": { "$ref": "#/$defs/ResourcePattern" }, "minItems": 1, "maxItems": 200 }
+      }
+    },
+    "Role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiVersion", "kind", "metadata", "spec"],
+      "properties": {
+        "apiVersion": { "const": "reinly.dev/v1" },
+        "kind": { "const": "Role" },
+        "metadata": { "$ref": "#/$defs/Metadata" },
+        "spec": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["permissions"],
+          "properties": {
+            "permissions": { "type": "array", "items": { "$ref": "#/$defs/Permission" }, "minItems": 1, "maxItems": 100 }
+          }
+        }
+      }
+    }
+  }
+}

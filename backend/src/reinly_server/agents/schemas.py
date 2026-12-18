@@ -17,6 +17,7 @@ AgentName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,62}
 AgentIdStr = Annotated[str, StringConstraints(pattern=AGENT_ID_PATTERN)]
 UserIdStr = Annotated[str, StringConstraints(pattern=USER_ID_PATTERN)]
 Tag = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+RoleName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,62}$")]
 ShortText = Annotated[str, StringConstraints(max_length=64)]
 EnforcementMode = Literal["gateway", "advisory"]
 AdvisoryCategory = Literal["LOW", "MEDIUM", "HIGH"]
@@ -30,7 +31,7 @@ class AgentCreate(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     owner_user_id: UserIdStr | None = None
     parent_id: AgentIdStr | None = None
-    roles: list[str] = Field(default_factory=list, max_length=20)
+    roles: list[RoleName] = Field(default_factory=list, max_length=20)
     enforcement_mode: EnforcementMode = "gateway"
     max_advisory_category: AdvisoryCategory = "MEDIUM"
     framework: ShortText | None = None
@@ -76,6 +77,18 @@ class AgentUpdate(BaseModel):
         return {name: getattr(self, name) for name in self.model_fields_set}
 
 
+class RolesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    roles: list[RoleName] = Field(max_length=20)
+
+    @model_validator(mode="after")
+    def _unique(self) -> RolesRequest:
+        if len(set(self.roles)) != len(self.roles):
+            raise ValueError("roles must be unique")
+        return self
+
+
 class ReasonRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -110,7 +123,7 @@ class AgentOut(BaseModel):
     created_at: datetime
 
     @classmethod
-    def of(cls, agent: Agent) -> AgentOut:
+    def of(cls, agent: Agent, roles: list[str] | None = None) -> AgentOut:
         return cls(
             agent_id=agent.id,
             name=agent.name,
@@ -123,12 +136,17 @@ class AgentOut(BaseModel):
             status_reason=agent.status_reason,
             enforcement_mode=agent.enforcement_mode,
             max_advisory_category=agent.max_advisory_category,
-            roles=[],  # role assignment arrives with the policy engine (Phase 6)
+            roles=list(roles or []),
             framework=agent.framework,
             framework_version=agent.framework_version,
             tags=list(agent.tags),
             created_at=agent.created_at,
         )
+
+
+class AgentRolesOut(BaseModel):
+    agent: AgentOut
+    warnings: list[str]
 
 
 class AgentPage(BaseModel):

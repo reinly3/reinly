@@ -35,6 +35,7 @@ from reinly_server.core.ids import is_valid_id, new_id
 from reinly_server.core.repository import Service
 from reinly_server.core.security import ApiKeyHasher, NewApiKey
 from reinly_server.events.service import EventService
+from reinly_server.policies.service import PolicyService
 
 MAX_PREFIX_ATTEMPTS = 5
 
@@ -109,12 +110,6 @@ class AgentService(Service):
 
     async def register(self, actor: AdminPrincipal, data: AgentCreate) -> tuple[Agent, IssuedKey]:
         tenant_id = actor.tenant_id
-        if data.roles:
-            # Roles are policy documents (Phase 6). Refuse rather than silently drop them.
-            raise ValidationFailedError(
-                "roles can't be assigned yet: role assignment arrives with the policy engine",
-                errors=[{"pointer": "/roles", "message": "not supported yet"}],
-            )
         owner_id = data.owner_user_id or actor.user_id
         await self._require_active_user(tenant_id, owner_id, pointer="/owner_user_id")
         if await self.agents.get_by_name(tenant_id, data.name) is not None:
@@ -164,6 +159,10 @@ class AgentService(Service):
         except IntegrityError as exc:  # concurrent registration with the same name
             raise ConflictError(f"an agent named {data.name!r} already exists") from exc
         key = await self._issue_key(agent, expires_at=None, now=now)
+        if data.roles:
+            await PolicyService(self.session).set_agent_roles(
+                tenant_id, actor.user_id, agent, data.roles
+            )
         await self.audit.record(
             tenant_id=tenant_id,
             event_type="agent.registered",
@@ -178,6 +177,7 @@ class AgentService(Service):
                 "root_id": agent.root_id,
                 "enforcement_mode": agent.enforcement_mode,
                 "framework": agent.framework,
+                "roles": sorted(data.roles),
                 "key_id": key.credential.id,
                 "key_prefix": key.credential.key_prefix,
             },

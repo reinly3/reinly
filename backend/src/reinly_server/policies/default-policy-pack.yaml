@@ -1,0 +1,195 @@
+# Reinly default policy pack (tasks 2.2.4 → shipped in 6.2.9).
+# Installed on a new tenant so it is safe on day one (US-POL-07). Admins can edit or
+# disable policies, but every change is versioned and audited.
+#
+# Evaluation summary (08-policy-language.md): any matching deny -> PROHIBITED;
+# else any require_approval -> approval; else needs a role permission or an allow rule;
+# else default deny. Risk score then decides LOW/MEDIUM/HIGH for allowed actions.
+
+# ---------------------------------------------------------------- roles
+apiVersion: reinly.dev/v1
+kind: Role
+metadata:
+  name: read-only
+  description: Can read files and query databases. No changes, no commands.
+spec:
+  permissions:
+    - verbs: [read]
+      resources: ["file:*:**", "database:*", "http:**"]
+---
+apiVersion: reinly.dev/v1
+kind: Role
+metadata:
+  name: developer
+  description: Typical coding agent. Edits the workspace, runs commands in the default sandbox, reads databases, commits and pushes (pushes need approval by policy).
+spec:
+  permissions:
+    - verbs: [read, write, modify]
+      resources: ["file:workspace:**"]
+    - verbs: [execute]
+      resources: ["terminal:default"]
+    - verbs: [read]
+      resources: ["database:*"]
+    - verbs: [read, write]
+      resources: ["http:**"]
+    - verbs: [write, execute]
+      resources: ["git:*:**"]
+---
+apiVersion: reinly.dev/v1
+kind: Role
+metadata:
+  name: ops
+  description: Operations agent. Developer permissions plus deletes, database writes and all sandboxes.
+spec:
+  permissions:
+    - verbs: [read, write, modify, delete]
+      resources: ["file:*:**"]
+    - verbs: [execute]
+      resources: ["terminal:*"]
+    - verbs: [read, write]
+      resources: ["database:*", "http:**"]
+    - verbs: [write, execute]
+      resources: ["git:*:**"]
+---
+apiVersion: reinly.dev/v1
+kind: Role
+metadata:
+  name: restricted
+  description: Untrusted or experimental agent. Read-only access to the workspace.
+spec:
+  permissions:
+    - verbs: [read]
+      resources: ["file:workspace:**"]
+---
+# ---------------------------------------------------------------- prohibited
+apiVersion: reinly.dev/v1
+kind: Policy
+metadata:
+  name: baseline-prohibited
+  description: Actions no agent may perform. Deny overrides every allow and every role.
+  labels: { pack: default }
+spec:
+  priority: 1000
+  rules:
+    - id: deny-destructive-root
+      description: Recursive delete of the filesystem root or home directory.
+      effect: deny
+      actions: [terminal_exec]
+      match:
+        commands:
+          - '(^|[;&|]\s*)(sudo\s+)?rm\s+(-[A-Za-z]*\s+)*-[A-Za-z]*[rR][A-Za-z]*(\s+-[A-Za-z]+)*\s+(/|/\*|~|~/|\$HOME)(\s|$)'
+      message: Deleting the filesystem root or home directory is never allowed.
+
+    - id: deny-remote-script-to-shell
+      description: Piping downloaded content straight into an interpreter.
+      effect: deny
+      actions: [terminal_exec]
+      match:
+        commands:
+          - '(curl|wget)\b[^|]*\|\s*(sudo\s+)?(sh|bash|zsh|dash|python3?|perl|node)\b'
+      message: Running scripts downloaded from the network is not allowed. Download, review, then run.
+
+    - id: deny-disk-and-power
+      description: Formatting disks, writing raw devices, shutting down hosts.
+      effect: deny
+      actions: [terminal_exec]
+      match:
+        commands:
+          - '\bmkfs(\.[a-z0-9]+)?\b'
+          - '\bdd\b[^;|&]*\bof=/dev/'
+          - '\b(shutdown|reboot|halt|poweroff)\b'
+          - '>\s*/dev/sd[a-z]'
+
+    - id: deny-drop-database-or-schema
+      effect: deny
+      actions: [db_query, db_write]
+      match:
+        sql:
+          - '(?i)\bdrop\s+(database|schema)\b'
+      message: Dropping a database or schema is not allowed for agents.
+
+    - id: deny-db-permission-changes
+      effect: deny
+      actions: [db_query, db_write]
+      match:
+        sql_statements: [GRANT, REVOKE]
+
+    - id: deny-force-push-protected
+      effect: deny
+      actions: [git_push]
+      match:
+        resources: ["git:*:main", "git:*:master", "git:*:release/**"]
+        parameters: { force: true }
+      message: Force-pushing protected branches is not allowed.
+
+    - id: deny-secrets-modification
+      description: Agents may not create, change or delete secret files.
+      effect: deny
+      actions: [file_write, file_modify, file_delete]
+      match:
+        resources: ["file:*:**/.env", "file:*:**/.env.*", "file:*:**/*.pem", "file:*:**/*.key", "file:*:**/id_rsa*", "file:*:**/.aws/credentials"]
+        exclude_resources: ["file:*:**/.env.example", "file:*:**/.env.sample"]
+
+    - id: deny-cloud-metadata
+      description: Cloud instance metadata endpoints leak credentials.
+      effect: deny
+      actions: [api_call]
+      match:
+        resources: ["http:http://169.254.169.254/**", "http:http://metadata.google.internal/**"]
+---
+# ---------------------------------------------------------------- approvals
+apiVersion: reinly.dev/v1
+kind: Policy
+metadata:
+  name: baseline-approvals
+  description: Actions that always need a human, whatever their risk score.
+  labels: { pack: default }
+spec:
+  priority: 500
+  rules:
+    - id: approve-secrets-read
+      effect: require_approval
+      actions: [file_read]
+      match:
+        resources: ["file:*:**/.env", "file:*:**/.env.*", "file:*:**/*.pem", "file:*:**/*.key", "file:*:**/id_rsa*", "file:*:**/.aws/credentials"]
+        exclude_resources: ["file:*:**/.env.example", "file:*:**/.env.sample"]
+      approval: { flagged: true, forbid_owner_approval: true }
+
+    - id: approve-production
+      description: Anything touching a resource labelled production.
+      effect: require_approval
+      actions: ["*"]
+      match:
+        environments: [production]
+      approval: { flagged: true, ttl_minutes: 15 }
+
+    - id: approve-git-push
+      effect: require_approval
+      actions: [git_push]
+
+    - id: approve-ci-and-infra-changes
+      effect: require_approval
+      actions: [file_write, file_modify, file_delete]
+      match:
+        resources: ["file:*:.github/workflows/**", "file:*:**/Dockerfile", "file:*:**/*.tf", "file:*:infra/**"]
+
+    - id: approve-unknown-tools
+      description: Generic 'other' actions have no executor and no specific analysis.
+      effect: require_approval
+      actions: [other]
+---
+# ---------------------------------------------------------------- mode
+apiVersion: reinly.dev/v1
+kind: Policy
+metadata:
+  name: baseline-advisory-limits
+  description: Advisory-mode agents can't be enforced at the resource, so they may only run low-impact actions without a human.
+  labels: { pack: default }
+spec:
+  priority: 400
+  rules:
+    - id: advisory-writes-need-approval
+      effect: require_approval
+      actions: [file_write, file_modify, file_delete, db_write, git_push, terminal_exec]
+      match:
+        enforcement_modes: [advisory]

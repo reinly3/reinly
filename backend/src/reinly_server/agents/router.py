@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Path, Query, Response
 
+from reinly_server.agents.models import Agent
 from reinly_server.agents.schemas import (
     AGENT_ID_PATTERN,
     KEY_ID_PATTERN,
@@ -13,6 +14,7 @@ from reinly_server.agents.schemas import (
     AgentCreated,
     AgentOut,
     AgentPage,
+    AgentRolesOut,
     AgentSelf,
     AgentStatus,
     AgentUpdate,
@@ -20,11 +22,14 @@ from reinly_server.agents.schemas import (
     ApiKeyOut,
     KeyCreateRequest,
     ReasonRequest,
+    RolesRequest,
 )
 from reinly_server.agents.service import AgentService
 from reinly_server.auth.deps import CurrentAgentRecord, require_roles
 from reinly_server.auth.principals import AdminPrincipal
 from reinly_server.core.deps import ContainerDep, SessionDep
+from reinly_server.core.errors import ConflictError
+from reinly_server.policies.service import PolicyService
 
 router = APIRouter(tags=["agents"])
 
@@ -49,8 +54,9 @@ Agents = Annotated[AgentService, Depends(agent_service)]
     summary="The calling agent's identity, status and kill-switch state",
     response_model=AgentSelf,
 )
-async def get_current_agent(caller: CurrentAgentRecord) -> AgentSelf:
+async def get_current_agent(caller: CurrentAgentRecord, service: Agents) -> AgentSelf:
     _, agent = caller
+    roles = await PolicyService(service.session).roles_of([agent.id])
     return AgentSelf(
         agent_id=agent.id,
         name=agent.name,
@@ -58,7 +64,7 @@ async def get_current_agent(caller: CurrentAgentRecord) -> AgentSelf:
         enforcement_mode=agent.enforcement_mode,
         # The global kill switch arrives in Phase 11; until then it can't be engaged.
         global_kill_switch_engaged=False,
-        roles=[],
+        roles=roles[agent.id],
     )
 
 
@@ -75,7 +81,13 @@ async def list_agents(
     items, next_cursor = await service.list_agents(
         admin.tenant_id, limit=limit, cursor=cursor, status=status, root_id=root_id, query=q
     )
-    return AgentPage(items=[AgentOut.of(a) for a in items], next_cursor=next_cursor)
+    roles = await PolicyService(service.session).roles_of([a.id for a in items])
+    return AgentPage(items=[AgentOut.of(a, roles[a.id]) for a in items], next_cursor=next_cursor)
+
+
+async def _out(service: AgentService, agent: Agent) -> AgentOut:
+    roles = await PolicyService(service.session).roles_of([agent.id])
+    return AgentOut.of(agent, roles[agent.id])
 
 
 @router.post(
@@ -88,21 +100,21 @@ async def list_agents(
 async def register_agent(admin: SuperAdmin, body: AgentCreate, service: Agents) -> AgentCreated:
     agent, key = await service.register(admin, body)
     return AgentCreated(
-        agent=AgentOut.of(agent),
+        agent=await _out(service, agent),
         api_key=ApiKeyCreated.with_secret(key.credential, key.secret),
     )
 
 
 @router.get("/v1/agents/{agent_id}", operation_id="getAgent", response_model=AgentOut)
 async def get_agent(admin: AnyAdmin, agent_id: AgentIdPath, service: Agents) -> AgentOut:
-    return AgentOut.of(await service.get(admin.tenant_id, agent_id))
+    return await _out(service, await service.get(admin.tenant_id, agent_id))
 
 
 @router.patch("/v1/agents/{agent_id}", operation_id="updateAgent", response_model=AgentOut)
 async def update_agent(
     admin: SuperAdmin, agent_id: AgentIdPath, body: AgentUpdate, service: Agents
 ) -> AgentOut:
-    return AgentOut.of(await service.update(admin, agent_id, body))
+    return await _out(service, await service.update(admin, agent_id, body))
 
 
 @router.delete(
@@ -114,7 +126,25 @@ async def update_agent(
 async def deactivate_agent(
     admin: SuperAdmin, agent_id: AgentIdPath, body: ReasonRequest, service: Agents
 ) -> AgentOut:
-    return AgentOut.of(await service.deactivate(admin, agent_id, body.reason))
+    return await _out(service, await service.deactivate(admin, agent_id, body.reason))
+
+
+@router.put(
+    "/v1/agents/{agent_id}/roles",
+    operation_id="setAgentRoles",
+    summary="Replace the agent's roles",
+    response_model=AgentRolesOut,
+)
+async def set_agent_roles(
+    admin: SuperAdmin, agent_id: AgentIdPath, body: RolesRequest, service: Agents
+) -> AgentRolesOut:
+    agent = await service.get(admin.tenant_id, agent_id, lock=True)
+    if agent.status == "deactivated":
+        raise ConflictError("a deactivated agent can't be changed")
+    warnings = await PolicyService(service.session).set_agent_roles(
+        admin.tenant_id, admin.user_id, agent, body.roles
+    )
+    return AgentRolesOut(agent=await _out(service, agent), warnings=warnings)
 
 
 @router.get(

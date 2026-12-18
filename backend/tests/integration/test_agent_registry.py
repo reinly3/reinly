@@ -140,7 +140,8 @@ def test_register_validation_and_conflicts(client: TestClient, world: World) -> 
     for body in (
         {"name": "Bad Name"},
         {"name": world.name(), "unknown": 1},
-        {"name": world.name(), "roles": ["developer"]},  # roles arrive with Phase 6
+        {"name": world.name(), "roles": ["no-such-role"]},  # unknown role (Phase 6)
+        {"name": world.name(), "roles": ["Bad Role"]},
         {"name": world.name(), "owner_user_id": new_id("usr")},  # unknown user
         {"name": world.name(), "parent_id": new_id("agt")},  # unknown parent
     ):
