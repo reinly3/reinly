@@ -5,6 +5,12 @@ name: CD
 #      (ghcr.io/<owner>/reinly-api:<commit sha> and :main);
 #   2. deploy that image to staging — only once staging exists (task 3.2.3).
 #
+# Both steps are OFF until there is a staging server. Nothing uses the published image
+# before then, and every PR already builds and scans the image in CI ("Container image").
+# Turn publishing on with the repository *variable* IMAGE_PUSH_ENABLED=true
+# (Settings -> Secrets and variables -> Actions -> Variables). The organisation must let
+# Actions create packages, and the package must give this repository Write access.
+#
 # Staging deploy is switched on by a repository *variable* STAGING_DEPLOY_ENABLED=true and
 # needs these settings in the "staging" GitHub environment (with required reviewers if
 # you want a human gate):
@@ -30,6 +36,7 @@ env:
 jobs:
   image:
     name: Build and push image
+    if: vars.IMAGE_PUSH_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

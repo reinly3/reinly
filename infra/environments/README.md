@@ -27,7 +27,7 @@
 6. **Registry access:** the image is public if the GHCR package is public. If it's private, run `docker login ghcr.io` on the VM with a read-only token.
 7. **First start:** `cd /opt/reinly && REINLY_TAG=main docker compose -f compose.staging.yaml up -d postgres redis caddy && ./deploy.sh main`, then `REINLY_TAG=main docker compose -f compose.staging.yaml run --rm api python -m reinly_server.seed`. The seed prints the bootstrap admin's generated password once: store it in the team password manager (`docs/architecture/12-authentication.md` §3).
 8. **Backups:** add the cron line from `backup.sh`, and copy `backups/` off the host (encrypted) daily.
-9. **GitHub:** create the environment `staging` (optionally with required reviewers). Add secret `STAGING_SSH_KEY` and variables `STAGING_HOST`, `STAGING_USER=deploy`, `STAGING_KNOWN_HOSTS` (`ssh-keyscan <host>`). Then set the repository variable `STAGING_DEPLOY_ENABLED=true`.
+9. **GitHub:** create the environment `staging` (optionally with required reviewers). Add secret `STAGING_SSH_KEY` and variables `STAGING_HOST`, `STAGING_USER=deploy`, `STAGING_KNOWN_HOSTS` (`ssh-keyscan <host>`). Then set the repository variables `IMAGE_PUSH_ENABLED=true` (publishes the image to GHCR; off until a server exists) and `STAGING_DEPLOY_ENABLED=true`.
 
 ## Backups and restore (3.2.6)
 
