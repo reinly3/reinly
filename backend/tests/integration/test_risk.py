@@ -83,8 +83,8 @@ def test_invalid_config_is_refused_and_nothing_changes(setup: Setup) -> None:
     content["spec"]["rules"][0]["feature"] = "made.up"
     response = put_config(setup, content)
     assert_problem(response, 422, "VALIDATION_ERROR")
-    paths = {e["path"] for e in response.json()["errors"]}
-    assert {"spec.thresholds", "spec.rules[target.sensitivity_internal]"} <= paths
+    pointers = {e["pointer"] for e in response.json()["errors"]}
+    assert {"/content/spec/thresholds", "/content/spec/rules/0"} <= pointers
     assert setup.client.get("/v1/risk/config", headers=setup.admin).json()["version"] == 1
     assert_problem(
         setup.client.put("/v1/risk/config", json={"content": {}, "change_note": "x"},
@@ -124,12 +124,13 @@ def test_risk_raises_a_policy_allow_and_follows_config_changes(setup: Setup) -> 
     content = copy.deepcopy(default_content())
     content["spec"]["base_by_type"]["file_read"] = 40
     assert put_config(setup, content).status_code == 200
-    decision = simulate(setup, developer, file_read("src/app.py"))["decision"]
-    assert (decision["outcome"], decision["category"], decision["risk_score"]) == (
-        "require_approval",
-        "MEDIUM",
-        40,
-    )
+    result = simulate(setup, developer, file_read("src/app.py"))
+    decision, explanation = result["decision"], result["risk_explanation"]
+    # 40 base points, plus whatever the tenant's labels add (e.g. sensitivity of the root)
+    groups = sum(g["points"] for g in explanation["groups"])
+    assert explanation["base"]["points"] == 40
+    assert decision["risk_score"] == 40 + groups
+    assert (decision["outcome"], decision["category"]) == ("require_approval", "MEDIUM")
 
 
 def test_a_scoring_failure_blocks(setup: Setup, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -69,18 +69,18 @@ def test_default_config_is_valid_and_complete() -> None:
 @pytest.mark.parametrize(
     ("mutate", "path"),
     [
-        (lambda s: s["thresholds"].update(medium=80), "spec.thresholds"),
-        (lambda s: s["base_by_type"].pop("git_push"), "spec.base_by_type"),
-        (lambda s: s["base_by_type"].update(file_read="5"), "spec.base_by_type.file_read"),
-        (lambda s: s["group_caps"].update(target=500), "spec.group_caps.target"),
-        (lambda s: s["rules"][0].update(feature="nope"), "spec.rules[target.sensitivity_internal]"),
-        (lambda s: s["rules"][0].update(group="nope"), "spec.rules[target.sensitivity_internal]"),
-        (lambda s: s["rules"][0].update(gte=3), "spec.rules[target.sensitivity_internal]"),
-        (lambda s: s["rules"][1].update(id="target.sensitivity_internal"), "spec.rules"),
-        (lambda s: s["rules"][-1].update(points=1.5), "spec.rules[agent.advisory_mode]"),
-        (lambda s: s["floors"].append({"rule": "ghost", "min_score": 70}), "spec.floors[8]"),
-        (lambda s: s["floors"][0].update(min_score=101), "spec.floors[0]"),
-        (lambda s: s.update(extra=1), "spec"),
+        (lambda s: s["thresholds"].update(medium=80), "/spec/thresholds"),
+        (lambda s: s["base_by_type"].pop("git_push"), "/spec/base_by_type"),
+        (lambda s: s["base_by_type"].update(file_read="5"), "/spec/base_by_type/file_read"),
+        (lambda s: s["group_caps"].update(target=500), "/spec/group_caps/target"),
+        (lambda s: s["rules"][0].update(feature="nope"), "/spec/rules/0"),
+        (lambda s: s["rules"][0].update(group="nope"), "/spec/rules/0"),
+        (lambda s: s["rules"][0].update(gte=3), "/spec/rules/0"),
+        (lambda s: s["rules"][1].update(id="target.sensitivity_internal"), "/spec/rules/1"),
+        (lambda s: s["rules"][-1].update(points=1.5), "/spec/rules/-"),
+        (lambda s: s["floors"].append({"rule": "ghost", "min_score": 70}), "/spec/floors/8"),
+        (lambda s: s["floors"][0].update(min_score=101), "/spec/floors/0"),
+        (lambda s: s.update(extra=1), "/spec"),
     ],
 )
 def test_invalid_configs_are_refused_with_the_path(mutate: Any, path: str) -> None:
@@ -88,7 +88,9 @@ def test_invalid_configs_are_refused_with_the_path(mutate: Any, path: str) -> No
     mutate(content["spec"])
     with pytest.raises(RiskConfigError) as raised:
         parse_config(content)
-    assert any(e["path"].startswith(path) for e in raised.value.errors), raised.value.errors
+    if path == "/spec/rules/-":
+        path = f"/spec/rules/{len(content['spec']['rules']) - 1}"
+    assert any(e["pointer"].startswith(path) for e in raised.value.errors), raised.value.errors
 
 
 def test_config_must_be_a_risk_config_mapping() -> None:
@@ -96,7 +98,7 @@ def test_config_must_be_a_risk_config_mapping() -> None:
         parse_config(["not", "a", "mapping"])
     with pytest.raises(RiskConfigError) as raised:
         parse_config({**default_content(), "kind": "Policy"})
-    assert raised.value.errors[0]["path"] == "kind"
+    assert raised.value.errors[0]["pointer"] == "/kind"
 
 
 def test_rules_compare_types_strictly() -> None:

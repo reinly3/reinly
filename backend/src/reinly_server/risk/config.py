@@ -80,7 +80,7 @@ class RiskConfig:
 
 class RiskConfigError(ValueError):
     def __init__(self, errors: list[dict[str, str]]) -> None:
-        super().__init__("; ".join(f"{e['path']}: {e['message']}" for e in errors))
+        super().__init__("; ".join(f"{e['pointer'] or '/'}: {e['message']}" for e in errors))
         self.errors = errors
 
 
@@ -97,10 +97,12 @@ def parse_config(content: Any, *, version: int | None = None) -> RiskConfig:
     errors: list[dict[str, str]] = []
 
     def err(path: str, message: str) -> None:
-        errors.append({"path": path, "message": message})
+        """``path`` is dotted (spec.rules.3); stored as a JSON Pointer into the document."""
+        pointer = "" if path == "$" else "/" + path.replace(".", "/")
+        errors.append({"pointer": pointer, "message": message})
 
     if not isinstance(content, dict):
-        raise RiskConfigError([{"path": "$", "message": "must be a mapping"}])
+        raise RiskConfigError([{"pointer": "", "message": "must be a mapping"}])
     if content.get("apiVersion") != "reinly.dev/v1":
         err("apiVersion", "must be reinly.dev/v1")
     if content.get("kind") != "RiskConfig":
@@ -159,7 +161,7 @@ def parse_config(content: Any, *, version: int | None = None) -> RiskConfig:
         err("spec.rules", f"at most {MAX_RULES} rules")
     seen: set[str] = set()
     for i, raw in enumerate(raw_rules):
-        path = f"spec.rules[{i}]"
+        path = f"spec.rules.{i}"
         if not isinstance(raw, dict):
             err(path, "must be a mapping")
             continue
@@ -169,18 +171,17 @@ def parse_config(content: Any, *, version: int | None = None) -> RiskConfig:
         if not isinstance(rule_id, str) or not rule_id:
             err(path, "id is required")
             continue
-        path = f"spec.rules[{rule_id}]"
         if rule_id in seen:
-            err(path, "duplicate rule id")
+            err(path, f"duplicate rule id {rule_id!r}")
         seen.add(rule_id)
         if extra:
-            err(path, f"unknown keys {sorted(extra)}")
+            err(path, f"rule {rule_id}: unknown keys {sorted(extra)}")
         if raw.get("group") not in caps:
-            err(path, f"group {raw.get('group')!r} has no entry in group_caps")
+            err(path, f"rule {rule_id}: group {raw.get('group')!r} has no entry in group_caps")
         if raw.get("feature") not in FEATURE_NAMES:
-            err(path, f"unknown feature {raw.get('feature')!r}")
+            err(path, f"rule {rule_id}: unknown feature {raw.get('feature')!r}")
         if len(ops) != 1:
-            err(path, f"needs exactly one of {list(OPS)}")
+            err(path, f"rule {rule_id}: needs exactly one of {list(OPS)}")
             continue
         op, operand = ops[0], raw[ops[0]]
         if op in NUMERIC_OPS and not _is_number(operand):
@@ -191,7 +192,7 @@ def parse_config(content: Any, *, version: int | None = None) -> RiskConfig:
             err(path, "equals needs a scalar")
         points = raw.get("points")
         if not (_is_int(points) and -100 <= points <= 100):
-            err(path, "points must be an integer -100..100")
+            err(path, f"rule {rule_id}: points must be an integer -100..100")
             continue
         rules.append(
             Rule(rule_id, str(raw.get("group")), str(raw.get("feature")), op, operand, points)
@@ -204,7 +205,7 @@ def parse_config(content: Any, *, version: int | None = None) -> RiskConfig:
         err("spec.floors", "must be a list")
         raw_floors = []
     for i, raw in enumerate(raw_floors):
-        path = f"spec.floors[{i}]"
+        path = f"spec.floors.{i}"
         if not isinstance(raw, dict) or set(raw) != {"rule", "min_score"}:
             err(path, "needs exactly rule and min_score")
             continue

@@ -49,7 +49,10 @@ class RiskConfigInvalidError(ReinlyError):
     code = ErrorCode.VALIDATION_ERROR
 
     def __init__(self, error: RiskConfigError) -> None:
-        super().__init__(f"invalid risk configuration: {error}", errors=error.errors)
+        errors = [
+            {"pointer": "/content" + e["pointer"], "message": e["message"]} for e in error.errors
+        ]
+        super().__init__(f"invalid risk configuration: {error}", errors=errors)
 
 
 @dataclass(frozen=True)
