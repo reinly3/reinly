@@ -5,6 +5,7 @@ from reinly_server.agents.models import Agent, AgentCredential
 from reinly_server.audit.models import AuditChainHead, AuditCheckpoint, AuditLog
 from reinly_server.auth.models import User, UserSession
 from reinly_server.core.db import Base
+from reinly_server.decision.models import DecisionRecord
 from reinly_server.events.models import OutboxEvent
 from reinly_server.policies.models import (
     AgentRole,
@@ -26,6 +27,7 @@ __all__ = [
     "AuditCheckpoint",
     "AuditLog",
     "Base",
+    "DecisionRecord",
     "Execution",
     "OutboxEvent",
     "PolicyDocument",
