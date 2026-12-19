@@ -9,6 +9,7 @@ from typing import Annotated, Any
 import jwt
 from fastapi import APIRouter, Depends, Header, Path, Query, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from reinly_server.actions.evaluation import Decision
 from reinly_server.actions.lifecycle import STATUSES, is_final
@@ -26,6 +27,7 @@ from reinly_server.actions.schemas import (
 )
 from reinly_server.actions.service import ActionService
 from reinly_server.agents.models import Agent
+from reinly_server.approvals.service import ApprovalService
 from reinly_server.auth.deps import (
     AdminAuthDep,
     AgentAuthDep,
@@ -108,8 +110,27 @@ async def status_out(
         enforcement_mode=action.enforcement_mode,
         received_at=action.received_at,
         decision=decision_out(decision or await service.decision_of(action)),
+        approval=await approval_summary(service, action),
         result=result_out(await service.execution_of(action)),
     )
+
+
+async def approval_summary(service: ActionService, action: Action) -> dict[str, Any] | None:
+    """ApprovalSummary for the agent: enough to wait, never the votes or who voted."""
+    approvals = ApprovalService(service.session)
+    approval = await approvals.for_action(action.id)
+    if approval is None:
+        return None
+    votes = (await approvals.votes([approval.id]))[approval.id]
+    return {
+        "approval_id": approval.id,
+        "status": approval.status,
+        "flagged": approval.flagged,
+        "required_approvals": approval.required_approvals,
+        "approvals_received": sum(1 for v in votes if v.vote == "approve"),
+        "expires_at": approval.expires_at.isoformat(),
+        "reason": approval.final_reason if approval.status == "rejected" else None,
+    }
 
 
 def http_status_for(action: Action) -> int:
@@ -169,6 +190,29 @@ async def report_result(
 ) -> ActionStatusOut:
     action = await service.report_result(caller[1], action_id, body)
     return await status_out(service, action)
+
+
+class ExecuteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    wait_seconds: int = Field(default=30, ge=0, le=30)
+
+
+@router.post(
+    "/v1/actions/{action_id}/execute",
+    operation_id="executeApprovedAction",
+    summary="Execute an approved action through the gateway (gateway mode)",
+    response_model=ActionStatusOut,
+    responses={202: {"model": ActionStatusOut}},
+)
+async def execute_action(
+    caller: CurrentAgentRecord,
+    action_id: ActionIdPath,
+    service: Actions,
+    body: ExecuteRequest | None = None,
+) -> JSONResponse:
+    action = await service.execute(caller[1], action_id)
+    return _json(await status_out(service, action), http_status_for(action))
 
 
 @router.post(
