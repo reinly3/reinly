@@ -193,7 +193,8 @@ def test_symlinks_never_lead_outside_the_root(tmp_path: Path) -> None:
 
 
 def profile(tmp_path: Path, **overrides: Any) -> SandboxProfile:
-    return SandboxProfile(runner="local", workdir=str(tmp_path), **overrides)
+    values: dict[str, Any] = {"runner": "local", "workdir": str(tmp_path), **overrides}
+    return SandboxProfile(**values)
 
 
 @pytest.mark.parametrize(

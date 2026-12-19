@@ -419,7 +419,9 @@ def test_an_action_not_in_executing_state_is_refused(setup: Setup) -> None:
 
     async def cancel(session: AsyncSession) -> None:
         await session.execute(
-            update(Action).where(Action.id == prepared.action_id).values(status="cancelled")
+            update(Action)
+            .where(Action.id == prepared.action_id)
+            .values(status="cancelled", completed_at=datetime.now(UTC))
         )
 
     run_db(cancel)
