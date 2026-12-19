@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
@@ -16,8 +17,11 @@ from reinly_server.core.deps import SessionDep
 from reinly_server.core.errors import NotFoundError, ValidationFailedError
 from reinly_server.policies.engine import ActionInput, PolicyResult
 from reinly_server.policies.service import DocumentView, PolicyService, ValidationOutcome
+from reinly_server.risk.engine import Assessment, combine, unavailable
+from reinly_server.risk.service import RiskService
 
 router = APIRouter(tags=["policies"])
+logger = logging.getLogger("reinly.policies")
 
 AnyAdmin = Annotated[AdminPrincipal, require_roles("superadmin", "approver", "auditor")]
 SuperAdmin = Annotated[AdminPrincipal, require_roles("superadmin")]
@@ -269,8 +273,21 @@ async def import_policies(
     return ValidationResultOut.of(outcome)
 
 
-def _decision(result: PolicyResult) -> dict[str, Any]:
-    """Policy part of the decision. Risk scoring (Phase 7) can only raise the category."""
+OUTCOME_ORDER = ("allow", "require_approval", "require_flagged_approval", "deny")
+CATEGORY_OUTCOME = {
+    "LOW": "allow",
+    "MEDIUM": "require_approval",
+    "HIGH": "require_flagged_approval",
+    "PROHIBITED": "deny",
+}
+
+
+def _decision(result: PolicyResult, assessment: Assessment | None) -> dict[str, Any]:
+    """Preview of the decision: policy first, then the risk score can only make it stricter.
+
+    The full decision engine (Phase 8) applies the same order. When risk scoring failed
+    (``assessment`` is None) the preview is a block with GOVERNANCE_ERROR: fail closed.
+    """
     if result.effect == "deny":
         outcome = "deny"
     elif result.effect == "approval":
@@ -278,13 +295,27 @@ def _decision(result: PolicyResult) -> dict[str, Any]:
         outcome = "require_flagged_approval" if flagged else "require_approval"
     else:
         outcome = "allow"
+    matched = [m.as_dict() for m in result.enforced]
+    if assessment is None:
+        return {
+            "outcome": "deny",
+            "category": "PROHIBITED",
+            "risk_score": 100,
+            "reason_code": "GOVERNANCE_ERROR",
+            "message": "risk assessment failed; the action would be blocked",
+            "matched_rules": matched,
+        }
+    category = combine(result.effect, result.category_floor, assessment.category)
+    risk_outcome = CATEGORY_OUTCOME[category]
+    if OUTCOME_ORDER.index(risk_outcome) > OUTCOME_ORDER.index(outcome):
+        outcome = risk_outcome
     return {
         "outcome": outcome,
-        "category": result.category_floor,
-        "risk_score": 0,
+        "category": category,
+        "risk_score": assessment.score,
         "reason_code": result.reason_code,
         "message": result.message,
-        "matched_rules": [m.as_dict() for m in result.enforced],
+        "matched_rules": matched,
     }
 
 
@@ -312,13 +343,34 @@ async def simulate_action(
         delegation_chain=tuple(canonical.context.get("delegation_chain") or ()),
         draft_source_yaml=body.draft_source_yaml,
     )
+    assessment: Assessment | None
+    try:
+        environment, sensitivity = (await service.label_lookup(admin.tenant_id))(canonical.resource)
+        assessment = await RiskService(session).assess(
+            admin.tenant_id,
+            agent,
+            action_type=canonical.type,
+            target=dict(canonical.hashed_payload["target"]),
+            parameters=dict(canonical.hashed_payload["parameters"]),
+            resource=canonical.resource,
+            environment=environment,
+            sensitivity=sensitivity,
+            enforcement_mode=body.enforcement or agent.enforcement_mode,
+        )
+        explanation = dict(assessment.explanation)
+    except (OSError, TimeoutError):
+        raise  # database unavailable: 503 from the session dependency's handler
+    except Exception as error:  # any scoring error must block, not allow
+        logger.exception("risk assessment failed", extra={"tenant_id": admin.tenant_id})
+        assessment = None
+        explanation = unavailable(type(error).__name__)
+    explanation["permission"] = {  # 7.1.9: shown, not scored (07 §3)
+        "has_permission": result.reason_code != "NO_PERMISSION",
+        "outside_agent_roles": result.outside_agent_roles,
+    }
     return SimulateResultOut(
-        decision=_decision(result),
-        risk_explanation={
-            "available": False,
-            "note": "Risk scoring arrives in Phase 7. The category shown is the policy floor; "
-            "the risk score can only raise it.",
-        },
+        decision=_decision(result, assessment),
+        risk_explanation=explanation,
         action_hash=canonical.action_hash,
         resource=canonical.resource,
         dry_run_matches=[m.as_dict() for m in result.dry_run],

@@ -14,6 +14,7 @@ from reinly_server.policies.models import (
     ResourceLabel,
     Target,
 )
+from reinly_server.risk.models import RiskConfigVersion
 from reinly_server.tenancy.models import Tenant
 
 __all__ = [
@@ -31,6 +32,7 @@ __all__ = [
     "PolicyDocumentVersion",
     "PolicySetVersion",
     "ResourceLabel",
+    "RiskConfigVersion",
     "Target",
     "Tenant",
     "User",
