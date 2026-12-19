@@ -66,6 +66,7 @@ from reinly_server.core.redaction import redact
 from reinly_server.core.repository import MAX_PAGE_SIZE, Service
 from reinly_server.decision.models import DecisionRecord
 from reinly_server.events.service import EventService
+from reinly_server.tokens.client import GatewayRunner
 
 logger = logging.getLogger("reinly.actions")
 
@@ -126,8 +127,10 @@ class ActionService(Service):
         *,
         evaluator: Evaluator | None = None,
         evaluation_timeout_s: float = 2.0,
+        gateway: GatewayRunner | None = None,
     ) -> None:
         super().__init__(session)
+        self.gateway = gateway
         self.audit = AuditService(session)
         self.events = EventService(session)
         self.evaluator: Evaluator = evaluator or UnavailableEvaluator()
@@ -173,6 +176,14 @@ class ActionService(Service):
             await self._transition(action, "blocked", "GOVERNANCE_ERROR", "system", "evaluator")
         else:
             decision = await self._record_decision(action, decision, evaluation_ms)
+            # 02 §4.1: an allowed gateway action runs in the same round trip.
+            if (
+                decision.outcome == "allow"
+                and action.enforcement_mode == "gateway"
+                and decision.decision_id is not None
+                and self.gateway is not None
+            ):
+                await self._run(action, decision.decision_id, None, None)
         return action, decision
 
     def _canonicalise(self, agent: Agent, request: ProposeActionRequest) -> CanonicalAction:
@@ -390,6 +401,12 @@ class ActionService(Service):
 
     # ================================================================ agent calls
 
+    async def get_for_tenant(self, tenant_id: str, action_id: str, *, lock: bool = False) -> Action:
+        action = await self._get(tenant_id, action_id, lock=lock)
+        if action is None:
+            raise NotFoundError(f"action {action_id} not found")
+        return action
+
     async def get_for_agent(
         self, agent: Agent, action_id: str, *, lock: bool = False, fresh: bool = False
     ) -> Action:
@@ -488,8 +505,6 @@ class ActionService(Service):
 
     async def execute(self, agent: Agent, action_id: str) -> Action:
         """Run an approved gateway action (02 §4.2). Checks everything, then the gateway."""
-        from reinly_server.approvals.service import ApprovalNotUsableError, ApprovalService
-
         action = await self.get_for_agent(agent, action_id, lock=True)
         if action.enforcement_mode != "gateway":
             raise NotExecutableError(
@@ -504,17 +519,51 @@ class ActionService(Service):
         status = await self.session.scalar(select(Agent.status).where(Agent.id == agent.id))
         if status != "active":
             raise AgentStoppedError(status or "suspended", action_id=action.id)
+        return await self.execute_approved(action)
+
+    async def execute_approved(self, action: Action) -> Action:
+        """Use the approval (if any) and run on the gateway. The caller locked the action."""
+        from reinly_server.approvals.service import ApprovalNotUsableError, ApprovalService
+
         approvals = ApprovalService(self.session)
-        if await approvals.for_action(action.id) is not None:
-            try:
-                await approvals.verify_usable(action)
-            except ApprovalNotUsableError:
-                await approvals.expire_due(action.tenant_id)
-                await self.session.commit()
-                raise
-        # The execution gateway arrives in Phase 10. Until then nothing can execute, and the
-        # approval stays unused (it is only consumed when execution really starts).
-        raise GovernanceUnavailableError("the execution gateway is not available")
+        approval = await approvals.for_action(action.id)
+        if self.gateway is None:
+            # Nothing can execute without a gateway. Check, but keep the approval unused.
+            if approval is not None:
+                try:
+                    await approvals.verify_usable(action)
+                except ApprovalNotUsableError:
+                    await approvals.expire_due(action.tenant_id)
+                    await self.session.commit()
+                    raise
+            raise GovernanceUnavailableError("the execution gateway is not available")
+        record = await self.session.scalar(
+            select(DecisionRecord).where(DecisionRecord.action_id == action.id)
+        )
+        if record is None:
+            raise NotExecutableError("the action has no stored decision", action_id=action.id)
+        if approval is None:
+            if record.outcome != "allow":
+                raise NotExecutableError("the action needs an approval", action_id=action.id)
+            return await self._run(action, record.id, None, None)
+        try:
+            used = await approvals.consume(action)
+        except ApprovalNotUsableError:
+            await self.session.commit()  # keep the refusal (and any expiry) on record
+            raise
+        return await self._run(action, record.id, used.id, bytes(used.nonce))
+
+    async def _run(
+        self, action: Action, decision_id: str, approval_id: str | None, nonce: bytes | None
+    ) -> Action:
+        from reinly_server.tokens.client import run_on_gateway
+
+        assert self.gateway is not None  # noqa: S101 - checked by the callers
+        return await run_on_gateway(
+            self, action, decision_id=decision_id, approval_id=approval_id,
+            approval_nonce=nonce, signer=self.gateway.signer, gateway_url=self.gateway.url,
+            timeout_s=self.gateway.timeout_s, client=self.gateway.client,
+        )  # fmt: skip
 
     # ================================================================ admin views
 

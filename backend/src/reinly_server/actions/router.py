@@ -42,6 +42,7 @@ from reinly_server.core.errors import ReinlyError, ValidationFailedError
 from reinly_server.core.security import ADMIN_AUDIENCE, AuthError, bearer_token
 from reinly_server.decision.engine import DecisionEngine
 from reinly_server.decision.models import DecisionRecord
+from reinly_server.tokens.execution import ExecutionTokenSigner
 
 router = APIRouter(tags=["actions"])
 
@@ -58,6 +59,7 @@ def action_service(container: ContainerDep, session: SessionDep) -> ActionServic
         session,
         evaluator=container.evaluator or DecisionEngine(session),
         evaluation_timeout_s=container.settings.evaluation_timeout_ms / 1000,
+        gateway=container.gateway_runner(),
     )
 
 
@@ -301,6 +303,16 @@ async def _detail(service: ActionService, tenant_id: str, action_id: str) -> Act
         result=result_out(await service.execution_of(action)),
         timeline=timeline,
     )
+
+
+# ------------------------------------------------------------------ internal
+
+
+@router.get("/internal/v1/jwks", include_in_schema=False)
+async def execution_token_keys(container: ContainerDep) -> dict[str, Any]:
+    """Public keys for execution tokens, fetched by the gateway (not a secret)."""
+    signer: ExecutionTokenSigner = container.execution_signer
+    return signer.jwks()
 
 
 # ------------------------------------------------------------------ admin list
