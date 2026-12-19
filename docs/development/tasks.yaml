@@ -1433,7 +1433,7 @@ tasks:
   estimate_days: 2.0
   depends_on: [6.3.1, 7.2.4]
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '8.2'
   title: 'Enforce rule: policy deny or prohibited overrides any score'
@@ -1442,7 +1442,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '8.3'
   title: 'Map decision to outcome: auto-execute, require approval, flagged approval, block'
@@ -1451,7 +1451,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '8.4'
   title: Persist decision with full reasoning in audit log
@@ -1460,7 +1460,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '8.5'
   title: Fail-closed behavior on engine error
@@ -1469,7 +1469,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '8.6'
   title: Decision response schema returned to SDK
@@ -1478,7 +1478,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '8.7'
   title: 'Tests: all combinations of policy result and risk category'
@@ -1487,7 +1487,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '8.8'
   title: Fuzz tests for decision edge cases
@@ -1496,7 +1496,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '8.9'
   title: 'End-to-end API test: propose action to decision'
@@ -1505,7 +1505,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '8.10'
   title: 'Milestone M2 review: core backend alpha demo'
@@ -1521,7 +1521,7 @@ tasks:
   phase: 9
   milestone: M3
   estimate_days: 1.0
-  depends_on: []
+  depends_on: ['8.4']
   executor: ai
   status: todo
   pr: null
@@ -1530,7 +1530,7 @@ tasks:
   phase: 9
   milestone: M3
   estimate_days: 1.0
-  depends_on: []
+  depends_on: ['8.3']
   executor: ai
   status: todo
   pr: null
@@ -1692,7 +1692,7 @@ tasks:
   phase: 10
   milestone: M3
   estimate_days: 1.0
-  depends_on: []
+  depends_on: ['8.4', '9.10']
   executor: ai
   status: todo
   pr: null

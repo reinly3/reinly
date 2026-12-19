@@ -38,6 +38,8 @@ from reinly_server.auth.principals import AdminPrincipal
 from reinly_server.core.deps import ContainerDep, SessionDep
 from reinly_server.core.errors import ReinlyError, ValidationFailedError
 from reinly_server.core.security import ADMIN_AUDIENCE, AuthError, bearer_token
+from reinly_server.decision.engine import DecisionEngine
+from reinly_server.decision.models import DecisionRecord
 
 router = APIRouter(tags=["actions"])
 
@@ -49,9 +51,10 @@ NOT_YET_FINAL = frozenset({"pending_approval", "executing"})
 
 
 def action_service(container: ContainerDep, session: SessionDep) -> ActionService:
+    # The container may hold a replacement evaluator (tests); otherwise the real engine.
     return ActionService(
         session,
-        evaluator=container.evaluator,
+        evaluator=container.evaluator or DecisionEngine(session),
         evaluation_timeout_s=container.settings.evaluation_timeout_ms / 1000,
     )
 
@@ -114,7 +117,9 @@ def http_status_for(action: Action) -> int:
     return 202 if action.status in NOT_YET_FINAL else 200
 
 
-def summary_fields(action: Action, agent_name: str, decision: Decision | None) -> dict[str, Any]:
+def summary_fields(
+    action: Action, agent_name: str, decision: Decision | DecisionRecord | None
+) -> dict[str, Any]:
     return {
         "action_id": action.id,
         "agent_id": action.agent_id,
@@ -307,6 +312,6 @@ async def list_actions(
         query=q,
     )
     return ActionSummaryPage(
-        items=[ActionSummaryOut(**summary_fields(a, name, None)) for a, name in rows],
+        items=[ActionSummaryOut(**summary_fields(a, name, d)) for a, name, d in rows],
         next_cursor=next_cursor,
     )

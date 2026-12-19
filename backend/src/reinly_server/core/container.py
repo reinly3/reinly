@@ -39,7 +39,7 @@ class Container:
     session_factory: async_sessionmaker[AsyncSession] | None = None
     redis: Redis | None = None
     readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
-    evaluator: Evaluator | None = None  # None: no decision engine yet, every action is blocked
+    evaluator: Evaluator | None = None  # None: the decision engine (Phase 8); tests replace it
     _security: Security | None = field(default=None, init=False, repr=False)
     _checkpoint_signer: CheckpointSigner | None = field(default=None, init=False, repr=False)
 
