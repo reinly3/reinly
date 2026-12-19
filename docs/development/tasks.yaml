@@ -1523,8 +1523,8 @@ tasks:
   estimate_days: 1.0
   depends_on: ['8.4']
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.2'
   title: Create approval request when decision is MEDIUM or HIGH
   phase: 9
@@ -1532,8 +1532,8 @@ tasks:
   estimate_days: 1.0
   depends_on: ['8.3']
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.3'
   title: 'Bind approval to exact action: hash of canonical payload'
   phase: 9
@@ -1541,8 +1541,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.4'
   title: Approval expiry (TTL) and automatic rejection on timeout
   phase: 9
@@ -1550,8 +1550,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.5'
   title: GET /approvals pending list with filters
   phase: 9
@@ -1559,8 +1559,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.6'
   title: POST /approvals/{id}/approve and /reject with reason
   phase: 9
@@ -1568,8 +1568,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.7'
   title: Only authorized approver roles may decide
   phase: 9
@@ -1577,8 +1577,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.8'
   title: Prevent self-approval and double decisions
   phase: 9
@@ -1586,8 +1586,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.9'
   title: 'Pause/resume mechanism: SDK long-poll, webhook or callback for approval result'
   phase: 9
@@ -1595,8 +1595,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.10'
   title: Re-verify hash and agent status at resume time
   phase: 9
@@ -1604,8 +1604,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.11'
   title: 'HIGH risk flagged approvals: require explicit confirmation text and optional second approver'
   phase: 9
@@ -1613,8 +1613,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.12'
   title: Real-time notification to dashboard on new approval
   phase: 9
@@ -1622,8 +1622,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.13'
   title: 'Notification channels: email and webhook (Slack later)'
   phase: 9
@@ -1631,8 +1631,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.14'
   title: Approval audit trail (who, when, reason)
   phase: 9
@@ -1640,8 +1640,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.15'
   title: 'Tests: tampered payload after approval must fail'
   phase: 9
@@ -1649,8 +1649,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.16'
   title: 'Tests: expired, rejected and replayed approvals'
   phase: 9
@@ -1658,8 +1658,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.17'
   title: Approval API documentation
   phase: 9
@@ -1667,8 +1667,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: 10.1.1
   title: 'Gateway service design: executes on behalf of agents using gateway-held credentials'
   phase: 10

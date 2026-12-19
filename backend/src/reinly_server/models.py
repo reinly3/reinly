@@ -2,6 +2,7 @@
 
 from reinly_server.actions.models import Action, Execution
 from reinly_server.agents.models import Agent, AgentCredential
+from reinly_server.approvals.models import Approval, ApprovalDecision
 from reinly_server.audit.models import AuditChainHead, AuditCheckpoint, AuditLog
 from reinly_server.auth.models import User, UserSession
 from reinly_server.core.db import Base
@@ -23,6 +24,8 @@ __all__ = [
     "Agent",
     "AgentCredential",
     "AgentRole",
+    "Approval",
+    "ApprovalDecision",
     "AuditChainHead",
     "AuditCheckpoint",
     "AuditLog",
