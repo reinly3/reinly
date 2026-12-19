@@ -510,7 +510,9 @@ class ActionService(Service):
         if query:
             escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             stmt = stmt.where(Action.resource.ilike(f"%{escaped}%", escape="\\"))
-        rows = [(a, str(name), d) for a, name, d in (await self.session.execute(stmt)).all()]
+        rows: list[tuple[Action, str, DecisionRecord | None]] = [
+            (a, str(name), d) for a, name, d in (await self.session.execute(stmt)).all()
+        ]
         page = rows[:limit]
         next_cursor = encode_cursor(page[-1][0].id) if len(rows) > limit and page else None
         return page, next_cursor
