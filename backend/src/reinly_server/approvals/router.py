@@ -15,7 +15,7 @@ from reinly_server.approvals.service import (
 )
 from reinly_server.auth.deps import require_roles
 from reinly_server.auth.principals import AdminPrincipal
-from reinly_server.core.deps import SessionDep
+from reinly_server.core.deps import ContainerDep, SessionDep
 
 router = APIRouter(tags=["approvals"])
 
@@ -173,9 +173,27 @@ async def get_approval(
     response_model=ApprovalDetailOut,
 )
 async def approve(
-    admin: Decider, approval_id: ApprovalIdPath, body: VoteRequest, service: Approvals
+    admin: Decider,
+    approval_id: ApprovalIdPath,
+    body: VoteRequest,
+    service: Approvals,
+    container: ContainerDep,
 ) -> ApprovalDetailOut:
     view = await service.vote(admin, approval_id, "approve", body.reason, body.confirmation)
+    action = view.action
+    runner = container.gateway_runner()
+    if (
+        view.approval.status == "approved"
+        and action.auto_execute_on_approval
+        and action.enforcement_mode == "gateway"
+        and runner is not None
+    ):
+        from reinly_server.actions.service import ActionService
+
+        actions = ActionService(service.session, gateway=runner)
+        locked = await actions.get_for_tenant(action.tenant_id, action.id, lock=True)
+        await actions.execute_approved(locked)
+        view = await service.get(admin.tenant_id, approval_id)
     return await _detail(service, view, admin)
 
 
