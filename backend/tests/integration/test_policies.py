@@ -312,7 +312,9 @@ def test_simulate_against_current_and_draft_sets(setup: Setup) -> None:
     allowed = simulate(setup, developer, file_read("reports/q1.csv"))
     assert allowed["decision"]["outcome"] == "allow"
     assert allowed["resource"] == "file:workspace:reports/q1.csv"
-    assert allowed["risk_explanation"]["available"] is False
+    # Phase 7: simulation now includes the real risk score (Phase 6 returned a placeholder).
+    assert allowed["risk_explanation"]["available"] is True
+    assert allowed["decision"]["risk_score"] == allowed["risk_explanation"]["score"]
 
     draft = simulate(
         setup, developer, file_read("reports/q1.csv"), draft_source_yaml=policy_yaml()

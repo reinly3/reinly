@@ -17,3 +17,5 @@ class Tenant(CreatedAtMixin, IdModel):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     # Policy set in force (Phase 6). FK in migration 0005 (left out here: circular).
     current_policy_set_version_id: Mapped[str | None] = mapped_column(Text)
+    # Risk configuration in force (Phase 7). FK in migration 0006 (circular too).
+    current_risk_config_version_id: Mapped[str | None] = mapped_column(Text)

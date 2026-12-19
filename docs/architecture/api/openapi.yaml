@@ -702,6 +702,7 @@ paths:
                 change_note: { type: string, maxLength: 1000 }
       responses:
         "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/RiskConfigVersion" } } } }
+        "409": { $ref: "#/components/responses/Problem" }
         "412": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
