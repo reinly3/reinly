@@ -25,6 +25,7 @@ dependencies = [
   "jsonschema>=4.18",
   "pyyaml>=6",
   "google-re2>=1.1",
+  "httpx>=0.28",
 ]
 
 [project.optional-dependencies]
@@ -47,7 +48,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/reinly_server"]
+packages = ["src/reinly_server", "src/reinly_gateway"]
 
 [tool.ruff]
 extend = "../ruff.toml"
@@ -56,11 +57,11 @@ extend = "../ruff.toml"
 python_version = "3.11"
 strict = true
 mypy_path = "src"
-packages = ["reinly_server"]
+packages = ["reinly_server", "reinly_gateway"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["re2"]
+module = ["re2", "asyncpg", "asyncpg.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

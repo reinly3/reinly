@@ -18,6 +18,7 @@ from opentelemetry.sdk.trace.export import SpanExporter
 from reinly_server import __version__
 from reinly_server.actions.router import router as actions_router
 from reinly_server.agents.router import router as agents_router
+from reinly_server.approvals.router import router as approvals_router
 from reinly_server.audit.router import router as audit_router
 from reinly_server.auth.router import router as auth_router
 from reinly_server.core.config import Settings, get_settings
@@ -29,7 +30,9 @@ from reinly_server.core.metrics import router as metrics_router
 from reinly_server.core.middleware import RequestContextMiddleware
 from reinly_server.core.rate_limit import RateLimitMiddleware
 from reinly_server.core.tracing import configure_tracing
+from reinly_server.events.router import router as events_router
 from reinly_server.health.router import router as health_router
+from reinly_server.killswitch.router import router as killswitch_router
 from reinly_server.policies.router import router as policies_router
 from reinly_server.risk.router import router as risk_router
 from reinly_server.workers import Workers
@@ -96,4 +99,7 @@ def create_app(
     app.include_router(audit_router)
     app.include_router(policies_router)
     app.include_router(risk_router)
+    app.include_router(approvals_router)
+    app.include_router(killswitch_router)
+    app.include_router(events_router)
     return app

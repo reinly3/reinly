@@ -5,6 +5,9 @@
 * **Outbox relay** (5.2.12): publishes committed live events to Redis Streams.
 * **Partition maintenance** (5.2.10): keeps ``audit_partitions_ahead`` monthly audit
   partitions ready.
+* **Approval sweeper** (9.4): expires overdue approvals and rejects pending approvals of
+  agents that are no longer active (``SKIP LOCKED``, so replicas don't collide).
+* **Approval notifier** (9.13): sends the approval webhook, if one is configured.
 
 Several API replicas can run these at once: the sealer takes a per-tenant advisory lock and
 the relay uses ``SKIP LOCKED``. A failing pass is logged and retried on the next tick; none
@@ -19,7 +22,10 @@ import logging
 from collections.abc import Awaitable, Callable
 
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from reinly_server.approvals.notify import notify_pending
+from reinly_server.approvals.service import ApprovalService
 from reinly_server.audit.chain import seal_all
 from reinly_server.core.container import Container
 from reinly_server.events.service import publish_pending
@@ -55,6 +61,11 @@ async def ensure_partitions(container: Container) -> int:
     return int(created or 0)
 
 
+async def sweep_approvals(factory: async_sessionmaker[AsyncSession]) -> int:
+    async with factory() as session, session.begin():
+        return await ApprovalService(session).expire_due()
+
+
 class Workers:
     def __init__(self, container: Container) -> None:
         self.container = container
@@ -84,6 +95,19 @@ class Workers:
                 return await publish_pending(factory, redis)
 
             self._spawn("outbox-relay", settings.outbox_relay_interval_ms / 1000, relay)
+        if settings.approval_sweeper_enabled:
+
+            async def sweep() -> object:
+                return await sweep_approvals(factory)
+
+            self._spawn("approval-sweeper", settings.approval_sweep_interval_ms / 1000, sweep)
+        if settings.approval_webhook_url and container.redis is not None:
+            notify_redis = container.redis
+
+            async def notify() -> object:
+                return await notify_pending(factory, notify_redis, settings)
+
+            self._spawn("approval-notifier", settings.approval_notify_interval_ms / 1000, notify)
 
     def _spawn(self, name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
         self.tasks.append(asyncio.create_task(_loop(name, interval_s, step), name=name))
