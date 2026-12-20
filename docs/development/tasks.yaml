@@ -1883,7 +1883,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.2'
   title: POST /agents/{id}/suspend and /resume
@@ -1892,7 +1892,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.3'
   title: POST /kill-switch/global emergency stop and release
@@ -1901,7 +1901,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.4'
   title: Check kill switch state at the top of every decision
@@ -1910,7 +1910,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.5'
   title: Check kill switch state again at execution time
@@ -1919,7 +1919,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.6'
   title: Reject new actions from suspended agents with clear error
@@ -1928,7 +1928,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.7'
   title: Invalidate pending approvals and tokens for suspended agents
@@ -1937,7 +1937,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.8'
   title: Cancel in-flight executions where the executor supports it
@@ -1946,7 +1946,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.9'
   title: Propagate state to SDKs fast (push channel plus polling fallback)
@@ -1955,7 +1955,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.10'
   title: Require reason and confirmation for global stop; audit log entry
@@ -1964,7 +1964,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.11'
   title: 'Tests: kill during pending approval, during execution, global stop'
@@ -1973,7 +1973,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.12'
   title: Measure time-to-effect and set target (under 2 seconds)
@@ -1982,7 +1982,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '11.13'
   title: Kill switch API documentation
@@ -1991,7 +1991,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.1
   title: SDK package scaffold, typing, versioning

@@ -32,7 +32,8 @@ from reinly_server.tokens.models import ExecutionToken
 
 logger = logging.getLogger("reinly.gateway.client")
 FINAL = {"succeeded": ("succeeded", None), "failed": ("failed", "EXECUTION_FAILED"),
-         "timeout": ("failed", "EXECUTION_TIMEOUT"), "cancelled": ("cancelled", None)}  # fmt: skip
+         "timeout": ("failed", "EXECUTION_TIMEOUT"),
+         "cancelled": ("cancelled", "CANCELLED_BY_KILL_SWITCH")}  # fmt: skip
 
 
 def _time(value: Any, default: datetime) -> datetime:
@@ -163,3 +164,30 @@ async def _unavailable(service: Any, action: Action, reason: str) -> Action:
     )  # fmt: skip
     await service.transition(action, "failed", "EXECUTOR_UNAVAILABLE", "system", "gateway-client")
     return action
+
+
+async def cancel_in_flight(
+    runner: GatewayRunner, tenant_id: str, agent_ids: list[str] | None
+) -> int:
+    """Ask the gateway to cancel running executions (kill switch, 11.8). Best effort.
+
+    Returns how many the gateway cancelled (-1 if it couldn't be reached). Stopping does not
+    depend on this: tokens are revoked and the gateway re-checks before every execution.
+    """
+    from reinly_server.tokens.execution import sign_control
+
+    token = sign_control(runner.signer, tenant_id, agent_ids)
+    own = runner.client is None
+    http = runner.client or httpx.AsyncClient(timeout=5, trust_env=False)
+    try:
+        response = await http.post(
+            runner.url.rstrip("/") + "/internal/v1/cancel", json={"token": token}, timeout=5
+        )
+        response.raise_for_status()
+        return int(response.json().get("cancelled", 0))
+    except (httpx.HTTPError, ValueError) as error:
+        logger.warning("gateway cancel failed", extra={"error": type(error).__name__})
+        return -1
+    finally:
+        if own:
+            await http.aclose()

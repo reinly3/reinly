@@ -2,7 +2,9 @@
 
 ``POST /internal/v1/execute`` ``{"action_id", "token"}`` -> the outcome, or
 ``403 {"code": "GATEWAY_REJECTED", "reason"}`` / ``503 {"code": "EXECUTOR_UNAVAILABLE"}``.
-``GET /internal/v1/health``. There is nothing else: no agent ever talks to the gateway.
+``POST /internal/v1/cancel`` ``{"token"}`` (signed by the control plane) cancels running
+executions for the kill switch. ``GET /internal/v1/health``. There is nothing else: no agent
+ever talks to the gateway.
 """
 
 from __future__ import annotations
@@ -22,7 +24,11 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from reinly_gateway.config import GatewaySettings, get_gateway_settings
 from reinly_gateway.service import ExecutorMissing, Gateway, GatewayRejected
 from reinly_server.core.db import create_session_factory
-from reinly_server.tokens.execution import public_keys_from_jwks
+from reinly_server.tokens.execution import (
+    TokenRejected,
+    public_keys_from_jwks,
+    verify_control_token,
+)
 
 logger = logging.getLogger("reinly.gateway")
 
@@ -31,6 +37,12 @@ class ExecuteBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     action_id: str = Field(pattern=r"^act_[0-9A-HJKMNP-TV-Z]{26}$")
+    token: str = Field(min_length=20, max_length=8192)
+
+
+class CancelBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     token: str = Field(min_length=20, max_length=8192)
 
 
@@ -81,6 +93,16 @@ def create_gateway_app(
     @app.get("/internal/v1/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.post("/internal/v1/cancel")
+    async def cancel(body: CancelBody) -> JSONResponse:
+        """Kill switch: cancel running executions. Needs a signed control token (11.8)."""
+        current: Gateway = app.state.gateway
+        try:
+            tenant_id, agent_ids = verify_control_token(body.token, current.keys)
+        except TokenRejected as error:
+            return JSONResponse({"code": "GATEWAY_REJECTED", "reason": error.reason}, 403)
+        return JSONResponse({"cancelled": current.cancel(tenant_id, agent_ids)}, 200)
 
     @app.post("/internal/v1/execute")
     async def execute(body: ExecuteBody) -> JSONResponse:

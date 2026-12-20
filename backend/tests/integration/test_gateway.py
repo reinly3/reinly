@@ -260,14 +260,13 @@ class Prepared:
 def prepared_action(s: Setup) -> Prepared:
     """An allowed action, moved to ``executing`` by hand (as the control plane would)."""
     container = s.client.app.state.container  # type: ignore[attr-defined]
+    previous = container.settings.gateway_url
     container.settings = container.settings.model_copy(update={"gateway_url": None})
     try:
         agent_id, token = agent(s)
         body = propose(s, token)
     finally:
-        container.settings = container.settings.model_copy(
-            update={"gateway_url": "http://gateway.internal"}
-        )
+        container.settings = container.settings.model_copy(update={"gateway_url": previous})
     assert body["status"] == "approved"
 
     async def work(session: AsyncSession) -> Prepared:

@@ -60,6 +60,7 @@ def action_service(container: ContainerDep, session: SessionDep) -> ActionServic
         evaluator=container.evaluator or DecisionEngine(session),
         evaluation_timeout_s=container.settings.evaluation_timeout_ms / 1000,
         gateway=container.gateway_runner(),
+        redis=container.redis,
     )
 
 

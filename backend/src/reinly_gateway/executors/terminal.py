@@ -225,6 +225,9 @@ class TerminalExecutor:
 
         try:
             (out, out_cut), (err, err_cut) = await asyncio.wait_for(communicate(), timeout)
+        except asyncio.CancelledError:  # kill switch (11.8): stop the process, then report
+            await self._kill(process, container if profile.runner == "docker" else None)
+            raise
         except TimeoutError:
             await self._kill(process, container if profile.runner == "docker" else None)
             return Outcome("timeout", started, now(), {"error": f"timed out after {timeout}s"},

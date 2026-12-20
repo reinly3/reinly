@@ -84,6 +84,9 @@ class Settings(BaseSettings):
     # Execution gateway (Phase 10): internal URL; unset = nothing executes in gateway mode
     gateway_url: str | None = None
     gateway_timeout_s: float = Field(default=30, gt=0, le=600)
+    # Agent control stream (Phase 11, SSE)
+    control_stream_block_ms: int = Field(default=15_000, ge=100, le=60_000)
+    control_stream_max_s: int = Field(default=900, ge=1, le=3600)
 
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: SecretStr | None = None

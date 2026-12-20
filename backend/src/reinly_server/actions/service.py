@@ -30,6 +30,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+from redis.asyncio import Redis
 from sqlalchemy import and_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -66,6 +67,7 @@ from reinly_server.core.redaction import redact
 from reinly_server.core.repository import MAX_PAGE_SIZE, Service
 from reinly_server.decision.models import DecisionRecord
 from reinly_server.events.service import EventService
+from reinly_server.killswitch.service import KillSwitchActiveError
 from reinly_server.tokens.client import GatewayRunner
 
 logger = logging.getLogger("reinly.actions")
@@ -128,9 +130,11 @@ class ActionService(Service):
         evaluator: Evaluator | None = None,
         evaluation_timeout_s: float = 2.0,
         gateway: GatewayRunner | None = None,
+        redis: Redis | None = None,
     ) -> None:
         super().__init__(session)
         self.gateway = gateway
+        self.redis = redis
         self.audit = AuditService(session)
         self.events = EventService(session)
         self.evaluator: Evaluator = evaluator or UnavailableEvaluator()
@@ -169,6 +173,10 @@ class ActionService(Service):
             await self._transition(action, "blocked", "AGENT_SUSPENDED", "system", "kill-check")
             await self.session.commit()
             raise AgentStoppedError(status or "suspended", action_id=action.id)
+        if await self._global_stop(agent.tenant_id):  # 11.4, 11.6
+            await self._transition(action, "blocked", "KILL_SWITCH_ACTIVE", "system", "kill-check")
+            await self.session.commit()
+            raise KillSwitchActiveError(action_id=action.id)
 
         await self._transition(action, "evaluating", None, "system", "evaluator")
         decision, evaluation_ms = await self._evaluate(agent, action, canonical)
@@ -182,6 +190,7 @@ class ActionService(Service):
                 and action.enforcement_mode == "gateway"
                 and decision.decision_id is not None
                 and self.gateway is not None
+                and not await self._global_stop(action.tenant_id)
             ):
                 await self._run(action, decision.decision_id, None, None)
         return action, decision
@@ -521,9 +530,18 @@ class ActionService(Service):
             raise AgentStoppedError(status or "suspended", action_id=action.id)
         return await self.execute_approved(action)
 
+    async def _global_stop(self, tenant_id: str) -> bool:
+        """The tenant's global kill switch. If it can't be read, the caller's error denies."""
+        from reinly_server.killswitch.service import KillSwitchService
+
+        return await KillSwitchService(self.session, self.redis).global_engaged(tenant_id)
+
     async def execute_approved(self, action: Action) -> Action:
         """Use the approval (if any) and run on the gateway. The caller locked the action."""
         from reinly_server.approvals.service import ApprovalNotUsableError, ApprovalService
+
+        if await self._global_stop(action.tenant_id):  # 11.5: checked again before running
+            raise KillSwitchActiveError(action_id=action.id)
 
         approvals = ApprovalService(self.session)
         approval = await approvals.for_action(action.id)

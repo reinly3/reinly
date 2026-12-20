@@ -33,6 +33,7 @@ from reinly_server.core.security import derive_key
 
 ISSUER = "reinly-control-plane"
 AUDIENCE = "reinly-gateway"
+CONTROL_AUDIENCE = "reinly-gateway-control"  # cancel requests (kill switch, 11.8)
 ALGORITHM = "EdDSA"
 TTL_S = 60
 LEEWAY_S = 5
@@ -121,6 +122,43 @@ class ExecutionTokenSigner:
             claims, self._private_key, algorithm=ALGORITHM, headers={"kid": self.key_id}
         )
         return token, _claims(claims)
+
+
+def sign_control(
+    signer: ExecutionTokenSigner, tenant_id: str, agent_ids: list[str] | None, ttl_s: int = 30
+) -> str:
+    """A short-lived signed cancel request: all of a tenant's executions, or some agents'."""
+    issued = int(time.time())
+    claims: dict[str, Any] = {
+        "iss": ISSUER, "aud": CONTROL_AUDIENCE, "jti": _b64(secrets.token_bytes(16)),
+        "tid": tenant_id, "agents": agent_ids, "iat": issued, "exp": issued + ttl_s,
+    }  # fmt: skip
+    return jwt.encode(
+        claims, signer._private_key, algorithm=ALGORITHM, headers={"kid": signer.key_id}
+    )
+
+
+def verify_control_token(
+    token: str, keys: dict[str, Ed25519PublicKey]
+) -> tuple[str, list[str] | None]:
+    """(tenant id, agent ids or None for all). Raises TokenRejected."""
+    try:
+        header = jwt.get_unverified_header(token)
+        key = keys.get(str(header.get("kid")))
+        if header.get("alg") != ALGORITHM or key is None:
+            raise TokenRejected("unknown key or algorithm")
+        raw = jwt.decode(
+            token, key, algorithms=[ALGORITHM], audience=CONTROL_AUDIENCE, issuer=ISSUER,
+            leeway=LEEWAY_S, options={"require": ["iss", "aud", "tid", "iat", "exp"]},
+        )  # fmt: skip
+    except jwt.PyJWTError as error:
+        raise TokenRejected(f"invalid control token: {type(error).__name__}") from error
+    agents = raw.get("agents")
+    if agents is not None and not (
+        isinstance(agents, list) and all(isinstance(a, str) for a in agents)
+    ):
+        raise TokenRejected("malformed control token")
+    return str(raw["tid"]), agents
 
 
 def public_keys_from_jwks(jwks: dict[str, Any] | str) -> dict[str, Ed25519PublicKey]:
