@@ -65,6 +65,22 @@ class EventService(Service):
             ],
         )
 
+    async def emit_control_only(
+        self, *, tenant_id: str, event_type: str, agent_id: str, data: dict[str, Any]
+    ) -> None:
+        """Queue an event for one agent's control stream only (e.g. a global stop)."""
+        payload = {
+            "type": event_type,
+            "occurred_at": _timestamp(datetime.now(UTC)),
+            "tenant_id": tenant_id,
+            "data": data,
+        }
+        await self.session.execute(
+            insert(OutboxEvent),
+            [{"tenant_id": tenant_id, "stream": control_stream(agent_id),
+              "event_type": event_type, "payload": payload}],
+        )  # fmt: skip
+
 
 def _maxlen(stream: str) -> int:
     return CONTROL_MAXLEN if stream.startswith("agent:") else FEED_MAXLEN

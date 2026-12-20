@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from redis.asyncio import Redis
 from sqlalchemy import text
@@ -26,6 +26,8 @@ from reinly_server.core.security import Security
 if TYPE_CHECKING:
     from reinly_server.actions.evaluation import Evaluator
     from reinly_server.audit.chain import CheckpointSigner
+    from reinly_server.tokens.client import GatewayRunner
+    from reinly_server.tokens.execution import ExecutionTokenSigner
 
 logger = logging.getLogger("reinly.container")
 
@@ -42,6 +44,8 @@ class Container:
     evaluator: Evaluator | None = None  # None: the decision engine (Phase 8); tests replace it
     _security: Security | None = field(default=None, init=False, repr=False)
     _checkpoint_signer: CheckpointSigner | None = field(default=None, init=False, repr=False)
+    _execution_signer: ExecutionTokenSigner | None = field(default=None, init=False, repr=False)
+    gateway_client: Any = None  # httpx.AsyncClient override for tests
 
     @property
     def checkpoint_signer(self) -> CheckpointSigner:
@@ -51,6 +55,26 @@ class Container:
 
             self._checkpoint_signer = CheckpointSigner(self.settings.secret_key.get_secret_value())
         return self._checkpoint_signer
+
+    @property
+    def execution_signer(self) -> ExecutionTokenSigner:
+        """Ed25519 key for execution tokens (ADR-0005), derived from ``settings.secret_key``."""
+        if self._execution_signer is None:
+            from reinly_server.tokens.execution import ExecutionTokenSigner
+
+            secret = self.settings.secret_key.get_secret_value()
+            self._execution_signer = ExecutionTokenSigner(secret)
+        return self._execution_signer
+
+    def gateway_runner(self) -> GatewayRunner | None:
+        if not self.settings.gateway_url:
+            return None
+        from reinly_server.tokens.client import GatewayRunner
+
+        return GatewayRunner(
+            self.execution_signer, self.settings.gateway_url, self.settings.gateway_timeout_s,
+            self.gateway_client,
+        )  # fmt: skip
 
     @property
     def security(self) -> Security:

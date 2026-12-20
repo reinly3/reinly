@@ -2,6 +2,7 @@
 
 from reinly_server.actions.models import Action, Execution
 from reinly_server.agents.models import Agent, AgentCredential
+from reinly_server.approvals.models import Approval, ApprovalDecision
 from reinly_server.audit.models import AuditChainHead, AuditCheckpoint, AuditLog
 from reinly_server.auth.models import User, UserSession
 from reinly_server.core.db import Base
@@ -17,18 +18,22 @@ from reinly_server.policies.models import (
 )
 from reinly_server.risk.models import RiskConfigVersion
 from reinly_server.tenancy.models import Tenant
+from reinly_server.tokens.models import ExecutionToken
 
 __all__ = [
     "Action",
     "Agent",
     "AgentCredential",
     "AgentRole",
+    "Approval",
+    "ApprovalDecision",
     "AuditChainHead",
     "AuditCheckpoint",
     "AuditLog",
     "Base",
     "DecisionRecord",
     "Execution",
+    "ExecutionToken",
     "OutboxEvent",
     "PolicyDocument",
     "PolicyDocumentVersion",

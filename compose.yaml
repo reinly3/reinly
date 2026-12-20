@@ -4,7 +4,8 @@
 #   make stack-observability   # + Jaeger (traces) and Prometheus (metrics)
 #   make down                  # stop everything (data is kept in named volumes)
 # Credentials here are local-only placeholders matching .env.example; never reuse them.
-# The gateway and dashboard containers are added in Phases 10 and 13.
+# The gateway joins in Phase 10 (same image, its own process and network); the dashboard
+# container comes in Phase 13.
 
 name: reinly
 
@@ -15,6 +16,7 @@ x-api-env: &api-env
   REINLY_REDIS_URL: redis://redis:6379/0
   REINLY_SECRET_KEY: change-me-local-only
   REINLY_OTEL_EXPORTER_OTLP_ENDPOINT: ${REINLY_OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  REINLY_GATEWAY_URL: http://gateway:8100
 
 services:
   postgres:
@@ -78,6 +80,39 @@ services:
     tmpfs: ["/tmp"]
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
+    networks: [default, control]
+
+  # Execution gateway (ADR-0004, ADR-0005). No published port: only the API can reach it.
+  # Local only: commands use the "local" runner (not a sandbox), and credentials need
+  # REINLY_GATEWAY_KEK (base64 of 32 random bytes) - see docs/architecture/19-execution-gateway.md.
+  gateway:
+    profiles: ["app"]
+    build: { context: ./backend, dockerfile: Dockerfile }
+    image: reinly-api:local
+    command: ["python", "-m", "reinly_gateway"]
+    environment:
+      REINLY_GATEWAY_ENV: local
+      REINLY_GATEWAY_HTTP_HOST: 0.0.0.0
+      REINLY_GATEWAY_DATABASE_URL: postgresql://reinly:reinly-local-only@postgres:5432/reinly
+      REINLY_GATEWAY_REDIS_URL: redis://redis:6379/1
+      REINLY_GATEWAY_JWKS_URL: http://api:8000/internal/v1/jwks
+      REINLY_GATEWAY_KEK: ${REINLY_GATEWAY_KEK:-}
+      REINLY_GATEWAY_FILE_ROOTS: '{"workspace": "/srv/reinly/workspace"}'
+      REINLY_GATEWAY_SANDBOXES: '{"default": {"runner": "local", "workdir": "/srv/reinly/workspace"}}'
+    volumes:
+      - workspace:/srv/reinly/workspace
+    depends_on:
+      api: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    networks: [default, control]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8100/internal/v1/health', timeout=2).status == 200 else 1)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
 
   jaeger:
     profiles: ["observability"]
@@ -96,6 +131,12 @@ services:
     ports:
       - "127.0.0.1:9090:9090"
 
+networks:
+  default: {}
+  control:
+    internal: true  # API <-> gateway only; no route out
+
 volumes:
   pgdata:
   redisdata:
+  workspace:

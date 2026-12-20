@@ -164,3 +164,18 @@ def test_fuzzed_inputs_keep_the_invariants() -> None:
             assert ORDER[verdict.category] >= ORDER[str(args["risk_category"])], args
         if verdict.outcome == "allow":
             assert verdict.category == "LOW"
+
+
+def test_global_kill_switch_beats_everything() -> None:
+    """Phase 11, row 1: a global stop denies even an allowed LOW action."""
+    for policy_effect, policy_category in (
+        ("allow", "LOW"),
+        ("approval", "HIGH"),
+        ("deny", "PROHIBITED"),
+    ):
+        verdict = decide(
+            agent_active=True, policy_effect=policy_effect, policy_reason=None,
+            policy_category=policy_category, risk_category="LOW", enforcement_mode="gateway",
+            max_advisory_category="HIGH", global_stop=True,
+        )  # fmt: skip
+        assert verdict == Verdict("deny", "PROHIBITED", "KILL_SWITCH_ACTIVE")
