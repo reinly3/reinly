@@ -74,6 +74,13 @@ class Settings(BaseSettings):
     audit_partitions_ahead: int = Field(default=3, ge=1, le=24)  # monthly partitions
     outbox_relay_enabled: bool = True
     outbox_relay_interval_ms: int = Field(default=200, ge=20, le=60_000)
+    # Approvals (Phase 9)
+    approval_sweeper_enabled: bool = True
+    approval_sweep_interval_ms: int = Field(default=5000, ge=100, le=600_000)
+    approval_webhook_url: str | None = None  # MVP notification channel (US-APR-06)
+    approval_webhook_secret: SecretStr | None = None  # HMAC key for X-Reinly-Signature
+    approval_notify_interval_ms: int = Field(default=2000, ge=100, le=600_000)
+    dashboard_url: str | None = None  # for links in notifications
 
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: SecretStr | None = None
@@ -127,6 +134,11 @@ class Settings(BaseSettings):
                 "REINLY_BOOTSTRAP_ADMIN_PASSWORD uses the local placeholder; unset it to get a "
                 "random password"
             )
+        webhook = self.approval_webhook_url
+        if webhook is not None and not webhook.startswith("https://"):
+            problems.append("REINLY_APPROVAL_WEBHOOK_URL must use https outside local/test")
+        if webhook is not None and self.approval_webhook_secret is None:
+            problems.append("REINLY_APPROVAL_WEBHOOK_SECRET is required with a webhook URL")
         if self.rate_limit_on_redis_error != "deny":
             problems.append("REINLY_RATE_LIMIT_ON_REDIS_ERROR must be 'deny' outside local/test")
         if problems:

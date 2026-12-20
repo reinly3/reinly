@@ -56,6 +56,7 @@ from reinly_server.auth.service import AgentStoppedError
 from reinly_server.core.errors import (
     ConflictError,
     ErrorCode,
+    GovernanceUnavailableError,
     NotFoundError,
     ReinlyError,
     ValidationFailedError,
@@ -381,6 +382,10 @@ class ActionService(Service):
             },
         )
         await self._transition(action, target, reason, "system", "decision-engine")
+        if target == "pending_approval" and decision.decision_id is not None:
+            from reinly_server.approvals.service import create_approval
+
+            await create_approval(self.session, action, decision)
         return decision
 
     # ================================================================ agent calls
@@ -407,6 +412,7 @@ class ActionService(Service):
             raise NotExecutableError(
                 f"action is {action.status}, not approved", action_id=action.id
             )
+        await self._use_approval_if_any(action)
         final, reason = {
             "succeeded": ("succeeded", None),
             "failed": ("failed", "EXECUTION_FAILED"),
@@ -462,7 +468,53 @@ class ActionService(Service):
         if action.status not in ("pending_approval", "approved"):
             raise ConflictError(f"a {action.status} action can't be cancelled", action_id=action.id)
         await self._transition(action, "cancelled", "CANCELLED_BY_AGENT", "agent", agent.id)
+        from reinly_server.approvals.service import ApprovalService
+
+        await ApprovalService(self.session).cancel_for_action(action, "cancelled by the agent")
         return action
+
+    async def _use_approval_if_any(self, action: Action) -> None:
+        """An approved action that went through approval must use it, exactly once (9.10)."""
+        from reinly_server.approvals.service import ApprovalNotUsableError, ApprovalService
+
+        approvals = ApprovalService(self.session)
+        if await approvals.for_action(action.id) is None:
+            return  # auto-allowed (LOW): no approval to use
+        try:
+            await approvals.consume(action)
+        except ApprovalNotUsableError:
+            await self.session.commit()  # keep the refusal (and any expiry) on record
+            raise
+
+    async def execute(self, agent: Agent, action_id: str) -> Action:
+        """Run an approved gateway action (02 §4.2). Checks everything, then the gateway."""
+        from reinly_server.approvals.service import ApprovalNotUsableError, ApprovalService
+
+        action = await self.get_for_agent(agent, action_id, lock=True)
+        if action.enforcement_mode != "gateway":
+            raise NotExecutableError(
+                "advisory actions are executed by the agent", action_id=action.id
+            )
+        if action.status in ("executing", "succeeded", "failed"):
+            return action  # already running or done: report it (idempotent)
+        if action.status != "approved":
+            raise NotExecutableError(
+                f"action is {action.status}, not approved", action_id=action.id
+            )
+        status = await self.session.scalar(select(Agent.status).where(Agent.id == agent.id))
+        if status != "active":
+            raise AgentStoppedError(status or "suspended", action_id=action.id)
+        approvals = ApprovalService(self.session)
+        if await approvals.for_action(action.id) is not None:
+            try:
+                await approvals.verify_usable(action)
+            except ApprovalNotUsableError:
+                await approvals.expire_due(action.tenant_id)
+                await self.session.commit()
+                raise
+        # The execution gateway arrives in Phase 10. Until then nothing can execute, and the
+        # approval stays unused (it is only consumed when execution really starts).
+        raise GovernanceUnavailableError("the execution gateway is not available")
 
     # ================================================================ admin views
 
@@ -602,6 +654,23 @@ class ActionService(Service):
         if lock or fresh:
             stmt = stmt.execution_options(populate_existing=True)
         return await self.session.scalar(stmt)
+
+    async def transition(
+        self,
+        action: Action,
+        target: str,
+        reason_code: str | None,
+        actor_type: ActorType,
+        actor_id: str,
+        *,
+        duration_ms: int | None = None,
+        result_source: Literal["gateway", "agent"] | None = None,
+    ) -> None:
+        """Public entry for other modules (approvals, gateway): same checks and records."""
+        await self._transition(
+            action, target, reason_code, actor_type, actor_id,
+            duration_ms=duration_ms, result_source=result_source,
+        )  # fmt: skip
 
     async def _transition(
         self,
