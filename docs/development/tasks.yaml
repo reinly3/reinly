@@ -1884,7 +1884,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.2'
   title: POST /agents/{id}/suspend and /resume
   phase: 11
@@ -1893,7 +1893,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.3'
   title: POST /kill-switch/global emergency stop and release
   phase: 11
@@ -1902,7 +1902,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.4'
   title: Check kill switch state at the top of every decision
   phase: 11
@@ -1911,7 +1911,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.5'
   title: Check kill switch state again at execution time
   phase: 11
@@ -1920,7 +1920,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.6'
   title: Reject new actions from suspended agents with clear error
   phase: 11
@@ -1929,7 +1929,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.7'
   title: Invalidate pending approvals and tokens for suspended agents
   phase: 11
@@ -1938,7 +1938,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.8'
   title: Cancel in-flight executions where the executor supports it
   phase: 11
@@ -1947,7 +1947,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.9'
   title: Propagate state to SDKs fast (push channel plus polling fallback)
   phase: 11
@@ -1956,7 +1956,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.10'
   title: Require reason and confirmation for global stop; audit log entry
   phase: 11
@@ -1965,7 +1965,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.11'
   title: 'Tests: kill during pending approval, during execution, global stop'
   phase: 11
@@ -1974,7 +1974,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.12'
   title: Measure time-to-effect and set target (under 2 seconds)
   phase: 11
@@ -1983,7 +1983,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: '11.13'
   title: Kill switch API documentation
   phase: 11
@@ -1992,7 +1992,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 80
 - id: 12.1.1
   title: SDK package scaffold, typing, versioning
   phase: 12
