@@ -18,6 +18,7 @@ import json
 import re
 import time
 from collections.abc import AsyncIterator
+from typing import Any
 
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import StreamingResponse
@@ -60,24 +61,24 @@ async def control_events(
     deadline = time.monotonic() + settings.control_stream_max_s
 
     async def events() -> AsyncIterator[str]:
-        cursor = start
+        cursor: str = start
         if cursor == "$":  # resolve "$" once, so nothing published meanwhile is skipped
-            latest = await redis.xrevrange(stream, count=1)
-            cursor = latest[0][0] if latest else "0-0"
+            latest: Any = await redis.xrevrange(stream, count=1)
+            cursor = str(latest[0][0]) if latest else "0-0"
         yield "retry: 2000\n\n"
         while time.monotonic() < deadline:
             if await request.is_disconnected():
                 return
-            batch = await redis.xread({stream: cursor}, count=100, block=block_ms)
+            batch: Any = await redis.xread({stream: cursor}, count=100, block=block_ms)
             if not batch:
                 yield ": keepalive\n\n"
                 continue
             for _, entries in batch:
                 for entry_id, fields in entries:
-                    cursor = entry_id
+                    cursor = str(entry_id)
                     raw = fields.get("event")
                     if raw:
-                        yield sse(entry_id, raw)
+                        yield sse(cursor, str(raw))
 
     return StreamingResponse(
         events(),
