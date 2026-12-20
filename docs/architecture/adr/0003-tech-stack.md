@@ -1,15 +1,15 @@
 # ADR-0003: Initial technology stack
 
-- **Status:** Proposed — needs team decision (open question OQ-16)
-- **Date:** 2026-12-17
-- **Deciders:** to be confirmed at kickoff
+- **Status:** Accepted (2026-12-20). The backend stack below was built and merged in Phases 3–12; Anish confirmed React + TypeScript + Vite for the dashboard before Phase 13 (OQ-16).
+- **Date:** 2026-12-17 (proposed), 2026-12-20 (accepted)
+- **Deciders:** Anish
 - **Schedule task / related:** 1.2.1, 1.2.3, OQ-16, NFR-01 to NFR-05
 
 ## Context
 
 The schedule fixes Python as the first SDK language. The backend and dashboard stacks are open. Constraints: small team, low decision latency (p95 < 50 ms server side), strong typing on security-critical code, easy self-hosting, cloud neutrality.
 
-## Decision (proposed)
+## Decision
 
 | Layer | Choice | Why |
 |---|---|---|

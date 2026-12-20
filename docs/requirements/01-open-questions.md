@@ -33,7 +33,7 @@ I reviewed the project overview (the project description) and the detailed sched
 |---|---|---|---|---|
 | OQ-14 | **Blocking.** The schedule assumes 5 people. The team is 3 developers (Anish, Riddhi, Zaid). Do we extend the timeline, cut scope, or rely on AI-assisted development? | The schedule has about 515 ideal person-days of work. See R-01 in the risk register. | Rebaseline in 1.2.x: keep the MVP scope and move M4 out, or move beta items out. | |
 | OQ-15 | Who owns each area (backend, SDK, dashboard, DevOps/QA)? | Needed for 1.2.10 role assignment and for reviewing AI-written PRs. | Decide at kickoff. | |
-| OQ-16 | **Blocking.** Which tech stack? The schedule says Python for the SDK. What about the backend (FastAPI or other) and the dashboard (React or other)? | Phase 3 scaffold. | Python/FastAPI + PostgreSQL + Redis for the backend; React + TypeScript for the dashboard. | |
+| OQ-16 | **Blocking.** Which tech stack? The schedule says Python for the SDK. What about the backend (FastAPI or other) and the dashboard (React or other)? | Phase 3 scaffold. | Python/FastAPI + PostgreSQL + Redis for the backend; React + TypeScript for the dashboard. | **Answered 2026-12-20 (Anish):** Python/FastAPI + PostgreSQL + Redis for the backend (as built); React + TypeScript + Vite for the dashboard. See ADR-0003. |
 | OQ-17 | Do we use Reinly to govern our own AI development agents ("dogfooding") once the MVP works? | A good pilot (14.13) and a realistic demo. | Yes, from M4. | |
 | OQ-18 | Is the GitHub organisation on a plan that supports protected branches on private repos? | Needed to enforce "no direct commits to main". | Check, and upgrade if needed. | |
 

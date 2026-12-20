@@ -80,7 +80,14 @@ def test_not_found_matches_problem_schema(design_spec: dict[str, Any]) -> None:
     _validate(design_spec, "Problem", response)
 
 
-def test_rate_limited_matches_problem_schema(design_spec: dict[str, Any]) -> None:
+def test_rate_limited_matches_problem_schema(
+    design_spec: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Both requests must land in the same one-minute window; with the real clock the test
+    # failed when they straddled a minute boundary (seen once on main CI, py3.12).
+    from reinly_server.core import rate_limit
+
+    monkeypatch.setattr(rate_limit.time, "time", lambda: 1_800_000_030.0)
     client = TestClient(_app(rate_limit_per_minute=1))
     client.get("/v1/x")
     response = client.get("/v1/x")

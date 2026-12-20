@@ -1244,7 +1244,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.2
   title: Action type feature (base risk per type)
@@ -1253,7 +1253,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.3
   title: 'Target resource feature: path depth, system dirs, config files, secrets files'
@@ -1262,7 +1262,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.4
   title: Resource sensitivity feature from labels
@@ -1271,7 +1271,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.5
   title: 'Terminal command analysis: tokenizer, flags ( -rf , --force ), pipes, sudo, redirects'
@@ -1280,7 +1280,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.6
   title: 'SQL analysis: statement type, WHERE-less UPDATE/DELETE, DDL detection'
@@ -1289,7 +1289,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.7
   title: 'API call analysis: method, host (internal/external), payment or auth endpoints'
@@ -1298,7 +1298,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.8
   title: 'File operation scope: single file vs recursive/bulk'
@@ -1307,7 +1307,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.9
   title: 'Agent permission features: has permission, scope exceeded'
@@ -1316,7 +1316,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.10
   title: Potential impact estimation (reversibility, blast radius)
@@ -1325,7 +1325,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.1.11
   title: 'Agent history features: recent denial rate, unusual frequency'
@@ -1334,7 +1334,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.2.1
   title: Weighted rule engine definition (rules, weights, caps)
@@ -1343,7 +1343,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.2.2
   title: Score aggregation to 0 to 100 with normalization
@@ -1352,7 +1352,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.2.3
   title: 'Threshold configuration: Low, Medium, High boundaries'
@@ -1361,7 +1361,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.2.4
   title: 'Category classification: LOW, MEDIUM, HIGH, PROHIBITED'
@@ -1370,7 +1370,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.2.5
   title: 'Explanation output: which rules fired and their contribution'
@@ -1379,7 +1379,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.2.6
   title: Admin-configurable weights via API
@@ -1388,7 +1388,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.2.7
   title: Test suite of at least 200 labeled sample actions with expected categories
@@ -1397,7 +1397,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.2.8
   title: Calibration review with security stakeholders and weight tuning
@@ -1415,7 +1415,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: 7.2.10
   title: Extension point for future ML-based scoring (interface only)
@@ -1424,7 +1424,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 76
 - id: '8.1'
   title: Decision service combining policy result and risk score
@@ -1433,7 +1433,7 @@ tasks:
   estimate_days: 2.0
   depends_on: [6.3.1, 7.2.4]
   executor: ai
-  status: review
+  status: done
   pr: 77
 - id: '8.2'
   title: 'Enforce rule: policy deny or prohibited overrides any score'
@@ -1442,7 +1442,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 77
 - id: '8.3'
   title: 'Map decision to outcome: auto-execute, require approval, flagged approval, block'
@@ -1451,7 +1451,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 77
 - id: '8.4'
   title: Persist decision with full reasoning in audit log
@@ -1460,7 +1460,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 77
 - id: '8.5'
   title: Fail-closed behavior on engine error
@@ -1469,7 +1469,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 77
 - id: '8.6'
   title: Decision response schema returned to SDK
@@ -1478,7 +1478,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 77
 - id: '8.7'
   title: 'Tests: all combinations of policy result and risk category'
@@ -1487,7 +1487,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 77
 - id: '8.8'
   title: Fuzz tests for decision edge cases
@@ -1496,7 +1496,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 77
 - id: '8.9'
   title: 'End-to-end API test: propose action to decision'
@@ -1505,7 +1505,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 77
 - id: '8.10'
   title: 'Milestone M2 review: core backend alpha demo'
@@ -1523,7 +1523,7 @@ tasks:
   estimate_days: 1.0
   depends_on: ['8.4']
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.2'
   title: Create approval request when decision is MEDIUM or HIGH
@@ -1532,7 +1532,7 @@ tasks:
   estimate_days: 1.0
   depends_on: ['8.3']
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.3'
   title: 'Bind approval to exact action: hash of canonical payload'
@@ -1541,7 +1541,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.4'
   title: Approval expiry (TTL) and automatic rejection on timeout
@@ -1550,7 +1550,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.5'
   title: GET /approvals pending list with filters
@@ -1559,7 +1559,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.6'
   title: POST /approvals/{id}/approve and /reject with reason
@@ -1568,7 +1568,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.7'
   title: Only authorized approver roles may decide
@@ -1577,7 +1577,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.8'
   title: Prevent self-approval and double decisions
@@ -1586,7 +1586,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.9'
   title: 'Pause/resume mechanism: SDK long-poll, webhook or callback for approval result'
@@ -1595,7 +1595,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.10'
   title: Re-verify hash and agent status at resume time
@@ -1604,7 +1604,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.11'
   title: 'HIGH risk flagged approvals: require explicit confirmation text and optional second approver'
@@ -1613,7 +1613,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.12'
   title: Real-time notification to dashboard on new approval
@@ -1622,7 +1622,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.13'
   title: 'Notification channels: email and webhook (Slack later)'
@@ -1631,7 +1631,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.14'
   title: Approval audit trail (who, when, reason)
@@ -1640,7 +1640,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.15'
   title: 'Tests: tampered payload after approval must fail'
@@ -1649,7 +1649,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.16'
   title: 'Tests: expired, rejected and replayed approvals'
@@ -1658,7 +1658,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: '9.17'
   title: Approval API documentation
@@ -1667,7 +1667,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 78
 - id: 10.1.1
   title: 'Gateway service design: executes on behalf of agents using gateway-held credentials'
@@ -1676,7 +1676,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.1.2
   title: 'Execution token: single-use, signed, bound to approved action hash'
@@ -1685,7 +1685,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.1.3
   title: Verify decision and token before any execution
@@ -1694,7 +1694,7 @@ tasks:
   estimate_days: 1.0
   depends_on: ['8.4', '9.10']
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.1.4
   title: Executor plugin interface (one executor per resource type)
@@ -1703,7 +1703,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.1.5
   title: Timeouts, resource limits and cancellation hooks per execution
@@ -1712,7 +1712,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.1.6
   title: Capture stdout, stderr, return values and exit codes
@@ -1721,7 +1721,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.1.7
   title: Record execution result to audit log
@@ -1730,7 +1730,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.1.8
   title: Block and log all unauthorized execution attempts
@@ -1739,7 +1739,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.2.1
   title: 'File executor: read, write, modify, delete within allowed roots'
@@ -1748,7 +1748,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.2.2
   title: Path traversal and symlink escape protection
@@ -1757,7 +1757,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.2.3
   title: 'Terminal executor: sandboxed shell (container or restricted user)'
@@ -1766,7 +1766,7 @@ tasks:
   estimate_days: 4.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.2.4
   title: Command allow/deny enforcement at execution time
@@ -1775,7 +1775,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.2.5
   title: 'Database executor: query execution with read-only and write modes'
@@ -1784,7 +1784,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.2.6
   title: Query timeout and row-limit controls
@@ -1793,7 +1793,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.2.7
   title: HTTP/API executor with allowed host list and secret injection
@@ -1802,7 +1802,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.2.8
   title: 'Git executor: commit, push with branch protection rules'
@@ -1811,7 +1811,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.2.9
   title: Execution sandbox hardening (no network by default, read-only mounts)
@@ -1820,7 +1820,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.3.1
   title: 'Credential vault: agents never hold real credentials'
@@ -1829,7 +1829,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.3.2
   title: Network isolation guidance and reference deployment
@@ -1838,7 +1838,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.3.3
   title: 'Bypass test suite: attempt direct access, forged tokens, replayed tokens'
@@ -1847,7 +1847,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.3.4
   title: Penetration test round 1 on gateway
@@ -1865,7 +1865,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 79
 - id: 10.3.6
   title: 'Milestone M3 review: end-to-end demo for each executor'
@@ -1883,7 +1883,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.2'
   title: POST /agents/{id}/suspend and /resume
@@ -1892,7 +1892,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.3'
   title: POST /kill-switch/global emergency stop and release
@@ -1901,7 +1901,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.4'
   title: Check kill switch state at the top of every decision
@@ -1910,7 +1910,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.5'
   title: Check kill switch state again at execution time
@@ -1919,7 +1919,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.6'
   title: Reject new actions from suspended agents with clear error
@@ -1928,7 +1928,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.7'
   title: Invalidate pending approvals and tokens for suspended agents
@@ -1937,7 +1937,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.8'
   title: Cancel in-flight executions where the executor supports it
@@ -1946,7 +1946,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.9'
   title: Propagate state to SDKs fast (push channel plus polling fallback)
@@ -1955,7 +1955,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.10'
   title: Require reason and confirmation for global stop; audit log entry
@@ -1964,7 +1964,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.11'
   title: 'Tests: kill during pending approval, during execution, global stop'
@@ -1973,7 +1973,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.12'
   title: Measure time-to-effect and set target (under 2 seconds)
@@ -1982,7 +1982,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: '11.13'
   title: Kill switch API documentation
@@ -1991,7 +1991,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 80
 - id: 12.1.1
   title: SDK package scaffold, typing, versioning
@@ -2000,7 +2000,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.2
   title: Client class with config (base URL, API key, timeouts, retries)
@@ -2009,7 +2009,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.3
   title: Agent registration and login helpers
@@ -2018,7 +2018,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.4
   title: propose_action() with typed Action objects
@@ -2027,7 +2027,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.5
   title: '@governed decorator to wrap any function or tool'
@@ -2036,7 +2036,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.6
   title: Context manager for governed sections
@@ -2045,7 +2045,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.7
   title: 'Approval wait: blocking, async and callback modes'
@@ -2054,7 +2054,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.8
   title: Sync and async client variants
@@ -2063,7 +2063,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.9
   title: 'Exceptions: ActionBlocked, ApprovalRejected, ApprovalTimeout, AgentSuspended'
@@ -2072,7 +2072,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.10
   title: Fail-closed default with configurable behavior
@@ -2081,7 +2081,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.11
   title: Retry, backoff, and circuit breaker
@@ -2090,7 +2090,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.12
   title: Offline buffering of log-only events
@@ -2099,7 +2099,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.1.13
   title: SDK unit tests and mock server for tests
@@ -2108,7 +2108,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.2.1
   title: Standard adapter interface (tool wrapper protocol)
@@ -2117,7 +2117,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.2.2
   title: 'LangChain adapter: wrap tools and callbacks'
@@ -2126,7 +2126,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.2.3
   title: Example agent using LangChain with governance
@@ -2135,7 +2135,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.2.4
   title: Adapter conformance test suite
@@ -2144,7 +2144,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.2.5
   title: Custom/plain Python agent example
@@ -2153,7 +2153,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.2.6
   title: 'Quickstart guide: governed agent in 10 minutes'
@@ -2162,7 +2162,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.2.7
   title: Publish SDK to private index for testing
@@ -2171,7 +2171,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 83
 - id: 12.2.8
   title: Developer feedback round on SDK ergonomics
