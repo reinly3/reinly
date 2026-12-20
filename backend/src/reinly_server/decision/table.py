@@ -27,8 +27,11 @@ def decide(
     risk_category: str,
     enforcement_mode: str,
     max_advisory_category: str,
+    global_stop: bool = False,
 ) -> Verdict:
     """The decision table as a pure function. Unknown inputs deny (fail closed)."""
+    if global_stop:  # row 1: the tenant's global kill switch (Phase 11)
+        return Verdict("deny", "PROHIBITED", "KILL_SWITCH_ACTIVE")
     if not agent_active:
         return Verdict("deny", "PROHIBITED", "AGENT_SUSPENDED")
     if policy_effect not in POLICY_EFFECTS:

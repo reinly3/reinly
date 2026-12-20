@@ -369,3 +369,26 @@ def test_commit_and_push_with_protected_branch_rules(tmp_path: Path) -> None:
         asyncio.run(
             GitExecutor().execute(context("git_push", branch="main", remote="--upload-pack=x"))
         )
+
+
+# ====================================================================== control tokens (11.8)
+
+
+def test_control_tokens_are_signed_scoped_and_separate_from_execution_tokens() -> None:
+    from reinly_server.tokens.execution import sign_control, verify_control_token
+
+    signer = ExecutionTokenSigner("unit-test-master-secret-0123456789")
+    token = sign_control(signer, "ten_1", None)
+    assert verify_control_token(token, KEYS) == ("ten_1", None)
+    assert verify_control_token(sign_control(signer, "ten_1", ["agt_1"]), KEYS) == (
+        "ten_1",
+        ["agt_1"],
+    )
+    with pytest.raises(TokenRejected):  # a cancel token can't be used to execute
+        verify_execution_token(token, KEYS)
+    execution, _ = signed()
+    with pytest.raises(TokenRejected):  # and an execution token can't cancel
+        verify_control_token(execution, KEYS)
+    forged = sign_control(ExecutionTokenSigner("another-master-secret-0123456789xx"), "ten_1", None)
+    with pytest.raises(TokenRejected):
+        verify_control_token(forged, KEYS)

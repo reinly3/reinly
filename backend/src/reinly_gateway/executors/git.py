@@ -141,6 +141,10 @@ class GitExecutor:
                     raise Unavailable("git is not installed on the gateway") from error
                 try:
                     out, err = await asyncio.wait_for(process.communicate(), timeout)
+                except asyncio.CancelledError:
+                    with contextlib.suppress(ProcessLookupError):
+                        process.kill()
+                    raise
                 except TimeoutError:
                     with contextlib.suppress(ProcessLookupError):
                         process.kill()

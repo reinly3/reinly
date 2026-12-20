@@ -54,16 +54,22 @@ Agents = Annotated[AgentService, Depends(agent_service)]
     summary="The calling agent's identity, status and kill-switch state",
     response_model=AgentSelf,
 )
-async def get_current_agent(caller: CurrentAgentRecord, service: Agents) -> AgentSelf:
+async def get_current_agent(
+    caller: CurrentAgentRecord, service: Agents, container: ContainerDep
+) -> AgentSelf:
+    from reinly_server.killswitch.service import KillSwitchService
+
     _, agent = caller
     roles = await PolicyService(service.session).roles_of([agent.id])
+    stopped = await KillSwitchService(service.session, container.redis).global_engaged(
+        agent.tenant_id
+    )
     return AgentSelf(
         agent_id=agent.id,
         name=agent.name,
         status=agent.status,
         enforcement_mode=agent.enforcement_mode,
-        # The global kill switch arrives in Phase 11; until then it can't be engaged.
-        global_kill_switch_engaged=False,
+        global_kill_switch_engaged=stopped,
         roles=roles[agent.id],
     )
 
@@ -124,9 +130,25 @@ async def update_agent(
     response_model=AgentOut,
 )
 async def deactivate_agent(
-    admin: SuperAdmin, agent_id: AgentIdPath, body: ReasonRequest, service: Agents
+    admin: SuperAdmin,
+    agent_id: AgentIdPath,
+    body: ReasonRequest,
+    service: Agents,
+    container: ContainerDep,
 ) -> AgentOut:
-    return await _out(service, await service.deactivate(admin, agent_id, body.reason))
+    from reinly_server.killswitch.service import KillSwitchService
+    from reinly_server.tokens.client import cancel_in_flight
+
+    agent = await service.deactivate(admin, agent_id, body.reason)
+    stopped = service.last_stopped
+    await KillSwitchService(service.session, container.redis).after_suspend(
+        admin, stopped, body.reason
+    )
+    await service.session.commit()
+    runner = container.gateway_runner()
+    if runner is not None:
+        await cancel_in_flight(runner, admin.tenant_id, stopped)
+    return await _out(service, agent)
 
 
 @router.put(

@@ -13,7 +13,7 @@ Independently of the control plane, before anything runs:
 6. The decision exists for this action and allows execution: ``allow``, or an approval
    outcome whose approval (``apr``) is for this action, has the token's nonce (``apn``),
    the same hash, and has been ``consumed`` by the control plane.
-7. The agent is still active (kill check).
+7. The agent is still active and the tenant's global kill switch is not engaged (11.5).
 8. The executor re-validates the target against the gateway's own configuration.
 
 Any failure refuses with ``GATEWAY_REJECTED`` and a reason, and is logged as a security
@@ -22,6 +22,7 @@ event. Executions are journalled before and after running.
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
 from collections.abc import Sequence
@@ -49,6 +50,7 @@ from reinly_server.actions.models import Action
 from reinly_server.agents.models import Agent
 from reinly_server.approvals.models import Approval
 from reinly_server.decision.models import DecisionRecord
+from reinly_server.killswitch.models import KillSwitchState
 from reinly_server.tokens.execution import TokenRejected, verify_execution_token
 from reinly_server.tokens.models import ExecutionToken
 
@@ -84,6 +86,23 @@ class Gateway:
         if not self.executors:
             self.executors = default_executors()
         self._by_type = {t: e for e in self.executors for t in e.types}
+        # action id -> (task, tenant id, agent id): what the kill switch can cancel (11.8)
+        self._running: dict[str, tuple[asyncio.Task[Outcome], str, str]] = {}
+
+    def cancel(self, tenant_id: str, agent_ids: list[str] | None) -> int:
+        """Cancel running executions of a tenant (or of some of its agents)."""
+        count = 0
+        for task, tenant, agent in list(self._running.values()):
+            mine = tenant == tenant_id and (agent_ids is None or agent in agent_ids)
+            if mine and not task.done():
+                task.cancel()
+                count += 1
+        if count:
+            security_log.warning(
+                "executions cancelled by the kill switch",
+                extra={"tenant_id": tenant_id, "count": count},
+            )
+        return count
 
     async def execute(self, action_id: str, token: str) -> Outcome:
         try:
@@ -114,8 +133,18 @@ class Gateway:
             )
             session.add(journal)
             await session.commit()  # the token is spent and the start is journalled
+            task = asyncio.ensure_future(executor.execute(context))
+            self._running[action_id] = (task, context.tenant_id, context.agent_id)
             try:
-                outcome = await executor.execute(context)
+                outcome = await task
+            except asyncio.CancelledError:
+                current = asyncio.current_task()
+                if current is not None and current.cancelling():
+                    raise  # the gateway itself is shutting down this request
+                stopped = datetime.now(UTC)
+                outcome = Outcome("cancelled", journal.started_at, stopped,
+                                  {"error": "cancelled by the kill switch"},
+                                  error_code="CANCELLED_BY_KILL_SWITCH")  # fmt: skip
             except Refused as error:
                 journal.finished_at = datetime.now(UTC)
                 journal.outcome = {"refused": str(error)}
@@ -126,6 +155,8 @@ class Gateway:
                 journal.outcome = {"unavailable": str(error)}
                 await session.commit()
                 raise ExecutorMissing(str(error)) from error
+            finally:
+                self._running.pop(action_id, None)
             outcome = outcome.scrubbed(context.secrets)
             journal.finished_at = outcome.finished_at
             journal.outcome = {k: v for k, v in outcome.as_dict().items() if k != "result"}
@@ -202,6 +233,16 @@ class Gateway:
         agent_status = await session.scalar(select(Agent.status).where(Agent.id == action.agent_id))
         if agent_status != "active":
             raise GatewayRejected(f"agent is {agent_status or 'missing'}")
+        stop = await session.scalar(
+            select(KillSwitchState.engaged)
+            .where(
+                KillSwitchState.tenant_id == action.tenant_id, KillSwitchState.agent_id.is_(None)
+            )
+            .order_by(KillSwitchState.changed_at.desc(), KillSwitchState.id.desc())
+            .limit(1)
+        )
+        if stop:
+            raise GatewayRejected("the global kill switch is engaged")
 
         payload = action.canonical_action
         kek = self.settings.kek.get_secret_value() if self.settings.kek else None
