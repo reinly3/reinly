@@ -18,6 +18,7 @@ from reinly_server.policies.models import (
 )
 from reinly_server.risk.models import RiskConfigVersion
 from reinly_server.tenancy.models import Tenant
+from reinly_server.tokens.models import ExecutionToken
 
 __all__ = [
     "Action",
@@ -32,6 +33,7 @@ __all__ = [
     "Base",
     "DecisionRecord",
     "Execution",
+    "ExecutionToken",
     "OutboxEvent",
     "PolicyDocument",
     "PolicyDocumentVersion",

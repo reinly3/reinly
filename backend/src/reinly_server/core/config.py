@@ -81,6 +81,9 @@ class Settings(BaseSettings):
     approval_webhook_secret: SecretStr | None = None  # HMAC key for X-Reinly-Signature
     approval_notify_interval_ms: int = Field(default=2000, ge=100, le=600_000)
     dashboard_url: str | None = None  # for links in notifications
+    # Execution gateway (Phase 10): internal URL; unset = nothing executes in gateway mode
+    gateway_url: str | None = None
+    gateway_timeout_s: float = Field(default=30, gt=0, le=600)
 
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: SecretStr | None = None

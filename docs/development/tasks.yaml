@@ -1676,8 +1676,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.2
   title: 'Execution token: single-use, signed, bound to approved action hash'
   phase: 10
@@ -1685,8 +1685,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.3
   title: Verify decision and token before any execution
   phase: 10
@@ -1694,8 +1694,8 @@ tasks:
   estimate_days: 1.0
   depends_on: ['8.4', '9.10']
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.4
   title: Executor plugin interface (one executor per resource type)
   phase: 10
@@ -1703,8 +1703,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.5
   title: Timeouts, resource limits and cancellation hooks per execution
   phase: 10
@@ -1712,8 +1712,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.6
   title: Capture stdout, stderr, return values and exit codes
   phase: 10
@@ -1721,8 +1721,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.7
   title: Record execution result to audit log
   phase: 10
@@ -1730,8 +1730,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.8
   title: Block and log all unauthorized execution attempts
   phase: 10
@@ -1739,8 +1739,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.1
   title: 'File executor: read, write, modify, delete within allowed roots'
   phase: 10
@@ -1748,8 +1748,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.2
   title: Path traversal and symlink escape protection
   phase: 10
@@ -1757,8 +1757,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.3
   title: 'Terminal executor: sandboxed shell (container or restricted user)'
   phase: 10
@@ -1766,8 +1766,8 @@ tasks:
   estimate_days: 4.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.4
   title: Command allow/deny enforcement at execution time
   phase: 10
@@ -1775,8 +1775,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.5
   title: 'Database executor: query execution with read-only and write modes'
   phase: 10
@@ -1784,8 +1784,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.6
   title: Query timeout and row-limit controls
   phase: 10
@@ -1793,8 +1793,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.7
   title: HTTP/API executor with allowed host list and secret injection
   phase: 10
@@ -1802,8 +1802,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.8
   title: 'Git executor: commit, push with branch protection rules'
   phase: 10
@@ -1811,8 +1811,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.9
   title: Execution sandbox hardening (no network by default, read-only mounts)
   phase: 10
@@ -1820,8 +1820,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.1
   title: 'Credential vault: agents never hold real credentials'
   phase: 10
@@ -1829,8 +1829,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.2
   title: Network isolation guidance and reference deployment
   phase: 10
@@ -1838,8 +1838,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.3
   title: 'Bypass test suite: attempt direct access, forged tokens, replayed tokens'
   phase: 10
@@ -1847,8 +1847,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.4
   title: Penetration test round 1 on gateway
   phase: 10
@@ -1865,8 +1865,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.6
   title: 'Milestone M3 review: end-to-end demo for each executor'
   phase: 10
