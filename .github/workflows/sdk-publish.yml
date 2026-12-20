@@ -1,0 +1,53 @@
+# Publish the Python SDK to TestPyPI for testing (task 12.2.7). Manual only.
+#
+# One-time setup by a maintainer (no secrets are stored in the repo):
+#   1. On test.pypi.org, add a "trusted publisher" for project "reinly":
+#      owner reinly3, repository reinly, workflow sdk-publish.yml, environment testpypi.
+#   2. In GitHub: Settings -> Environments -> New environment "testpypi"
+#      (add required reviewers if you want a second pair of eyes before publishing).
+# Then: Actions -> "SDK publish (TestPyPI)" -> Run workflow.
+# Install for testing: pip install -i https://test.pypi.org/simple/ reinly
+
+name: SDK publish (TestPyPI)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdk-python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check, test and build
+        run: |
+          pip install -e ".[dev]" build
+          ruff check . && ruff format --check . && mypy && pytest -q
+          python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-dist
+          path: sdk-python/dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write  # OIDC trusted publishing: no API token
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/

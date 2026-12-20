@@ -1,12 +1,31 @@
-# sdk-python — Reinly Python SDK
+# reinly: the Reinly Python SDK
 
-The library agent developers install (`pip install reinly`) to govern their agents' actions: a client, a `@governed` decorator, approval waiting and framework adapters (LangChain first).
+Govern what your AI agent is allowed to do. Every tool call is checked by Reinly (policies, risk scoring, human approval) before it runs, and in gateway mode it is executed by Reinly's gateway, so the agent never holds production credentials.
 
-Status: **empty skeleton**. SDK work starts in schedule Phase 12. It must stay framework-independent: adapters live in `reinly.adapters.<framework>` and their framework packages are optional extras, never core dependencies.
+```bash
+pip install reinly                # standard library only, no dependencies
+pip install "reinly[langchain]"   # + the LangChain adapter
+```
+
+```python
+from reinly import Reinly, actions
+
+reinly = Reinly.from_env()  # REINLY_BASE_URL, REINLY_API_KEY
+status = reinly.run(actions.terminal(["pytest", "-q"]))
+print(status.result)
+```
+
+- **Quickstart (10 minutes):** [`docs/sdk/quickstart.md`](../docs/sdk/quickstart.md)
+- **Examples:** [`examples/plain_agent.py`](examples/plain_agent.py) runs offline against the built-in mock server; [`examples/langchain_agent.py`](examples/langchain_agent.py) shows a LangChain agent.
+- **Testing your agent:** `reinly.testing.MockReinlyServer` is a fake Reinly API you can run in tests.
+
+Fail closed is the only behaviour: if Reinly is unreachable, the governed call is not made and `GovernanceUnavailable` is raised.
+
+## Development
 
 ```bash
 cd sdk-python
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-make -C .. check-sdk
+ruff check . && ruff format --check . && mypy && pytest
 ```

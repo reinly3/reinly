@@ -1,13 +1,27 @@
 [project]
 name = "reinly"
-version = "0.0.1"
+dynamic = ["version"]
 description = "Reinly Python SDK: govern AI agent actions with policies, risk scoring and human approval."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-dependencies = []
+dependencies = []  # standard library only: the SDK adds nothing to an agent's environment
+keywords = ["ai-agents", "governance", "llm", "security", "langchain"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+  "License :: OSI Approved :: MIT License",
+]
+
+[project.urls]
+Homepage = "https://github.com/reinly3/reinly"
+Documentation = "https://github.com/reinly3/reinly/blob/main/docs/sdk/quickstart.md"
 
 [project.optional-dependencies]
+langchain = ["langchain-core>=0.3"]
 dev = [
   "pytest>=8",
   "pytest-cov>=5",
@@ -19,17 +33,29 @@ dev = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.version]
+path = "src/reinly/_version.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/reinly"]
 
 [tool.ruff]
 extend = "../ruff.toml"
 
+[tool.ruff.lint.per-file-ignores]
+# Exception names come from the documented SDK hierarchy (11-errors-and-exceptions.md §4).
+"src/reinly/errors.py" = ["N818"]
+"tests/**" = ["S101", "N818", "S604", "PT018"]
+
 [tool.mypy]
 python_version = "3.11"
 strict = true
 mypy_path = "src"
 packages = ["reinly"]
+
+[[tool.mypy.overrides]]
+module = ["langchain_core", "langchain_core.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -2000,8 +2000,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.2
   title: Client class with config (base URL, API key, timeouts, retries)
   phase: 12
@@ -2009,8 +2009,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.3
   title: Agent registration and login helpers
   phase: 12
@@ -2018,8 +2018,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.4
   title: propose_action() with typed Action objects
   phase: 12
@@ -2027,8 +2027,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.5
   title: '@governed decorator to wrap any function or tool'
   phase: 12
@@ -2036,8 +2036,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.6
   title: Context manager for governed sections
   phase: 12
@@ -2045,8 +2045,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.7
   title: 'Approval wait: blocking, async and callback modes'
   phase: 12
@@ -2054,8 +2054,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.8
   title: Sync and async client variants
   phase: 12
@@ -2063,8 +2063,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.9
   title: 'Exceptions: ActionBlocked, ApprovalRejected, ApprovalTimeout, AgentSuspended'
   phase: 12
@@ -2072,8 +2072,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.10
   title: Fail-closed default with configurable behavior
   phase: 12
@@ -2081,8 +2081,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.11
   title: Retry, backoff, and circuit breaker
   phase: 12
@@ -2090,8 +2090,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.12
   title: Offline buffering of log-only events
   phase: 12
@@ -2099,8 +2099,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.1.13
   title: SDK unit tests and mock server for tests
   phase: 12
@@ -2108,8 +2108,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.2.1
   title: Standard adapter interface (tool wrapper protocol)
   phase: 12
@@ -2117,8 +2117,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.2.2
   title: 'LangChain adapter: wrap tools and callbacks'
   phase: 12
@@ -2126,8 +2126,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.2.3
   title: Example agent using LangChain with governance
   phase: 12
@@ -2135,8 +2135,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.2.4
   title: Adapter conformance test suite
   phase: 12
@@ -2144,8 +2144,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.2.5
   title: Custom/plain Python agent example
   phase: 12
@@ -2153,8 +2153,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.2.6
   title: 'Quickstart guide: governed agent in 10 minutes'
   phase: 12
@@ -2162,8 +2162,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.2.7
   title: Publish SDK to private index for testing
   phase: 12
@@ -2171,8 +2171,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 83
 - id: 12.2.8
   title: Developer feedback round on SDK ergonomics
   phase: 12
