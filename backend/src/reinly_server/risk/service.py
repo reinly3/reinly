@@ -95,6 +95,27 @@ class RiskService(Service):
             _cache.popitem(last=False)
         return config
 
+    async def current_for_decision(self, tenant_id: str) -> tuple[str, RiskConfig]:
+        """The current version's id and config, storing the default as version 1 if needed.
+
+        Decisions reference the risk configuration version they used (NFR-12), so the
+        default must exist as a row before the first decision.
+        """
+        row = await self._current_row(tenant_id)
+        if row is None:
+            tenant = await self.session.scalar(
+                select(Tenant).where(Tenant.id == tenant_id).with_for_update()
+            )
+            if tenant is None:
+                raise NotFoundError("tenant not found")
+            row = await self._current_row(tenant_id)  # another request may have stored it
+            if row is None:
+                row = await self._store(tenant_id, 1, default_content(),
+                                        "default risk configuration", None, _now())  # fmt: skip
+                tenant.current_risk_config_version_id = row.id
+                await self.session.flush()
+        return row.id, await self.current_config(tenant_id)
+
     async def get(self, tenant_id: str) -> ConfigView:
         row = await self._current_row(tenant_id)
         if row is None:
@@ -230,8 +251,9 @@ class RiskService(Service):
         environment: str | None,
         sensitivity: str | None,
         enforcement_mode: str,
+        config: RiskConfig | None = None,
     ) -> Assessment:
-        config = await self.current_config(tenant_id)
+        config = config or await self.current_config(tenant_id)
         context = RiskContext(
             type=action_type,
             target=target,
