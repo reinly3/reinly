@@ -1523,8 +1523,8 @@ tasks:
   estimate_days: 1.0
   depends_on: ['8.4']
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.2'
   title: Create approval request when decision is MEDIUM or HIGH
   phase: 9
@@ -1532,8 +1532,8 @@ tasks:
   estimate_days: 1.0
   depends_on: ['8.3']
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.3'
   title: 'Bind approval to exact action: hash of canonical payload'
   phase: 9
@@ -1541,8 +1541,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.4'
   title: Approval expiry (TTL) and automatic rejection on timeout
   phase: 9
@@ -1550,8 +1550,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.5'
   title: GET /approvals pending list with filters
   phase: 9
@@ -1559,8 +1559,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.6'
   title: POST /approvals/{id}/approve and /reject with reason
   phase: 9
@@ -1568,8 +1568,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.7'
   title: Only authorized approver roles may decide
   phase: 9
@@ -1577,8 +1577,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.8'
   title: Prevent self-approval and double decisions
   phase: 9
@@ -1586,8 +1586,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.9'
   title: 'Pause/resume mechanism: SDK long-poll, webhook or callback for approval result'
   phase: 9
@@ -1595,8 +1595,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.10'
   title: Re-verify hash and agent status at resume time
   phase: 9
@@ -1604,8 +1604,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.11'
   title: 'HIGH risk flagged approvals: require explicit confirmation text and optional second approver'
   phase: 9
@@ -1613,8 +1613,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.12'
   title: Real-time notification to dashboard on new approval
   phase: 9
@@ -1622,8 +1622,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.13'
   title: 'Notification channels: email and webhook (Slack later)'
   phase: 9
@@ -1631,8 +1631,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.14'
   title: Approval audit trail (who, when, reason)
   phase: 9
@@ -1640,8 +1640,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.15'
   title: 'Tests: tampered payload after approval must fail'
   phase: 9
@@ -1649,8 +1649,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.16'
   title: 'Tests: expired, rejected and replayed approvals'
   phase: 9
@@ -1658,8 +1658,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: '9.17'
   title: Approval API documentation
   phase: 9
@@ -1667,8 +1667,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 78
 - id: 10.1.1
   title: 'Gateway service design: executes on behalf of agents using gateway-held credentials'
   phase: 10
@@ -1676,8 +1676,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.2
   title: 'Execution token: single-use, signed, bound to approved action hash'
   phase: 10
@@ -1685,8 +1685,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.3
   title: Verify decision and token before any execution
   phase: 10
@@ -1694,8 +1694,8 @@ tasks:
   estimate_days: 1.0
   depends_on: ['8.4', '9.10']
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.4
   title: Executor plugin interface (one executor per resource type)
   phase: 10
@@ -1703,8 +1703,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.5
   title: Timeouts, resource limits and cancellation hooks per execution
   phase: 10
@@ -1712,8 +1712,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.6
   title: Capture stdout, stderr, return values and exit codes
   phase: 10
@@ -1721,8 +1721,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.7
   title: Record execution result to audit log
   phase: 10
@@ -1730,8 +1730,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.1.8
   title: Block and log all unauthorized execution attempts
   phase: 10
@@ -1739,8 +1739,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.1
   title: 'File executor: read, write, modify, delete within allowed roots'
   phase: 10
@@ -1748,8 +1748,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.2
   title: Path traversal and symlink escape protection
   phase: 10
@@ -1757,8 +1757,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.3
   title: 'Terminal executor: sandboxed shell (container or restricted user)'
   phase: 10
@@ -1766,8 +1766,8 @@ tasks:
   estimate_days: 4.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.4
   title: Command allow/deny enforcement at execution time
   phase: 10
@@ -1775,8 +1775,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.5
   title: 'Database executor: query execution with read-only and write modes'
   phase: 10
@@ -1784,8 +1784,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.6
   title: Query timeout and row-limit controls
   phase: 10
@@ -1793,8 +1793,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.7
   title: HTTP/API executor with allowed host list and secret injection
   phase: 10
@@ -1802,8 +1802,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.8
   title: 'Git executor: commit, push with branch protection rules'
   phase: 10
@@ -1811,8 +1811,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.2.9
   title: Execution sandbox hardening (no network by default, read-only mounts)
   phase: 10
@@ -1820,8 +1820,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.1
   title: 'Credential vault: agents never hold real credentials'
   phase: 10
@@ -1829,8 +1829,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.2
   title: Network isolation guidance and reference deployment
   phase: 10
@@ -1838,8 +1838,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.3
   title: 'Bypass test suite: attempt direct access, forged tokens, replayed tokens'
   phase: 10
@@ -1847,8 +1847,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.4
   title: Penetration test round 1 on gateway
   phase: 10
@@ -1865,8 +1865,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 79
 - id: 10.3.6
   title: 'Milestone M3 review: end-to-end demo for each executor'
   phase: 10
@@ -1883,8 +1883,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.2'
   title: POST /agents/{id}/suspend and /resume
   phase: 11
@@ -1892,8 +1892,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.3'
   title: POST /kill-switch/global emergency stop and release
   phase: 11
@@ -1901,8 +1901,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.4'
   title: Check kill switch state at the top of every decision
   phase: 11
@@ -1910,8 +1910,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.5'
   title: Check kill switch state again at execution time
   phase: 11
@@ -1919,8 +1919,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.6'
   title: Reject new actions from suspended agents with clear error
   phase: 11
@@ -1928,8 +1928,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.7'
   title: Invalidate pending approvals and tokens for suspended agents
   phase: 11
@@ -1937,8 +1937,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.8'
   title: Cancel in-flight executions where the executor supports it
   phase: 11
@@ -1946,8 +1946,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.9'
   title: Propagate state to SDKs fast (push channel plus polling fallback)
   phase: 11
@@ -1955,8 +1955,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.10'
   title: Require reason and confirmation for global stop; audit log entry
   phase: 11
@@ -1964,8 +1964,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.11'
   title: 'Tests: kill during pending approval, during execution, global stop'
   phase: 11
@@ -1973,8 +1973,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.12'
   title: Measure time-to-effect and set target (under 2 seconds)
   phase: 11
@@ -1982,8 +1982,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: '11.13'
   title: Kill switch API documentation
   phase: 11
@@ -1991,8 +1991,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 80
 - id: 12.1.1
   title: SDK package scaffold, typing, versioning
   phase: 12

@@ -75,6 +75,7 @@ class AgentService(Service):
         self.events = EventService(session)
         self.api_keys = api_keys
         self._pending_events: list[dict[str, Any]] = []
+        self.last_stopped: list[str] = []  # agents stopped by the last suspend/deactivate
 
     # ------------------------------------------------------------ queries
 
@@ -228,6 +229,7 @@ class AgentService(Service):
         self._set_status(agent, "deactivated", reason, actor.user_id, now)
         revoked = await self.credentials.revoke_for_agent(actor.tenant_id, agent.id, now)
         cascaded = await self._suspend_descendants(actor, agent, reason, now)
+        self.last_stopped = [agent.id, *cascaded]
         await self.audit.record(
             tenant_id=actor.tenant_id,
             event_type="agent.deactivated",
@@ -246,7 +248,7 @@ class AgentService(Service):
         return agent
 
     async def suspend(self, actor: AdminPrincipal, agent_id: str, reason: str) -> Agent:
-        """Suspend an agent and its active descendants (HTTP endpoint: Phase 11, kill switch)."""
+        """Suspend an agent and its active descendants. ``last_stopped`` lists them all."""
         agent = await self.get(actor.tenant_id, agent_id, lock=True)
         if agent.status == "deactivated":
             raise ConflictError("agent is deactivated")
@@ -254,6 +256,7 @@ class AgentService(Service):
         if agent.status != "suspended":
             self._set_status(agent, "suspended", reason, actor.user_id, now)
         cascaded = await self._suspend_descendants(actor, agent, reason, now)
+        self.last_stopped = [agent.id, *cascaded]
         await self.audit.record(
             tenant_id=actor.tenant_id,
             event_type="agent.suspended",

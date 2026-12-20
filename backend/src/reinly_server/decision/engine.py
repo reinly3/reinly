@@ -2,7 +2,8 @@
 
 Applies the table in 02-request-lifecycle.md §2, top row first:
 
-1. agent not active                          -> deny, PROHIBITED (AGENT_SUSPENDED)
+1. global kill switch engaged                -> deny, PROHIBITED (KILL_SWITCH_ACTIVE)
+   agent not active                          -> deny, PROHIBITED (AGENT_SUSPENDED)
 2-3. policy deny / prohibited / no permission -> deny, PROHIBITED (policy's reason code)
 4. any error or timeout                       -> raised; the action service blocks the
                                                  action with GOVERNANCE_ERROR
@@ -28,6 +29,7 @@ from reinly_server.actions.evaluation import (
 )
 from reinly_server.agents.models import Agent
 from reinly_server.decision.table import Verdict, decide
+from reinly_server.killswitch.service import KillSwitchService
 from reinly_server.policies.engine import ActionInput
 from reinly_server.policies.service import PolicyService
 from reinly_server.risk.service import RiskService
@@ -90,6 +92,7 @@ class DecisionEngine:
             risk_category=assessment.category,
             enforcement_mode=request.enforcement_mode,
             max_advisory_category=agent.max_advisory_category,
+            global_stop=await KillSwitchService(self.session).global_engaged(request.tenant_id),
         )
         explanation = dict(assessment.explanation)
         explanation["permission"] = {
