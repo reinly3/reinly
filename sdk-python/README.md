@@ -10,7 +10,7 @@ pip install "reinly[langchain]"   # + the LangChain adapter
 ```python
 from reinly import Reinly, actions
 
-reinly = Reinly.from_env()        # REINLY_BASE_URL, REINLY_API_KEY
+reinly = Reinly.from_env()  # REINLY_BASE_URL, REINLY_API_KEY
 status = reinly.run(actions.terminal(["pytest", "-q"]))
 print(status.result)
 ```
