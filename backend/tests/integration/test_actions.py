@@ -1,7 +1,8 @@
 """Action intake, lifecycle, admin views and live events against PostgreSQL and Redis (Phase 5).
 
-The real decision engine arrives in Phase 8. Without it every action is blocked
-(``GOVERNANCE_ERROR``); the tests also plug in fake evaluators to exercise the other paths.
+The tests plug in fake evaluators to exercise each path. With no usable evaluator every
+action is blocked (``GOVERNANCE_ERROR``). The real decision engine (Phase 8) is tested in
+test_decisions.py.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from reinly_server.actions.evaluation import Decision, EvaluationRequest
+from reinly_server.actions.evaluation import Decision, EvaluationRequest, UnavailableEvaluator
 from reinly_server.actions.models import Action
 from reinly_server.agents.service import AgentService
 from reinly_server.audit.models import AuditLog
@@ -164,6 +165,8 @@ def action_count(agent_id: str) -> int:
 
 
 def test_without_a_decision_engine_every_action_is_blocked(setup: Setup) -> None:
+    # Phase 8 made the decision engine the default, so "no engine" is now set explicitly.
+    setup.client.app.state.container.evaluator = UnavailableEvaluator()  # type: ignore[attr-defined]
     response = propose(setup)
     assert response.status_code == 200, response.text
     assert_matches("ActionStatus", response)

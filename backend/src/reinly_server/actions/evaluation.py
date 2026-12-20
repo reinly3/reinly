@@ -1,9 +1,9 @@
 """The evaluation step of the proposal flow, as a pluggable interface.
 
-Policy (Phase 6), risk scoring (Phase 7) and the decision engine (Phase 8) are not built
-yet. Until they are, :class:`UnavailableEvaluator` is used: it never allows anything, so
-every proposal ends ``blocked`` with ``GOVERNANCE_ERROR`` (fail closed,
-04-failure-modes.md). Phase 8 provides the real evaluator through the container.
+The real evaluator is :class:`reinly_server.decision.engine.DecisionEngine` (Phase 8). Tests
+and deployments may plug in another one through the container. :class:`UnavailableEvaluator`
+never allows anything: every proposal it sees ends ``blocked`` with ``GOVERNANCE_ERROR``
+(fail closed, 04-failure-modes.md).
 """
 
 from __future__ import annotations
@@ -39,6 +39,13 @@ class Decision:
     message: str | None = None
     matched_rules: list[dict[str, Any]] = field(default_factory=list)
     risk_explanation: dict[str, Any] = field(default_factory=dict)
+    # Set by the decision engine; a decision without both versions is recorded in the audit
+    # log only (plugged-in evaluators), since the decisions table needs them.
+    policy_set_version_id: str | None = None
+    risk_config_version_id: str | None = None
+    approval: dict[str, Any] | None = None  # merged approval options for MEDIUM/HIGH
+    outside_agent_roles: bool = False
+    decision_id: str | None = None
 
     def __post_init__(self) -> None:
         if not 0 <= self.risk_score <= 100:

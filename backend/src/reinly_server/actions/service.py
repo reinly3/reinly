@@ -10,8 +10,9 @@ The proposal flow follows 02-request-lifecycle.md:
    before evaluating** (US-LOG-01: nothing is evaluated that isn't recorded).
 4. **Kill check**: a suspended agent's action is ``blocked`` (``AGENT_SUSPENDED``) and the
    agent gets ``403`` with the ``action_id``.
-5. **Evaluate** with a time limit. Any error, timeout or missing engine ends ``blocked``
-   with ``GOVERNANCE_ERROR`` (fail closed). The decision is written to the audit log.
+5. **Evaluate** with a time limit (the decision engine, Phase 8). Any error, timeout or
+   missing engine ends ``blocked`` with ``GOVERNANCE_ERROR`` (fail closed). The decision is
+   stored in ``decisions`` and written to the audit log.
 
 Every status change goes through :meth:`ActionService._transition`, which checks the
 lifecycle table, writes an audit entry and queues the live events.
@@ -25,6 +26,7 @@ import binascii
 import logging
 import time
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -61,6 +63,7 @@ from reinly_server.core.errors import (
 from reinly_server.core.ids import is_valid_id, new_id
 from reinly_server.core.redaction import redact
 from reinly_server.core.repository import MAX_PAGE_SIZE, Service
+from reinly_server.decision.models import DecisionRecord
 from reinly_server.events.service import EventService
 
 logger = logging.getLogger("reinly.actions")
@@ -168,7 +171,7 @@ class ActionService(Service):
         if decision is None:
             await self._transition(action, "blocked", "GOVERNANCE_ERROR", "system", "evaluator")
         else:
-            await self._record_decision(action, decision, evaluation_ms)
+            decision = await self._record_decision(action, decision, evaluation_ms)
         return action, decision
 
     def _canonicalise(self, agent: Agent, request: ProposeActionRequest) -> CanonicalAction:
@@ -312,8 +315,27 @@ class ActionService(Service):
 
     async def _record_decision(
         self, action: Action, decision: Decision, evaluation_ms: float
-    ) -> None:
-        """Log the decision (5.2.3) and move the action to its next state."""
+    ) -> Decision:
+        """Persist the decision (8.4) and move the action to its next state."""
+        if decision.policy_set_version_id and decision.risk_config_version_id:
+            record = DecisionRecord(
+                id=new_id("dec"),
+                tenant_id=action.tenant_id,
+                action_id=action.id,
+                outcome=decision.outcome,
+                category=decision.category,
+                risk_score=decision.risk_score,
+                reason_code=decision.reason_code,
+                risk_explanation=decision.risk_explanation,
+                matched_rules=decision.matched_rules,
+                policy_set_version_id=decision.policy_set_version_id,
+                risk_config_version_id=decision.risk_config_version_id,
+                evaluation_ms=round(evaluation_ms, 3),
+                decided_at=_now(),
+            )
+            self.session.add(record)
+            await self.session.flush()
+            decision = replace(decision, decision_id=record.id)
         if decision.outcome == "deny":
             target, reason = "blocked", decision.reason_code or "POLICY_DENIED"
         elif decision.outcome == "allow":
@@ -336,6 +358,11 @@ class ActionService(Service):
                 "matched_rules": decision.matched_rules,
                 "risk_explanation": decision.risk_explanation,
                 "evaluation_ms": round(evaluation_ms, 3),
+                "decision_id": decision.decision_id,
+                "policy_set_version_id": decision.policy_set_version_id,
+                "risk_config_version_id": decision.risk_config_version_id,
+                "approval": decision.approval,
+                "outside_agent_roles": decision.outside_agent_roles,
             },
         )
         await self.events.emit(
@@ -354,6 +381,7 @@ class ActionService(Service):
             },
         )
         await self._transition(action, target, reason, "system", "decision-engine")
+        return decision
 
     # ================================================================ agent calls
 
@@ -452,16 +480,13 @@ class ActionService(Service):
         received_from: datetime | None = None,
         received_to: datetime | None = None,
         query: str | None = None,
-    ) -> tuple[list[tuple[Action, str]], str | None]:
-        """Newest first. Returns ``(action, agent name)`` pairs and the next cursor."""
-        if categories:
-            # Categories come from decisions, which the decision engine (Phase 8) produces.
-            # Until then no action has one, so the filter matches nothing.
-            return [], None
+    ) -> tuple[list[tuple[Action, str, DecisionRecord | None]], str | None]:
+        """Newest first: ``(action, agent name, decision)`` triples and the next cursor."""
         limit = max(1, min(limit, MAX_PAGE_SIZE))
         stmt = (
-            select(Action, Agent.name)
+            select(Action, Agent.name, DecisionRecord)
             .join(Agent, Agent.id == Action.agent_id)
+            .outerjoin(DecisionRecord, DecisionRecord.action_id == Action.id)
             .where(Action.tenant_id == tenant_id)
             .order_by(Action.id.desc())
             .limit(limit + 1)
@@ -474,6 +499,8 @@ class ActionService(Service):
             stmt = stmt.where(Action.status.in_(list(statuses)))
         if types:
             stmt = stmt.where(Action.type.in_(list(types)))
+        if categories:
+            stmt = stmt.where(DecisionRecord.category.in_(list(categories)))
         if session_id:
             stmt = stmt.where(Action.session_id == session_id)
         if received_from:
@@ -483,7 +510,9 @@ class ActionService(Service):
         if query:
             escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             stmt = stmt.where(Action.resource.ilike(f"%{escaped}%", escape="\\"))
-        rows = [(a, str(name)) for a, name in (await self.session.execute(stmt)).all()]
+        rows: list[tuple[Action, str, DecisionRecord | None]] = [
+            (a, str(name), d) for a, name, d in (await self.session.execute(stmt)).all()
+        ]
         page = rows[:limit]
         next_cursor = encode_cursor(page[-1][0].id) if len(rows) > limit and page else None
         return page, next_cursor
@@ -515,7 +544,7 @@ class ActionService(Service):
         return result.all()
 
     async def decision_of(self, action: Action) -> Decision | None:
-        """The decision recorded for this action (read back from its audit entry)."""
+        """The decision recorded for this action: the decisions row, else its audit entry."""
         entry = await self.session.scalar(
             select(AuditLog)
             .where(
@@ -526,9 +555,27 @@ class ActionService(Service):
             .order_by(AuditLog.id.desc())
             .limit(1)
         )
-        if entry is None:
+        record = await self.session.scalar(
+            select(DecisionRecord).where(DecisionRecord.action_id == action.id)
+        )
+        if entry is None and record is None:
             return None
-        data = entry.data
+        data = entry.data if entry is not None else {}
+        if record is not None:
+            return Decision(
+                outcome=record.outcome,  # type: ignore[arg-type]
+                category=record.category,  # type: ignore[arg-type]
+                risk_score=record.risk_score,
+                reason_code=record.reason_code,
+                message=data.get("message"),
+                matched_rules=list(record.matched_rules),
+                risk_explanation=dict(record.risk_explanation),
+                policy_set_version_id=record.policy_set_version_id,
+                risk_config_version_id=record.risk_config_version_id,
+                approval=data.get("approval"),
+                outside_agent_roles=bool(data.get("outside_agent_roles", False)),
+                decision_id=record.id,
+            )
         return Decision(
             outcome=data["outcome"],
             category=data["category"],
@@ -537,6 +584,8 @@ class ActionService(Service):
             message=data.get("message"),
             matched_rules=list(data.get("matched_rules") or []),
             risk_explanation=dict(data.get("risk_explanation") or {}),
+            approval=data.get("approval"),
+            outside_agent_roles=bool(data.get("outside_agent_roles", False)),
         )
 
     async def execution_of(self, action: Action) -> Execution | None:
