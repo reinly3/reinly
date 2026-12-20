@@ -2000,7 +2000,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.2
   title: Client class with config (base URL, API key, timeouts, retries)
@@ -2009,7 +2009,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.3
   title: Agent registration and login helpers
@@ -2018,7 +2018,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.4
   title: propose_action() with typed Action objects
@@ -2027,7 +2027,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.5
   title: '@governed decorator to wrap any function or tool'
@@ -2036,7 +2036,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.6
   title: Context manager for governed sections
@@ -2045,7 +2045,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.7
   title: 'Approval wait: blocking, async and callback modes'
@@ -2054,7 +2054,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.8
   title: Sync and async client variants
@@ -2063,7 +2063,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.9
   title: 'Exceptions: ActionBlocked, ApprovalRejected, ApprovalTimeout, AgentSuspended'
@@ -2072,7 +2072,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.10
   title: Fail-closed default with configurable behavior
@@ -2081,7 +2081,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.11
   title: Retry, backoff, and circuit breaker
@@ -2090,7 +2090,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.12
   title: Offline buffering of log-only events
@@ -2099,7 +2099,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.1.13
   title: SDK unit tests and mock server for tests
@@ -2108,7 +2108,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.2.1
   title: Standard adapter interface (tool wrapper protocol)
@@ -2117,7 +2117,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.2.2
   title: 'LangChain adapter: wrap tools and callbacks'
@@ -2126,7 +2126,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.2.3
   title: Example agent using LangChain with governance
@@ -2135,7 +2135,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.2.4
   title: Adapter conformance test suite
@@ -2144,7 +2144,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.2.5
   title: Custom/plain Python agent example
@@ -2153,7 +2153,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.2.6
   title: 'Quickstart guide: governed agent in 10 minutes'
@@ -2162,7 +2162,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.2.7
   title: Publish SDK to private index for testing
@@ -2171,7 +2171,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 12.2.8
   title: Developer feedback round on SDK ergonomics
