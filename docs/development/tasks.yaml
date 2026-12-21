@@ -2936,7 +2936,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '17.10'
   title: Webhooks and SIEM export (syslog/JSON)
@@ -2945,7 +2945,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '17.11'
   title: SSO (OIDC) for dashboard login
@@ -2954,7 +2954,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '17.12'
   title: Adapter compatibility matrix and CI jobs
