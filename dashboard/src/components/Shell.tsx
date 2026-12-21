@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { useApprovals } from "../api/queries";
 import { can } from "../auth/session";
 import { useSession, useUser } from "../auth/SessionProvider";
 import { LiveIndicator } from "../live/LiveProvider";
+import { alertPermission, askForAlerts, titleFor } from "../live/notify";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { StopZone } from "./StopAll";
 
@@ -27,6 +29,10 @@ export function Shell() {
   const pending = useApprovals("pending");
   const location = useLocation();
   const count = pending.data?.items.length ?? 0;
+  const [alerts, setAlerts] = useState(alertPermission);
+  useEffect(() => {
+    document.title = titleFor(count);
+  }, [count]);
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
@@ -42,6 +48,11 @@ export function Shell() {
           <span className="hide-sm">
             {user.display_name} <span className="muted">({ROLE_LABEL[user.role]})</span>
           </span>
+          {can.approve(user.role) && alerts === "default" && (
+            <button type="button" className="hide-sm" onClick={() => void askForAlerts().then(setAlerts)}>
+              Turn on desktop alerts
+            </button>
+          )}
           <button type="button" onClick={() => void session.logout()}>
             Sign out
           </button>
