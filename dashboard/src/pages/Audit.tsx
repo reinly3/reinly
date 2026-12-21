@@ -55,7 +55,7 @@ export function AuditPage() {
       <ExportForm />
       <QueryView query={audit} isEmpty={(d) => d.items.length === 0} empty="No audit entries match.">
         {(data) => (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table>
               <thead>
                 <tr>

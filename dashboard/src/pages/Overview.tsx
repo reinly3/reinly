@@ -99,7 +99,7 @@ export function OverviewPage() {
             <h2>Waiting for you</h2>
             <QueryView query={approvals} isEmpty={(d) => d.items.length === 0} empty="Nothing is waiting for approval.">
               {(data) => (
-                <div className="table-wrap">
+                <div className="table-wrap" tabIndex={0}>
                   <table>
                     <thead>
                       <tr>
@@ -139,7 +139,7 @@ export function OverviewPage() {
             <QueryView query={latest} isEmpty={(d) => d.items.length === 0} empty="No actions yet. They appear here as agents propose them.">
               {(data) => (
                 <>
-                  <div className="table-wrap">
+                  <div className="table-wrap" tabIndex={0}>
                     <table>
                       <thead>
                         <tr>
