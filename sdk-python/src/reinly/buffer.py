@@ -10,12 +10,15 @@ records are dropped and counted (``dropped``).
 
 from __future__ import annotations
 
+import logging
 import threading
 from collections import deque
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from reinly.errors import ReinlyError
+from reinly.errors import InvalidAction, ReinlyError
+
+logger = logging.getLogger("reinly.usage")
 
 if TYPE_CHECKING:
     from reinly.transport import Transport
@@ -29,6 +32,7 @@ class UsageBuffer:
         self._queue: deque[dict[str, Any]] = deque()
         self.max_records = max_records
         self.dropped = 0
+        self.rejected = 0  # records the server refused as invalid (not retried)
         self._lock = threading.Lock()
 
     def __len__(self) -> int:
@@ -72,6 +76,13 @@ class UsageBuffer:
                 self.transport.request(
                     "POST", "/v1/usage", json_body={"records": batch}, idempotent=False
                 )
+            except InvalidAction as error:
+                # The server refused the batch as invalid (422). Sending it again can't
+                # succeed and would block every later record, so drop it and count it.
+                with self._lock:
+                    self.rejected += len(batch)
+                logger.warning("Reinly refused %d usage records as invalid: %s", len(batch), error)
+                continue
             except ReinlyError:
                 with self._lock:  # put them back, in order, for the next flush
                     self._queue.extendleft(reversed(batch))

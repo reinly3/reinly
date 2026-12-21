@@ -84,8 +84,58 @@ class LangChainAdapter:
         return govern_tool(self.client, tool, build, mode=mode)
 
 
-def UsageCallback(client: Reinly) -> Any:  # noqa: N802 - reads like the class it returns
-    """A LangChain callback handler that records token usage (offline buffered)."""
+MODEL_PROVIDERS = (
+    ("gpt-", "openai"), ("o1", "openai"), ("o3", "openai"), ("o4", "openai"),
+    ("claude-", "anthropic"), ("gemini-", "google"), ("mistral", "mistral"),
+    ("mixtral", "mistral"), ("command", "cohere"), ("llama", "meta"),
+)  # fmt: skip
+
+
+def guess_provider(model: str) -> str:
+    """Provider from a model name, for callbacks that don't say (``unknown`` if unsure)."""
+    name = model.lower()
+    for prefix, provider in MODEL_PROVIDERS:
+        if name.startswith(prefix):
+            return provider
+    return "unknown"
+
+
+def extract_usage(response: Any, **kwargs: Any) -> list[tuple[str, str, int, int]]:
+    """(provider, model, input, output) per LLM result, from either place LangChain puts it.
+
+    Chat models put ``usage_metadata`` (``input_tokens``/``output_tokens``) and
+    ``response_metadata`` (``model_name`` or ``model``) on each generation's message. Older
+    LLM classes put ``token_usage`` (``prompt_tokens``/``completion_tokens``) and
+    ``model_name`` in ``llm_output``. Per-message usage wins, so nothing is counted twice.
+    """
+    found: list[tuple[str, str, int, int]] = []
+    for batch in getattr(response, "generations", None) or []:
+        for generation in batch or []:
+            message = getattr(generation, "message", None)
+            usage = getattr(message, "usage_metadata", None) or {}
+            meta = getattr(message, "response_metadata", None) or {}
+            inp, out = int(usage.get("input_tokens") or 0), int(usage.get("output_tokens") or 0)
+            if inp or out:
+                model = str(meta.get("model_name") or meta.get("model") or "unknown")
+                provider = str(meta.get("model_provider") or kwargs.get("provider") or "")
+                found.append((provider or guess_provider(model), model, inp, out))
+    if found:
+        return found
+    output = getattr(response, "llm_output", None) or {}
+    usage = output.get("token_usage") or output.get("usage") or {}
+    model = str(output.get("model_name") or output.get("model") or "unknown")
+    provider = str(output.get("provider") or kwargs.get("provider") or "") or guess_provider(model)
+    prompt = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
+    completion = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
+    return [(provider, model, prompt, completion)] if prompt or completion else []
+
+
+def UsageCallback(client: Reinly, *, provider: str | None = None) -> Any:  # noqa: N802
+    """A LangChain callback handler that records token usage (offline buffered, 15.11).
+
+    ``provider`` overrides the provider for every record (useful for proxies and self-hosted
+    models whose names don't say who serves them).
+    """
     try:
         from langchain_core.callbacks import BaseCallbackHandler
     except ImportError as error:  # pragma: no cover
@@ -93,13 +143,7 @@ def UsageCallback(client: Reinly) -> Any:  # noqa: N802 - reads like the class i
 
     class _Usage(BaseCallbackHandler):  # type: ignore[misc]
         def on_llm_end(self, response: Any, **kwargs: Any) -> None:
-            output = getattr(response, "llm_output", None) or {}
-            usage = output.get("token_usage") or output.get("usage") or {}
-            model = str(output.get("model_name") or output.get("model") or "unknown")
-            provider = str(output.get("provider") or kwargs.get("provider") or "unknown")
-            prompt = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
-            completion = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
-            if prompt or completion:
-                client.usage.record(provider, model, prompt, completion)
+            for found_provider, model, inp, out in extract_usage(response, **kwargs):
+                client.usage.record(provider or found_provider, model, inp, out)
 
     return _Usage()

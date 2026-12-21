@@ -274,6 +274,21 @@ def test_usage_is_buffered_offline_and_flushed(server: MockReinlyServer, client:
     assert len(small) == 2 and small.dropped == 1
 
 
+def test_a_usage_batch_the_server_refuses_is_dropped_not_retried(
+    server: MockReinlyServer, client: Reinly
+) -> None:
+    client.transport.token()
+    client.usage.record("openai", "gpt-x", 1, 1)
+    client.usage.record("openai", "gpt-x", 2, 2)
+    server.fail_next(1, 422, "VALIDATION_ERROR")  # e.g. linked to another agent's action
+    assert client.usage.flush() == 0
+    assert len(client.usage) == 0  # not put back: it would block every later record
+    assert client.usage.rejected == 2
+    client.usage.record("openai", "gpt-x", 3, 3)
+    assert client.usage.flush() == 1
+    assert [r["input_tokens"] for r in server.usage] == [3]
+
+
 def test_register_agent_helper() -> None:
     import json
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
