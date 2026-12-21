@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { useAction, useActions, useAgents, type ActionStatus, type Category } from "../api/queries";
+import { useAction, useActionPages, useAgents, type ActionStatus, type Category, type Schemas } from "../api/queries";
 import { DecisionPath, PathLegend } from "../components/DecisionPath";
 import { Drawer } from "../components/Overlay";
 import { PayloadBlock, UntrustedBox } from "../components/Payload";
@@ -40,7 +40,9 @@ export function ActivityPage() {
   const { actionId } = useParams();
   const { filters, set, params } = useFilters();
   const [search, setSearch] = useState(filters.q ?? "");
-  const actions = useActions(filters, 100);
+  const pages = useActionPages(filters);
+  const items = useMemo(() => pages.data?.pages.flatMap((p) => p.items) ?? [], [pages.data]);
+  const actions = { ...pages, data: pages.data ? { items } : undefined };
   const agents = useAgents();
   const suffix = params.toString() ? `?${params.toString()}` : "";
 
@@ -110,33 +112,20 @@ export function ActivityPage() {
                 </thead>
                 <tbody>
                   {data.items.map((a) => (
-                    <tr key={a.action_id} className="clickable" onClick={() => navigate(`/activity/${a.action_id}${suffix}`)}>
-                      <td className="mono">{formatTime(a.received_at)}</td>
-                      <td>{a.agent_name}</td>
-                      <td>
-                        <Link to={`/activity/${a.action_id}${suffix}`} onClick={(e) => e.stopPropagation()}>
-                          <code>{a.type}</code>
-                        </Link>
-                      </td>
-                      <td className="res" title={a.resource}>
-                        {a.resource}
-                      </td>
-                      <td>
-                        <RiskBadge category={a.category} score={a.risk_score} />
-                      </td>
-                      <td>
-                        <DecisionPath status={a.status} reason_code={a.reason_code} approval_status={a.approval_status} />
-                      </td>
-                      <td className="status">
-                        <StatusText status={a.status} />
-                      </td>
-                    </tr>
+                    <ActivityRow key={a.action_id} action={a} suffix={suffix} onOpen={navigate} />
                   ))}
                 </tbody>
               </table>
             </div>
-            <div style={{ marginTop: "var(--space-2)" }}>
+            <div className="actions-row" style={{ justifyContent: "space-between", marginTop: "var(--space-2)" }}>
               <PathLegend />
+              {pages.hasNextPage ? (
+                <button type="button" onClick={() => void pages.fetchNextPage()} disabled={pages.isFetchingNextPage}>
+                  {pages.isFetchingNextPage ? "Loading…" : "Load more"}
+                </button>
+              ) : (
+                data.items.length > 50 && <span className="muted">That's everything.</span>
+              )}
             </div>
           </>
         )}
@@ -145,6 +134,35 @@ export function ActivityPage() {
     </>
   );
 }
+
+type ActionRow = Schemas["ActionSummary"];
+
+/** Memoised: a live update that adds rows doesn't re-render the rows already shown (16.11). */
+const ActivityRow = memo(function ActivityRow({ action: a, suffix, onOpen }: { action: ActionRow; suffix: string; onOpen: (to: string) => void }) {
+  return (
+    <tr className="clickable" onClick={() => onOpen(`/activity/${a.action_id}${suffix}`)}>
+      <td className="mono">{formatTime(a.received_at)}</td>
+      <td>{a.agent_name}</td>
+      <td>
+        <Link to={`/activity/${a.action_id}${suffix}`} onClick={(e) => e.stopPropagation()}>
+          <code>{a.type}</code>
+        </Link>
+      </td>
+      <td className="res" title={a.resource}>
+        {a.resource}
+      </td>
+      <td>
+        <RiskBadge category={a.category} score={a.risk_score} />
+      </td>
+      <td>
+        <DecisionPath status={a.status} reason_code={a.reason_code} approval_status={a.approval_status} />
+      </td>
+      <td className="status">
+        <StatusText status={a.status} />
+      </td>
+    </tr>
+  );
+});
 
 /** Detail drawer with a stable URL (/activity/:actionId), 13.4.3. */
 export function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => void }) {

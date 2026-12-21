@@ -11,9 +11,11 @@ import { LiveProvider } from "./live/LiveProvider";
 import { ActivityPage } from "./pages/Activity";
 import { AgentDetailPage } from "./pages/AgentDetail";
 import { AgentsPage } from "./pages/Agents";
+import { AlertsPage } from "./pages/Alerts";
 import { ApprovalsPage } from "./pages/Approvals";
 import { AuditPage } from "./pages/Audit";
 import { CostsPage, NotFoundPage } from "./pages/Costs";
+import { InsightsPage } from "./pages/Insights";
 import { LoginPage } from "./pages/Login";
 import { OverviewPage } from "./pages/Overview";
 import { PoliciesPage } from "./pages/Policies";
@@ -66,6 +68,8 @@ export function AppRoutes() {
         <Route path="risk" element={<RiskPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="costs" element={<CostsPage />} />
+        <Route path="insights" element={<InsightsPage />} />
+        <Route path="alerts" element={<AlertsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

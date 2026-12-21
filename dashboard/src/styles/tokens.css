@@ -32,6 +32,11 @@
   --risk-prohibited-fg: #ffffff;
   --risk-prohibited-bg: #5c1530;
   --risk-prohibited-border: #5c1530;
+  /* Chart series for risk categories (validated with the dataviz palette checks, light). */
+  --chart-risk-low: #3f9d6a;
+  --chart-risk-medium: #d99a1e;
+  --chart-risk-high: #e0564c;
+  --chart-risk-prohibited: #8e4bc2;
 
   /* ---- action status ---- */
   --status-success-fg: #156140;
@@ -96,6 +101,11 @@
   --risk-prohibited-fg: #ffffff;
   --risk-prohibited-bg: #8c2149;
   --risk-prohibited-border: #b8336a;
+  /* Dark-mode steps, validated against #161b22. */
+  --chart-risk-low: #3f9d6a;
+  --chart-risk-medium: #c99020;
+  --chart-risk-high: #cc4640;
+  --chart-risk-prohibited: #9a58cc;
   --status-success-fg: #6fdc9c;
   --status-failed-fg: #ff9a92;
   --status-pending-fg: #ffcb6b;
