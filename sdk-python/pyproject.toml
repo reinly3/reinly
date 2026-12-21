@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = []  # standard library only: the SDK adds nothing to an agent's environment
-keywords = ["ai-agents", "governance", "llm", "security", "langchain"]
+keywords = ["ai-agents", "governance", "llm", "security", "langchain", "crewai", "autogen", "mcp"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
@@ -22,12 +22,21 @@ Documentation = "https://github.com/reinly3/reinly/blob/main/docs/sdk/quickstart
 
 [project.optional-dependencies]
 langchain = ["langchain-core>=0.3"]
+# Lower bounds are the oldest releases CI tests (docs/sdk/adapters.md, "Compatibility").
+crewai = ["crewai>=1.15"]
+autogen = ["autogen-core>=0.7", "autogen-agentchat>=0.7"]
+openai-agents = ["openai-agents>=0.20"]
+anthropic = ["anthropic>=2.20"]
+mcp = ["mcp>=1.30"]
 dev = [
   "pytest>=8",
   "pytest-cov>=5",
   "mypy>=1.10",
   "ruff>=0.6",
 ]
+
+[project.scripts]
+reinly-mcp-proxy = "reinly.mcp_proxy:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -54,7 +63,11 @@ mypy_path = "src"
 packages = ["reinly"]
 
 [[tool.mypy.overrides]]
-module = ["langchain_core", "langchain_core.*"]
+module = [
+  "langchain_core", "langchain_core.*", "crewai", "crewai.*", "autogen_core", "autogen_core.*",
+  "autogen_agentchat", "autogen_agentchat.*", "agents", "agents.*", "anthropic", "anthropic.*",
+  "mcp", "mcp.*",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

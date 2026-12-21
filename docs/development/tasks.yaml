@@ -2864,8 +2864,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 90
 - id: '17.2'
   title: CrewAI example project and test
   phase: 17
@@ -2873,8 +2873,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 90
 - id: '17.3'
   title: AutoGen adapter
   phase: 17
@@ -2882,8 +2882,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 90
 - id: '17.4'
   title: AutoGen example project and test
   phase: 17
@@ -2891,8 +2891,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 90
 - id: '17.5'
   title: OpenAI Agents/Assistants function-calling adapter
   phase: 17
@@ -2900,8 +2900,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 90
 - id: '17.6'
   title: Anthropic tool-use adapter
   phase: 17
@@ -2909,8 +2909,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 90
 - id: '17.7'
   title: 'MCP (Model Context Protocol) proxy mode: govern MCP tool calls'
   phase: 17
@@ -2918,8 +2918,8 @@ tasks:
   estimate_days: 4.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 90
 - id: '17.8'
   title: TypeScript/Node SDK core
   phase: 17
@@ -2963,8 +2963,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 90
 - id: '17.13'
   title: Adapter docs and examples
   phase: 17
@@ -2972,8 +2972,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 90
 - id: '17.14'
   title: 'Milestone M5 review: beta readiness'
   phase: 17

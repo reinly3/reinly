@@ -236,6 +236,47 @@ jobs:
           path: dashboard/playwright-report
           retention-days: 7
 
+  sdk-adapters:
+    # 17.12: each framework adapter against the real framework, oldest supported and latest
+    # release, in its own environment (their dependencies conflict). Models are scripted and
+    # the Reinly server is mocked, so no keys or network services are needed.
+    name: SDK adapters (${{ matrix.framework }}, ${{ matrix.version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [langchain, crewai, autogen, openai-agents, anthropic, mcp]
+        version: [minimum, latest]
+        include:
+          - { framework: langchain, version: minimum, packages: "langchain-core==0.3.0", tests: "tests/unit/test_adapters.py tests/frameworks/test_langchain.py" }
+          - { framework: langchain, version: latest, packages: "langchain-core", tests: "tests/unit/test_adapters.py tests/frameworks/test_langchain.py" }
+          - { framework: crewai, version: minimum, packages: "crewai==1.15.0", tests: "tests/frameworks/test_crewai.py tests/frameworks/test_examples_crewai.py" }
+          - { framework: crewai, version: latest, packages: "crewai", tests: "tests/frameworks/test_crewai.py tests/frameworks/test_examples_crewai.py" }
+          - { framework: autogen, version: minimum, packages: "autogen-agentchat==0.7.0 autogen-core==0.7.0 autogen-ext==0.7.0", tests: tests/frameworks/test_autogen.py }
+          - { framework: autogen, version: latest, packages: "autogen-agentchat autogen-core autogen-ext", tests: tests/frameworks/test_autogen.py }
+          - { framework: openai-agents, version: minimum, packages: "openai-agents==0.20.0", tests: tests/frameworks/test_openai_agents.py }
+          - { framework: openai-agents, version: latest, packages: "openai-agents", tests: tests/frameworks/test_openai_agents.py }
+          - { framework: anthropic, version: minimum, packages: "anthropic==2.20.0", tests: tests/frameworks/test_anthropic.py }
+          - { framework: anthropic, version: latest, packages: "anthropic", tests: tests/frameworks/test_anthropic.py }
+          - { framework: mcp, version: minimum, packages: "mcp==1.30.0", tests: tests/frameworks/test_mcp_proxy.py }
+          - { framework: mcp, version: latest, packages: "mcp", tests: tests/frameworks/test_mcp_proxy.py }
+    defaults:
+      run:
+        working-directory: sdk-python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the SDK and ${{ matrix.framework }} (${{ matrix.version }})
+        run: pip install -e ".[dev]" ${{ matrix.packages }}
+      - name: Installed versions
+        run: pip list 2>/dev/null | grep -iE "langchain-core|crewai|autogen|openai-agents|anthropic|^mcp " || true
+      - name: Adapter tests (no skips allowed)
+        env:
+          REINLY_REQUIRE_FRAMEWORKS: "1"
+        run: pytest -m "not integration" ${{ matrix.tests }}
+
   dependency-audit:
     name: Dependency audit (pip-audit)
     runs-on: ubuntu-latest

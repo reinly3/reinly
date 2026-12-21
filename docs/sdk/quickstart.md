@@ -100,6 +100,8 @@ agent.invoke(inputs, config={"callbacks": [UsageCallback(reinly)]})   # token us
 
 When an action is rejected, the model is told *"Blocked by governance … Do not retry this action."* and continues. If Reinly is unreachable, the run stops.
 
+**Other frameworks and MCP.** CrewAI, AutoGen, the OpenAI Agents SDK, OpenAI function calling, Anthropic tool use and any MCP client (through `reinly-mcp-proxy`) work the same way. See [adapters.md](adapters.md).
+
 ## 5. Waiting for approvals (1 minute)
 
 | Mode | Code |
