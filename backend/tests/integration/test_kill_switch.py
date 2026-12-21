@@ -273,10 +273,14 @@ def test_global_stop_blocks_every_agent_and_release_restores(setup: Setup) -> No
 
     async def audit(session: AsyncSession) -> list[dict[str, Any]]:
         rows = await session.execute(
-            select(AuditLog.event_type, AuditLog.actor_id, AuditLog.data).where(
+            select(AuditLog.event_type, AuditLog.actor_id, AuditLog.data)
+            .where(
                 AuditLog.tenant_id == setup.world.tenant_id,
                 AuditLog.event_type.in_(("killswitch.engaged", "killswitch.released")),
             )
+            # Insertion order. Without ORDER BY, PostgreSQL may return the rows in any order
+            # (the sealer updates them in place), which made this test flaky in CI.
+            .order_by(AuditLog.id)
         )
         return [{"type": t, "actor": a, "data": d} for t, a, d in rows.all()]
 
