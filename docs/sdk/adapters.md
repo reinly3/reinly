@@ -33,7 +33,7 @@ Every wrapper takes a `build` function. It receives the tool's arguments as keyw
 ```python
 govern_tool(reinly, delete_tool, lambda path: actions.file_delete("workspace", path))
 govern_tool(reinly, sql_tool, lambda query: actions.db_query("analytics", query))
-govern_tool(reinly, http_tool, lambda url, method="GET": actions.api_call(method, url))
+govern_tool(reinly, http_tool, lambda url, method="GET": actions.api_call(url, method))
 ```
 
 Use `mode="gateway"` for actions the gateway can run itself (terminal, files, database, HTTP, git). The tool's own body then never runs, and the agent never holds the credentials. Advisory mode runs your tool locally after Reinly allows it, and reports the outcome.
@@ -76,7 +76,7 @@ from reinly.adapters.openai import govern_function_tool
 @function_tool
 def run_shell(command: str) -> str: ...
 
-agent = Agent(name="ops", tools=[govern_function_tool(reinly, run_shell, lambda command: actions.terminal(command))])
+agent = Agent(name="ops", tools=[govern_function_tool(reinly, run_shell, lambda command: actions.terminal(shell=command))])
 ```
 
 **Chat Completions or Responses, with your own loop:**
@@ -85,7 +85,7 @@ agent = Agent(name="ops", tools=[govern_function_tool(reinly, run_shell, lambda 
 from reinly.adapters.openai import FunctionCallDispatcher
 
 tools = FunctionCallDispatcher(reinly)
-tools.register("run_shell", run_shell, lambda command: actions.terminal(command))
+tools.register("run_shell", run_shell, lambda command: actions.terminal(shell=command))
 messages += [message, *tools.chat_messages(message.tool_calls or [])]     # Chat Completions
 inputs += tools.responses_items(response.output)                           # Responses API
 ```
@@ -100,7 +100,7 @@ Example: [`sdk-python/examples/openai_function_calling.py`](../../sdk-python/exa
 from reinly.adapters.anthropic import ToolUseDispatcher
 
 tools = ToolUseDispatcher(reinly)
-tools.register("run_shell", run_shell, lambda command: actions.terminal(command))
+tools.register("run_shell", run_shell, lambda command: actions.terminal(shell=command))
 if response.stop_reason == "tool_use":
     messages += [{"role": "assistant", "content": response.content},
                  {"role": "user", "content": tools.tool_results(response.content)}]

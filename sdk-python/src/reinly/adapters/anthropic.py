@@ -19,7 +19,10 @@ loop stops.
     @beta_tool
     def run_shell(command: str) -> str: ...
 
-    safe_shell = govern_beta_tool(reinly, run_shell, lambda command: actions.terminal(command))
+    def as_action(command: str) -> Action:
+        return actions.terminal(shell=command)
+
+    safe_shell = govern_beta_tool(reinly, run_shell, as_action)
     runner = client.beta.messages.tool_runner(model=..., tools=[safe_shell], messages=...)
 
 Refusals are raised as the runner's ``ToolError`` (``is_error`` result for the model). The
