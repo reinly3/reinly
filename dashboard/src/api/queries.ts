@@ -196,3 +196,87 @@ export function useAudit(filters: { event_type?: string; subject_id?: string }, 
     placeholderData: keepPreviousData,
   });
 }
+
+// ------------------------------------------------------------------ Phase 13 part 2
+
+export function usePolicy(policyId: string | undefined) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["policies", policyId],
+    enabled: Boolean(policyId),
+    queryFn: () => ok(api.GET("/v1/policies/{policy_id}", { params: { path: { policy_id: policyId ?? "" } } })),
+  });
+}
+
+export function usePolicyVersions(policyId: string | undefined) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["policies", policyId, "versions"],
+    enabled: Boolean(policyId),
+    queryFn: () =>
+      ok(api.GET("/v1/policies/{policy_id}/versions", { params: { path: { policy_id: policyId ?? "" } } })),
+  });
+}
+
+export function useValidatePolicy() {
+  const { api } = useSession();
+  return useMutation({
+    mutationFn: (source_yaml: string) => ok(api.POST("/v1/policies/validate", { body: { source_yaml } })),
+  });
+}
+
+export function useSavePolicy(policyId: string | undefined) {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ source_yaml, change_note, version }: { source_yaml: string; change_note: string; version?: number }) =>
+      policyId
+        ? ok(
+            api.PUT("/v1/policies/{policy_id}", {
+              params: { path: { policy_id: policyId }, header: { "If-Match": `"${version ?? ""}"` } },
+              body: { source_yaml, change_note },
+            }),
+          )
+        : ok(api.POST("/v1/policies", { body: { source_yaml, change_note } })),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["policies"] }),
+  });
+}
+
+export function useRollbackPolicy(policyId: string) {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { to_version: number; change_note: string }) =>
+      ok(api.POST("/v1/policies/{policy_id}/rollback", { params: { path: { policy_id: policyId } }, body })),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["policies"] }),
+  });
+}
+
+export function useSimulate() {
+  const { api } = useSession();
+  return useMutation({
+    mutationFn: (body: Schemas["SimulateRequest"]) => ok(api.POST("/v1/policies/simulate", { body })),
+  });
+}
+
+export function useSetRoles(agentId: string) {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (roles: string[]) =>
+      ok(api.PUT("/v1/agents/{agent_id}/roles", { params: { path: { agent_id: agentId } }, body: { roles } })),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["agents"] });
+      void client.invalidateQueries({ queryKey: ["agent", agentId] });
+    },
+  });
+}
+
+export function useAgentKeys(agentId: string, enabled: boolean) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["agent", agentId, "keys"],
+    enabled,
+    queryFn: () => ok(api.GET("/v1/agents/{agent_id}/keys", { params: { path: { agent_id: agentId } } })),
+  });
+}

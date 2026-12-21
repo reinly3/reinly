@@ -230,7 +230,7 @@ describe("agents", () => {
       max_advisory_category: "MEDIUM", roles: [], framework: null, framework_version: null, tags: [], last_action_at: null,
     };
     const calls = baseRoutes({
-      "POST /v1/agents": () => json({ agent, api_key: { key_id: "key_01", prefix: "rk_test_0000", api_key: fakeKey } }, 201),
+      "POST /v1/agents": () => json({ agent, api_key: { key_id: "key_01JFAKEKEY00000000000000000", key_prefix: "rk_test_0000", created_at: "2026-12-21T06:00:00Z", api_key: fakeKey } }, 201),
     });
     renderWith(<AppRoutes />, { path: "/agents" });
     await userEvent.click(await screen.findByRole("button", { name: "Register an agent" }));

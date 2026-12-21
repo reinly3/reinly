@@ -23,7 +23,7 @@ export function RiskPage() {
             <h2>Recently blocked</h2>
             <QueryView query={blocked} isEmpty={(d) => d.items.length === 0} empty="Nothing has been blocked.">
               {(data) => (
-                <div className="table-wrap">
+                <div className="table-wrap" tabIndex={0}>
                   <table>
                     <thead>
                       <tr>
@@ -58,7 +58,7 @@ export function RiskPage() {
             <h2>Recent high-risk actions</h2>
             <QueryView query={high} isEmpty={(d) => d.items.length === 0} empty="No high-risk actions.">
               {(data) => (
-                <div className="table-wrap">
+                <div className="table-wrap" tabIndex={0}>
                   <table>
                     <thead>
                       <tr>

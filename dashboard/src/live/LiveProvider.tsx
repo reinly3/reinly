@@ -1,7 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { useNavigate } from "react-router-dom";
+
+import { can } from "../auth/session";
 import { useSession } from "../auth/SessionProvider";
+import { showApprovalAlert } from "./notify";
 import { LiveFeed, type LiveEvent, type LiveStatus } from "./sse";
 
 interface LiveContextValue {
@@ -32,6 +36,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const pending = useRef(new Set<string>());
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const signedIn = user !== null;
+  const mayApprove = user !== null && can.approve(user.role);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!signedIn) return;
@@ -54,6 +60,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       onEvent: (event) => {
         setRecent((list) => [event, ...list].slice(0, RECENT_LIMIT));
         invalidate(queriesFor(event.type));
+        if (mayApprove) showApprovalAlert(event, navigate);
       },
       onResync: () => void queryClient.invalidateQueries(),
     });
@@ -63,7 +70,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       if (flushTimer.current) clearTimeout(flushTimer.current);
       flushTimer.current = null;
     };
-  }, [session, signedIn, queryClient]);
+  }, [session, signedIn, mayApprove, navigate, queryClient]);
 
   return <LiveContext.Provider value={{ status, recent }}>{children}</LiveContext.Provider>;
 }

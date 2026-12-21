@@ -1,22 +1,23 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { usePolicies, type Schemas } from "../api/queries";
-import { Drawer } from "../components/Overlay";
+import { can } from "../auth/session";
+import { useUser } from "../auth/SessionProvider";
 import { QueryView } from "../components/States";
 import { formatDateTime } from "../lib/format";
 
 type PolicyDoc = Schemas["PolicyDocument"];
 
-function enforcement(doc: PolicyDoc): string {
+export function enforcement(doc: PolicyDoc): string {
   const spec = (doc.content as unknown as { spec?: { enforcement?: string } } | undefined)?.spec;
   if (doc.kind === "Role") return "—";
   return spec?.enforcement === "dry_run" ? "Dry run" : "Enforced";
 }
 
-/** Policy list and read-only detail (13.6.1). Editing, the simulator and history come next. */
+/** Policy list (13.6.1). Each row opens the editor, history and simulator. */
 export function PoliciesPage() {
   const navigate = useNavigate();
-  const { policyId } = useParams();
+  const user = useUser();
   const policies = usePolicies();
   return (
     <>
@@ -24,14 +25,18 @@ export function PoliciesPage() {
         <div>
           <h1>Policies and roles</h1>
           <p className="muted" style={{ margin: 0 }}>
-            A policy deny always wins over the risk score. Editing in the dashboard comes in the next release; until then use
-            the policy API (<code>PUT /v1/policies/&#123;id&#125;</code> or <code>POST /v1/policies/import</code>).
+            A policy deny always wins over the risk score. Roles say what agents may do; policies add limits and approvals.
           </p>
         </div>
+        {can.manageAgents(user.role) && (
+          <Link className="btn btn-primary" to="/policies/new" style={{ textDecoration: "none" }}>
+            New policy
+          </Link>
+        )}
       </div>
       <QueryView query={policies} isEmpty={(d) => d.length === 0} empty="No policies yet.">
         {(data) => (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table>
               <thead>
                 <tr>
@@ -46,7 +51,9 @@ export function PoliciesPage() {
                 {data.map((p) => (
                   <tr key={p.policy_id} className="clickable" onClick={() => navigate(`/policies/${p.policy_id}`)}>
                     <td>
-                      <strong>{p.name}</strong>
+                      <Link to={`/policies/${p.policy_id}`} onClick={(e) => e.stopPropagation()}>
+                        <strong>{p.name}</strong>
+                      </Link>
                     </td>
                     <td>{p.kind}</td>
                     <td className="mono">v{p.version}</td>
@@ -59,34 +66,6 @@ export function PoliciesPage() {
           </div>
         )}
       </QueryView>
-      {policyId && policies.data && (
-        <PolicyDrawer doc={policies.data.find((p) => p.policy_id === policyId)} onClose={() => navigate("/policies")} />
-      )}
     </>
-  );
-}
-
-function PolicyDrawer({ doc, onClose }: { doc: PolicyDoc | undefined; onClose: () => void }) {
-  return (
-    <Drawer open title={doc?.name ?? "Policy"} onClose={onClose}>
-      {!doc ? (
-        <p className="muted">This policy no longer exists.</p>
-      ) : (
-        <>
-          <dl className="kv">
-            <dt>Kind</dt>
-            <dd>{doc.kind}</dd>
-            <dt>Version</dt>
-            <dd className="mono">v{doc.version}</dd>
-            <dt>Enforcement</dt>
-            <dd>{enforcement(doc)}</dd>
-            <dt>Updated</dt>
-            <dd>{formatDateTime(doc.updated_at)}</dd>
-          </dl>
-          <h3>Source</h3>
-          <pre className="payload">{doc.source_yaml ?? JSON.stringify(doc.content, null, 2)}</pre>
-        </>
-      )}
-    </Drawer>
   );
 }

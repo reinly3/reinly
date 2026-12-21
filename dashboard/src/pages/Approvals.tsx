@@ -29,7 +29,7 @@ export function ApprovalsPage() {
       </div>
       <QueryView query={approvals} isEmpty={(d) => d.items.length === 0} empty="Nothing is waiting. New requests appear here as they arrive.">
         {(data) => (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table>
               <thead>
                 <tr>

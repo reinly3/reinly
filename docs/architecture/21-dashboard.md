@@ -1,6 +1,6 @@
 # 21. Admin dashboard (Phase 13)
 
-Status: first release (13.1–13.7, part 1). Stack per [ADR-0003](adr/0003-tech-stack.md): React 19, TypeScript, Vite, React Router, TanStack Query, `openapi-fetch` over types generated from the OpenAPI spec. Code: [`dashboard/`](../../dashboard/README.md).
+Status: Phase 13 complete (part 1 in PR #85, part 2 in the follow-up PR). Stack per [ADR-0003](adr/0003-tech-stack.md): React 19, TypeScript, Vite, React Router, TanStack Query, `openapi-fetch` over types generated from the OpenAPI spec. Code: [`dashboard/`](../../dashboard/README.md).
 
 ## 1. What the dashboard is, and isn't
 
@@ -43,7 +43,16 @@ Events carry IDs and outcomes only (09 §5). The dashboard never renders an even
 | Policies: list and read-only source | 13.6.1 |
 | Stop all agents (top bar, every page), risk view, audit log with export, costs placeholder | 13.7.2–13.7.4, 13.2.3 |
 
-Still to do in Phase 13: agent detail stats and role editing (13.3.3, 13.3.4), browser notifications (13.5.4), the policy editor, simulator and version history (13.6.2–13.6.5), end-to-end tests (13.7.6) and the accessibility pass (13.7.7).
+Part 2 adds:
+
+| Screen | Tasks |
+|---|---|
+| Agent page (`/agents/:id`): stats over the last 100 actions, history, identity, child agents, API keys (super admin and auditor), role editing (super admin) | 13.3.3, 13.3.4 |
+| Desktop alerts for new approvals (opt-in, no payload in the alert) and the waiting count in the tab title | 13.5.4 |
+| Policy page (`/policies/:id`, `/policies/new`): form mode for restricted resources and approval requirements, YAML mode, server-side check, save with optimistic locking (`If-Match`), version history with rollback, and a simulator that can test unsaved changes | 13.6.2–13.6.5 |
+| Playwright end-to-end tests against a real API (approve, reject, stop all, suspend one) and an axe-core accessibility pass on every screen, a phone-width check and a keyboard check | 13.7.6, 13.7.7 |
+
+The policy form only opens documents it can represent completely (Policy documents whose rules match on resources, optionally scoped by role). Anything else stays in YAML mode, so the form never drops part of a policy.
 
 ## 5. Security rules in the code
 

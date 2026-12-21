@@ -9,6 +9,7 @@ import { Shell } from "./components/Shell";
 import { ToastProvider } from "./components/Toast";
 import { LiveProvider } from "./live/LiveProvider";
 import { ActivityPage } from "./pages/Activity";
+import { AgentDetailPage } from "./pages/AgentDetail";
 import { AgentsPage } from "./pages/Agents";
 import { ApprovalsPage } from "./pages/Approvals";
 import { AuditPage } from "./pages/Audit";
@@ -16,6 +17,7 @@ import { CostsPage, NotFoundPage } from "./pages/Costs";
 import { LoginPage } from "./pages/Login";
 import { OverviewPage } from "./pages/Overview";
 import { PoliciesPage } from "./pages/Policies";
+import { PolicyEditorPage } from "./pages/PolicyEditor";
 import { RiskPage } from "./pages/Risk";
 
 export function makeQueryClient(): QueryClient {
@@ -57,9 +59,10 @@ export function AppRoutes() {
         <Route path="activity" element={<ActivityPage />} />
         <Route path="activity/:actionId" element={<ActivityPage />} />
         <Route path="agents" element={<AgentsPage />} />
-        <Route path="agents/:agentId" element={<AgentsPage />} />
+        <Route path="agents/:agentId" element={<AgentDetailPage />} />
         <Route path="policies" element={<PoliciesPage />} />
-        <Route path="policies/:policyId" element={<PoliciesPage />} />
+        <Route path="policies/new" element={<PolicyEditorPage />} />
+        <Route path="policies/:policyId" element={<PolicyEditorPage />} />
         <Route path="risk" element={<RiskPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="costs" element={<CostsPage />} />
