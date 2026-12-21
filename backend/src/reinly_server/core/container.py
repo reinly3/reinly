@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from reinly_server.core.config import Settings
 from reinly_server.core.db import create_engine, create_session_factory
-from reinly_server.core.redis_client import create_redis, ping
+from reinly_server.core.redis_client import create_redis, create_stream_redis, ping
 from reinly_server.core.security import Security
 
 if TYPE_CHECKING:
@@ -40,6 +40,7 @@ class Container:
     engine: AsyncEngine | None = None
     session_factory: async_sessionmaker[AsyncSession] | None = None
     redis: Redis | None = None
+    stream_redis: Redis | None = None  # blocking stream reads for SSE (create_stream_redis)
     readiness_checks: dict[str, ReadinessCheck] = field(default_factory=dict)
     evaluator: Evaluator | None = None  # None: the decision engine (Phase 8); tests replace it
     _security: Security | None = field(default=None, init=False, repr=False)
@@ -92,6 +93,7 @@ class Container:
             engine=engine,
             session_factory=create_session_factory(engine),
             redis=redis,
+            stream_redis=create_stream_redis(settings),
         )
         container.readiness_checks = {
             "database": container._check_database,
@@ -114,5 +116,7 @@ class Container:
     async def aclose(self) -> None:
         if self.redis is not None:
             await self.redis.aclose()
+        if self.stream_redis is not None:
+            await self.stream_redis.aclose()
         if self.engine is not None:
             await self.engine.dispose()
