@@ -2,6 +2,7 @@
 
 from reinly_server.actions.models import Action, Execution
 from reinly_server.agents.models import Agent, AgentCredential
+from reinly_server.analytics.models import AlertEvent, AlertRule, AnalyticsRefresh, ReportRun
 from reinly_server.approvals.models import Approval, ApprovalDecision
 from reinly_server.audit.models import AuditChainHead, AuditCheckpoint, AuditLog
 from reinly_server.auth.models import User, UserSession
@@ -27,6 +28,9 @@ __all__ = [
     "AgentBudget",
     "AgentCredential",
     "AgentRole",
+    "AlertEvent",
+    "AlertRule",
+    "AnalyticsRefresh",
     "Approval",
     "ApprovalDecision",
     "AuditChainHead",
@@ -43,6 +47,7 @@ __all__ = [
     "PolicyDocument",
     "PolicyDocumentVersion",
     "PolicySetVersion",
+    "ReportRun",
     "ResourceLabel",
     "RiskConfigVersion",
     "Target",

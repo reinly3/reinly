@@ -18,6 +18,7 @@ from opentelemetry.sdk.trace.export import SpanExporter
 from reinly_server import __version__
 from reinly_server.actions.router import router as actions_router
 from reinly_server.agents.router import router as agents_router
+from reinly_server.analytics.router import router as analytics_router
 from reinly_server.approvals.router import router as approvals_router
 from reinly_server.audit.router import router as audit_router
 from reinly_server.auth.router import router as auth_router
@@ -106,4 +107,5 @@ def create_app(
     app.include_router(events_router)
     app.include_router(dashboard_router)
     app.include_router(costs_router)
+    app.include_router(analytics_router)
     return app

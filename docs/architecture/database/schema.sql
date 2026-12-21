@@ -534,6 +534,65 @@ CREATE TABLE reinly.budget_alerts (      -- one row per agent, period, level: ea
 );
 CREATE INDEX ix_budget_alerts_unsent ON reinly.budget_alerts (created_at) WHERE notified_at IS NULL;
 
+-- ===================================================================== analytics (Phase 16, migration 0012)
+CREATE INDEX ix_decisions_tenant_id_decided_at ON reinly.decisions (tenant_id, decided_at);
+CREATE INDEX ix_approvals_tenant_id_created_at ON reinly.approvals (tenant_id, created_at);
+
+-- Decisions per tenant, agent, UTC day and category. Refreshed CONCURRENTLY by a worker (needs
+-- the view's owner: the role that ran the migration). Today is always counted live.
+CREATE MATERIALIZED VIEW reinly.analytics_risk_daily AS
+SELECT d.tenant_id, a.agent_id, (d.decided_at AT TIME ZONE 'UTC')::date AS day, d.category,
+       count(*)::bigint AS actions, sum(d.risk_score)::bigint AS score_sum,
+       max(d.risk_score)::smallint AS score_max
+  FROM reinly.decisions d JOIN reinly.actions a ON a.id = d.action_id
+ GROUP BY d.tenant_id, a.agent_id, (d.decided_at AT TIME ZONE 'UTC')::date, d.category
+WITH DATA;
+CREATE UNIQUE INDEX ux_analytics_risk_daily ON reinly.analytics_risk_daily (tenant_id, agent_id, day, category);
+
+CREATE TABLE reinly.analytics_refresh (    -- when each rollup was last refreshed
+  name         text PRIMARY KEY,
+  refreshed_at timestamptz NOT NULL
+);
+
+CREATE TABLE reinly.alert_rules (          -- thresholds on governance metrics (16.5)
+  id               text PRIMARY KEY CHECK (id ~ '^alr_[0-9A-HJKMNP-TV-Z]{26}$'),
+  tenant_id        text NOT NULL REFERENCES reinly.tenants (id),
+  name             text NOT NULL,
+  metric           text NOT NULL CHECK (metric IN ('action_count', 'blocked_count', 'high_risk_count',
+                     'avg_risk_score', 'pending_approvals', 'oldest_pending_approval_minutes',
+                     'cost_usd', 'anomalies')),
+  agent_id         text REFERENCES reinly.agents (id),       -- NULL: all agents
+  threshold        numeric(14, 4) NOT NULL CHECK (threshold >= 0),
+  window_minutes   integer NOT NULL DEFAULT 60 CHECK (window_minutes BETWEEN 5 AND 10080),
+  cooldown_minutes integer NOT NULL DEFAULT 60 CHECK (cooldown_minutes BETWEEN 5 AND 10080),
+  enabled          boolean NOT NULL DEFAULT true,
+  created_by       text NOT NULL REFERENCES reinly.users (id),
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  last_fired_at    timestamptz,
+  UNIQUE (tenant_id, name)
+);
+
+CREATE TABLE reinly.alert_events (         -- one row per firing; sent once to the webhook
+  id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tenant_id   text NOT NULL REFERENCES reinly.tenants (id),
+  rule_id     text NOT NULL REFERENCES reinly.alert_rules (id) ON DELETE CASCADE,
+  value       numeric(20, 4) NOT NULL,
+  threshold   numeric(14, 4) NOT NULL,
+  detail      jsonb NOT NULL DEFAULT '{}'::jsonb,
+  fired_at    timestamptz NOT NULL DEFAULT now(),
+  notified_at timestamptz
+);
+CREATE INDEX ix_alert_events_tenant_id_fired_at ON reinly.alert_events (tenant_id, fired_at);
+CREATE INDEX ix_alert_events_unsent ON reinly.alert_events (fired_at) WHERE notified_at IS NULL;
+
+CREATE TABLE reinly.report_runs (          -- weekly summary sent (or nothing to send) per ISO week
+  tenant_id text NOT NULL REFERENCES reinly.tenants (id),
+  week      text NOT NULL CHECK (week ~ '^[0-9]{4}-W[0-9]{2}$'),
+  sent_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, week)
+);
+
 -- ===================================================================== gateway schema (data plane)
 CREATE TABLE gateway.credentials (
   id             text PRIMARY KEY CHECK (id ~ '^crd_[0-9A-HJKMNP-TV-Z]{26}$'),

@@ -10,6 +10,8 @@
 * **Approval notifier** (9.13): sends the approval webhook, if one is configured.
 * **Budget sweep and notifier** (15.7, 15.14): checks budgets of agents with fresh usage
   (including usage the gateway recorded) and sends new budget alerts to the same webhook.
+* **Analytics** (16.5, 16.6, 16.10): evaluates alert rules, sends fired alerts and last week's
+  summary report to the webhook, and refreshes the daily risk rollup.
 
 Several API replicas can run these at once: the sealer takes a per-tenant advisory lock and
 the relay uses ``SKIP LOCKED``. A failing pass is logged and retried on the next tick; none
@@ -26,6 +28,9 @@ from collections.abc import Awaitable, Callable
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from reinly_server.analytics.alerts import evaluate_alerts, notify_alerts
+from reinly_server.analytics.reports import send_weekly_reports
+from reinly_server.analytics.service import refresh_rollups
 from reinly_server.approvals.notify import notify_pending
 from reinly_server.approvals.service import ApprovalService
 from reinly_server.audit.chain import seal_all
@@ -67,6 +72,12 @@ async def ensure_partitions(container: Container) -> int:
 async def sweep_approvals(factory: async_sessionmaker[AsyncSession]) -> int:
     async with factory() as session, session.begin():
         return await ApprovalService(session).expire_due()
+
+
+async def refresh_analytics(factory: async_sessionmaker[AsyncSession]) -> bool:
+    async with factory() as session, session.begin():
+        await refresh_rollups(session)
+    return True
 
 
 class Workers:
@@ -119,10 +130,28 @@ class Workers:
                 "budget-notifier", settings.approval_notify_interval_ms / 1000, budget_alerts
             )
 
+            async def alert_notify() -> object:
+                return await notify_alerts(factory, settings)
+
+            async def weekly() -> object:
+                return await send_weekly_reports(factory, settings)
+
+            self._spawn("alert-notifier", settings.approval_notify_interval_ms / 1000, alert_notify)
+            self._spawn("weekly-report", settings.weekly_report_check_interval_ms / 1000, weekly)
+
         async def budgets() -> object:
             return await sweep_budgets(container)
 
         self._spawn("budget-sweep", settings.budget_check_interval_ms / 1000, budgets)
+
+        async def alerts() -> object:
+            return await evaluate_alerts(factory)
+
+        async def rollups() -> object:
+            return await refresh_analytics(factory)
+
+        self._spawn("alert-rules", settings.alert_check_interval_ms / 1000, alerts)
+        self._spawn("analytics-rollup", settings.analytics_refresh_interval_ms / 1000, rollups)
 
     def _spawn(self, name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
         self.tasks.append(asyncio.create_task(_loop(name, interval_s, step), name=name))

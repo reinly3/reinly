@@ -38,6 +38,7 @@ class Approval(IdModel):
         CheckConstraint("required_approvals BETWEEN 1 AND 3", name="required_approvals_range"),
         CheckConstraint("expires_at > created_at", name="expiry_after_creation"),
         UniqueConstraint("action_id"),
+        Index("ix_approvals_tenant_id_created_at", "tenant_id", "created_at"),
         Index(
             "ix_approvals_pending",
             "tenant_id",
