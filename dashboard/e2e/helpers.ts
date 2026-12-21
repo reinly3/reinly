@@ -68,3 +68,14 @@ export async function go(page: Page, path: string): Promise<void> {
   }, path);
   await expect(page.getByRole("heading", { name: "Sign in to Reinly" })).toHaveCount(0);
 }
+
+/**
+ * The pending-approvals row for this agent. Waits for that page first: the overview also lists
+ * waiting approvals, and agent names can share a prefix, so match the cell exactly.
+ */
+export async function approvalRow(page: Page, agentName: string) {
+  await expect(page.getByRole("heading", { level: 1, name: "Pending approvals" })).toBeVisible();
+  const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: agentName, exact: true }) });
+  await expect(row).toHaveCount(1);
+  return row;
+}
