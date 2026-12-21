@@ -76,6 +76,8 @@ export function Shell() {
         <div className="group">Governance</div>
         <NavLink to="/policies">Policies and roles</NavLink>
         <NavLink to="/risk">Risk monitoring</NavLink>
+        <NavLink to="/insights">Insights</NavLink>
+        <NavLink to="/alerts">Alerts</NavLink>
         {can.readAudit(user.role) && <NavLink to="/audit">Audit log</NavLink>}
         <NavLink to="/costs">Costs</NavLink>
       </nav>

@@ -905,6 +905,203 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytics/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Risk categories per UTC day and per agent
+         * @description Days before today come from a rollup refreshed every few minutes (`rollup_refreshed_at`); today is counted live. Answers are cached for up to 30 seconds.
+         */
+        get: operations["getRiskDistribution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/top-risks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agents and targets with the most high-risk and prohibited actions */
+        get: operations["getTopRisks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Why actions were blocked, and what happened to flagged approvals
+         * @description `by_rule` counts enforcing deny rules only (audit-mode matches block nothing). To list the actions themselves use `GET /v1/actions?status=blocked`.
+         */
+        get: operations["getBlockedSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agents whose action rate or average risk is far above their own baseline */
+        get: operations["listAnomalies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approval volumes, outcomes and response times */
+        get: operations["getApprovalStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Most-matched policy rules, and rules in force that never matched */
+        get: operations["getPolicyEffectiveness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/risk-tuning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Risk weight tuning suggestions, from what reviewers decided (never applied automatically) */
+        get: operations["getRiskTuning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/reports/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Weekly summary report for one ISO week (UTC), as JSON or Markdown */
+        get: operations["getWeeklyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/alert-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List alert rules */
+        get: operations["listAlertRules"];
+        put?: never;
+        /** Create an alert rule */
+        post: operations["createAlertRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/alert-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an alert rule and its history */
+        delete: operations["deleteAlertRule"];
+        options?: never;
+        head?: never;
+        /** Change an alert rule */
+        patch: operations["updateAlertRule"];
+        trace?: never;
+    };
+    "/v1/alert-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recently fired alerts, newest first */
+        get: operations["listAlertEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1475,6 +1672,239 @@ export interface components {
             updated_at: string;
             spent_today_usd: components["schemas"]["Usd"];
             spent_this_month_usd: components["schemas"]["Usd"];
+        };
+        CategoryCounts: {
+            LOW: number;
+            MEDIUM: number;
+            HIGH: number;
+            PROHIBITED: number;
+            actions: number;
+            /** @description Average risk score; null with no actions */
+            avg_score: number | null;
+        };
+        RiskDistribution: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: date-time */
+            rollup_refreshed_at: string | null;
+            /** @description One entry per day in the range, including days with no actions */
+            days: (components["schemas"]["CategoryCounts"] & {
+                /** Format: date */
+                date: string;
+            })[];
+            /** @description Agents with actions in the range, most high + prohibited first */
+            agents: (components["schemas"]["CategoryCounts"] & {
+                agent_id: components["schemas"]["AgentId"];
+                name: string;
+                max_score: number;
+            })[];
+        };
+        TopRisks: {
+            agents: {
+                agent_id: components["schemas"]["AgentId"];
+                name: string;
+                actions: number;
+                high: number;
+                prohibited: number;
+                avg_score: number;
+                max_score: number;
+            }[];
+            targets: {
+                resource: string;
+                actions: number;
+                high: number;
+                prohibited: number;
+                avg_score: number;
+                /** @description Distinct agents that touched it */
+                agents: number;
+            }[];
+        };
+        BlockedSummary: {
+            blocked: number;
+            by_reason: {
+                reason_code: string | null;
+                count: number;
+            }[];
+            by_rule: {
+                policy: string | null;
+                rule_id: string | null;
+                count: number;
+            }[];
+            by_agent: {
+                agent_id: components["schemas"]["AgentId"];
+                name: string;
+                count: number;
+            }[];
+            /** @description Flagged (HIGH) approvals created in the range, by status */
+            flagged_approvals: {
+                [key: string]: number;
+            };
+        };
+        AnomalyList: {
+            window_minutes: number;
+            baseline_days: number;
+            data: {
+                agent_id: components["schemas"]["AgentId"];
+                name: string;
+                /** @enum {string} */
+                kind: "rate" | "risk";
+                /** @description rate: actions in the window; risk: average score */
+                current: number;
+                /** @description rate: mean actions per window; risk: average score */
+                baseline: number;
+                detail: string;
+            }[];
+        };
+        ApprovalStats: {
+            total: number;
+            approved: number;
+            rejected: number;
+            expired: number;
+            cancelled: number;
+            pending: number;
+            /** @description approved / (approved + rejected) */
+            approve_rate: number | null;
+            response_minutes: {
+                p50: number | null;
+                p90: number | null;
+                mean: number | null;
+            };
+            by_category: {
+                category: components["schemas"]["Category"];
+                flagged: boolean;
+                approved: number;
+                rejected: number;
+                expired: number;
+                /** @description Pending or cancelled */
+                other: number;
+            }[];
+            by_approver: {
+                user_id: string;
+                /** @description The reviewer's display name */
+                name: string;
+                approved: number;
+                rejected: number;
+                median_minutes: number | null;
+            }[];
+        };
+        PolicyEffectiveness: {
+            decisions: number;
+            rules: {
+                policy: string | null;
+                rule_id: string | null;
+                effect: string | null;
+                enforcement: string | null;
+                matches: number;
+                /** Format: date-time */
+                last_matched_at: string | null;
+            }[];
+            /** @description Rules in the current policy set with no match in the range */
+            never_triggered: {
+                policy: string;
+                rule_id: string;
+                effect: string | null;
+                enforcement: string | null;
+            }[];
+        };
+        RiskTuning: {
+            decisions: number;
+            suggestions: {
+                /** @enum {string} */
+                kind: "lower_weight" | "raise_weight" | "never_fired" | "medium_threshold";
+                rule_id: string | null;
+                approved: number;
+                rejected: number;
+                message: string;
+            }[];
+        };
+        WeeklyReport: {
+            week: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            actions: number;
+            by_status: {
+                [key: string]: number;
+            };
+            by_category: {
+                LOW: number;
+                MEDIUM: number;
+                HIGH: number;
+                PROHIBITED: number;
+            };
+            approvals: components["schemas"]["ApprovalStats"];
+            top: components["schemas"]["TopRisks"];
+            blocked: components["schemas"]["BlockedSummary"];
+            cost_usd: string;
+            alerts_fired: number;
+        };
+        /**
+         * @description Counts and cost are over the rule's window; pending approvals and their age are now; anomalies uses the window as the anomaly window.
+         * @enum {string}
+         */
+        AlertMetric: "action_count" | "blocked_count" | "high_risk_count" | "avg_risk_score" | "pending_approvals" | "oldest_pending_approval_minutes" | "cost_usd" | "anomalies";
+        AlertRuleCreate: {
+            name: string;
+            metric: components["schemas"]["AlertMetric"];
+            /** @description Scope to one agent (default: all agents) */
+            agent_id?: components["schemas"]["AgentId"] | null;
+            /** @description Fires when the value is at or above this */
+            threshold: number;
+            /** @default 60 */
+            window_minutes: number;
+            /** @default 60 */
+            cooldown_minutes: number;
+            /** @default true */
+            enabled: boolean;
+        };
+        AlertRuleUpdate: {
+            name?: string;
+            threshold?: number;
+            window_minutes?: number;
+            cooldown_minutes?: number;
+            enabled?: boolean;
+        };
+        AlertRule: {
+            id: string;
+            name: string;
+            metric: components["schemas"]["AlertMetric"];
+            agent_id: components["schemas"]["AgentId"] | null;
+            /** @description Decimal as a string */
+            threshold: string;
+            window_minutes: number;
+            cooldown_minutes: number;
+            enabled: boolean;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: date-time */
+            last_fired_at: string | null;
+        };
+        AlertRuleList: {
+            data: components["schemas"]["AlertRule"][];
+        };
+        AlertEvent: {
+            id: number;
+            rule_id: string;
+            rule_name: string;
+            value: string;
+            threshold: string;
+            detail: Record<string, never>;
+            /** Format: date-time */
+            fired_at: string;
+            /**
+             * Format: date-time
+             * @description When the webhook accepted it
+             */
+            notified_at: string | null;
+        };
+        AlertEventList: {
+            data: components["schemas"]["AlertEvent"][];
         };
         Health: {
             /** @enum {string} */
@@ -2084,6 +2514,10 @@ export interface components {
         };
     };
     parameters: {
+        /** @description First UTC day (inclusive). Default: 29 days before `to` */
+        AnalyticsFrom: string;
+        /** @description Last UTC day (inclusive). Default: today. At most 366 days. */
+        AnalyticsTo: string;
         Limit: number;
         Cursor: string;
         ActionIdPath: components["schemas"]["ActionId"];
@@ -3893,6 +4327,338 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+        };
+    };
+    getRiskDistribution: {
+        parameters: {
+            query?: {
+                /** @description First UTC day (inclusive). Default: 29 days before `to` */
+                from?: components["parameters"]["AnalyticsFrom"];
+                /** @description Last UTC day (inclusive). Default: today. At most 366 days. */
+                to?: components["parameters"]["AnalyticsTo"];
+                agent_id?: components["schemas"]["AgentId"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Distribution */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskDistribution"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getTopRisks: {
+        parameters: {
+            query?: {
+                /** @description First UTC day (inclusive). Default: 29 days before `to` */
+                from?: components["parameters"]["AnalyticsFrom"];
+                /** @description Last UTC day (inclusive). Default: today. At most 366 days. */
+                to?: components["parameters"]["AnalyticsTo"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Top risks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopRisks"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getBlockedSummary: {
+        parameters: {
+            query?: {
+                /** @description First UTC day (inclusive). Default: 29 days before `to` */
+                from?: components["parameters"]["AnalyticsFrom"];
+                /** @description Last UTC day (inclusive). Default: today. At most 366 days. */
+                to?: components["parameters"]["AnalyticsTo"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedSummary"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listAnomalies: {
+        parameters: {
+            query?: {
+                window_minutes?: number;
+                baseline_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Anomalies */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyList"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getApprovalStats: {
+        parameters: {
+            query?: {
+                /** @description First UTC day (inclusive). Default: 29 days before `to` */
+                from?: components["parameters"]["AnalyticsFrom"];
+                /** @description Last UTC day (inclusive). Default: today. At most 366 days. */
+                to?: components["parameters"]["AnalyticsTo"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Approval statistics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalStats"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getPolicyEffectiveness: {
+        parameters: {
+            query?: {
+                /** @description First UTC day (inclusive). Default: 29 days before `to` */
+                from?: components["parameters"]["AnalyticsFrom"];
+                /** @description Last UTC day (inclusive). Default: today. At most 366 days. */
+                to?: components["parameters"]["AnalyticsTo"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Policy effectiveness */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyEffectiveness"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getRiskTuning: {
+        parameters: {
+            query?: {
+                /** @description First UTC day (inclusive). Default: 29 days before `to` */
+                from?: components["parameters"]["AnalyticsFrom"];
+                /** @description Last UTC day (inclusive). Default: today. At most 366 days. */
+                to?: components["parameters"]["AnalyticsTo"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suggestions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskTuning"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getWeeklyReport: {
+        parameters: {
+            query?: {
+                /** @description Default: last week */
+                week?: string;
+                format?: "json" | "markdown";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyReport"];
+                    "text/markdown": string;
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listAlertRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertRuleList"];
+                };
+            };
+        };
+    };
+    createAlertRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertRuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertRule"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    deleteAlertRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateAlertRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertRuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertRule"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listAlertEvents: {
+        parameters: {
+            query?: {
+                limit?: number;
+                rule_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fired alerts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertEventList"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
         };
     };
 }

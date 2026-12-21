@@ -38,6 +38,7 @@ class DecisionRecord(IdModel):
         ),
         UniqueConstraint("action_id"),
         Index("ix_decisions_tenant_category", "tenant_id", "category", "decided_at"),
+        Index("ix_decisions_tenant_id_decided_at", "tenant_id", "decided_at"),
     )
 
     tenant_id: Mapped[str] = mapped_column(Text, ForeignKey("tenants.id"), nullable=False)

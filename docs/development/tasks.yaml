@@ -2630,7 +2630,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.2'
   title: POST /usage endpoint and SDK helper to report LLM usage
@@ -2639,7 +2639,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.3'
   title: Pricing table for major models, admin-editable
@@ -2648,7 +2648,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.4'
   title: Automatic cost calculation from tokens and pricing
@@ -2657,7 +2657,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.5'
   title: Track costs of governed API calls via gateway
@@ -2666,7 +2666,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.6'
   title: Per-agent, per-day and overall aggregations
@@ -2675,7 +2675,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.7'
   title: Budget limits per agent with alert and optional auto-suspend
@@ -2684,7 +2684,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.8'
   title: 'Cost dashboard page: totals, per-agent breakdown, trend chart'
@@ -2693,7 +2693,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.9'
   title: Wire cost card into the overview page
@@ -2702,7 +2702,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.10'
   title: Cost export (CSV)
@@ -2711,7 +2711,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.11'
   title: LangChain callback integration for automatic token capture
@@ -2720,7 +2720,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.12'
   title: Tests for cost accuracy
@@ -2729,7 +2729,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.13'
   title: Cost API documentation
@@ -2738,7 +2738,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '15.14'
   title: Budget alert notifications (email/webhook)
@@ -2747,7 +2747,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 88
 - id: '16.1'
   title: Risk distribution over time and per agent
@@ -2756,8 +2756,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.2'
   title: Top risky agents and top risky targets
   phase: 16
@@ -2765,8 +2765,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.3'
   title: Blocked and flagged action explorer
   phase: 16
@@ -2774,8 +2774,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.4'
   title: 'Anomaly detection: sudden spikes in rate or risk per agent'
   phase: 16
@@ -2783,8 +2783,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.5'
   title: Alerting rules engine (thresholds to notifications)
   phase: 16
@@ -2792,8 +2792,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.6'
   title: Scheduled report generation (weekly summary email)
   phase: 16
@@ -2801,8 +2801,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.7'
   title: 'Approval analytics: response time, approve/reject ratios'
   phase: 16
@@ -2810,8 +2810,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.8'
   title: Policy effectiveness view (most-triggered policies, never-triggered policies)
   phase: 16
@@ -2819,8 +2819,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.9'
   title: Risk weight tuning suggestions from historical data
   phase: 16
@@ -2828,8 +2828,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.10'
   title: Analytics API and caching/materialized views
   phase: 16
@@ -2837,8 +2837,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.11'
   title: Dashboard performance tuning for large data volumes
   phase: 16
@@ -2846,8 +2846,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '16.12'
   title: Tests for analytics correctness
   phase: 16
@@ -2855,8 +2855,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 89
 - id: '17.1'
   title: CrewAI adapter
   phase: 17

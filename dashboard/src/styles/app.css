@@ -195,6 +195,18 @@ ul.err { margin: var(--space-2) 0; padding-left: var(--space-5); }
 .chart .bar.active { fill: var(--color-primary-hover); }
 .chart .hit { fill: transparent; cursor: default; }
 .chart .hit:focus-visible { outline: none; fill: var(--color-primary-subtle); }
+.chart .seg.s-LOW, .swatch.s-LOW { fill: var(--chart-risk-low); background: var(--chart-risk-low); }
+.chart .seg.s-MEDIUM, .swatch.s-MEDIUM { fill: var(--chart-risk-medium); background: var(--chart-risk-medium); }
+.chart .seg.s-HIGH, .swatch.s-HIGH { fill: var(--chart-risk-high); background: var(--chart-risk-high); }
+.chart .seg.s-PROHIBITED, .swatch.s-PROHIBITED { fill: var(--chart-risk-prohibited); background: var(--chart-risk-prohibited); }
+.chart .seg.active { filter: brightness(1.1); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; margin: 0 0 var(--space-2); padding: 0; font-size: var(--text-sm); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.tip-row { display: inline-flex; align-items: center; gap: 6px; }
+.range-tabs { display: inline-flex; gap: var(--space-1); }
+.range-tabs button[aria-pressed="true"] { background: var(--color-primary-subtle); border-color: var(--color-primary); }
+.suggestion { border-left: 3px solid var(--color-border-strong); padding: var(--space-1) var(--space-3); margin: 0 0 var(--space-2); }
 .chart-tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-2); padding: var(--space-1) var(--space-2); font-size: var(--text-sm); display: grid; gap: 2px; pointer-events: none; white-space: nowrap; }
 button.linkish { border: 0; background: none; padding: 0; color: var(--color-primary); text-decoration: underline; font-size: var(--text-sm); margin-top: var(--space-2); }
 .meter { height: 8px; background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: var(--radius-pill); overflow: hidden; margin-top: 4px; }

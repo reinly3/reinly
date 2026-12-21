@@ -16,7 +16,7 @@ ULID_LENGTH = 26
 PREFIXES = frozenset(
     {
         "ten", "usr", "ses", "agt", "key", "tgt", "rsl", "pol", "pdv", "psv", "rcv",
-        "act", "dec", "apr", "apd", "exe", "whk", "prc", "crd", "req",
+        "act", "dec", "apr", "apd", "exe", "whk", "prc", "crd", "req", "alr",
     }
 )  # fmt: skip
 _ID_RE = re.compile(r"^([a-z]{3})_([0-9A-HJKMNP-TV-Z]{26})$")

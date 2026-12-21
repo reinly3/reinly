@@ -35,6 +35,7 @@ tags:
   - { name: admin-auth, description: Dashboard login and users }
   - { name: dashboard, description: Metrics and live events }
   - { name: usage, description: LLM usage and costs (beta) }
+  - { name: analytics, description: Risk analytics, anomalies, alert rules and weekly reports }
   - { name: health, description: Liveness and readiness }
 
 paths:
@@ -1173,6 +1174,216 @@ paths:
         "200": { description: Ready, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
         "503": { description: Not ready, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } }
 
+  /v1/analytics/risk:
+    get:
+      tags: [analytics]
+      operationId: getRiskDistribution
+      summary: Risk categories per UTC day and per agent
+      description: Days before today come from a rollup refreshed every few minutes (`rollup_refreshed_at`); today is counted live. Answers are cached for up to 30 seconds.
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - $ref: "#/components/parameters/AnalyticsFrom"
+        - $ref: "#/components/parameters/AnalyticsTo"
+        - { name: agent_id, in: query, schema: { $ref: "#/components/schemas/AgentId" } }
+      responses:
+        "200":
+          description: Distribution
+          content: { application/json: { schema: { $ref: "#/components/schemas/RiskDistribution" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/analytics/top-risks:
+    get:
+      tags: [analytics]
+      operationId: getTopRisks
+      summary: Agents and targets with the most high-risk and prohibited actions
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - $ref: "#/components/parameters/AnalyticsFrom"
+        - $ref: "#/components/parameters/AnalyticsTo"
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+      responses:
+        "200":
+          description: Top risks
+          content: { application/json: { schema: { $ref: "#/components/schemas/TopRisks" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/analytics/blocked:
+    get:
+      tags: [analytics]
+      operationId: getBlockedSummary
+      summary: Why actions were blocked, and what happened to flagged approvals
+      description: "`by_rule` counts enforcing deny rules only (audit-mode matches block nothing). To list the actions themselves use `GET /v1/actions?status=blocked`."
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - $ref: "#/components/parameters/AnalyticsFrom"
+        - $ref: "#/components/parameters/AnalyticsTo"
+      responses:
+        "200":
+          description: Summary
+          content: { application/json: { schema: { $ref: "#/components/schemas/BlockedSummary" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/analytics/anomalies:
+    get:
+      tags: [analytics]
+      operationId: listAnomalies
+      summary: Agents whose action rate or average risk is far above their own baseline
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { name: window_minutes, in: query, schema: { type: integer, minimum: 5, maximum: 1440, default: 60 } }
+        - { name: baseline_days, in: query, schema: { type: integer, minimum: 1, maximum: 30, default: 7 } }
+      responses:
+        "200":
+          description: Anomalies
+          content: { application/json: { schema: { $ref: "#/components/schemas/AnomalyList" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/analytics/approvals:
+    get:
+      tags: [analytics]
+      operationId: getApprovalStats
+      summary: Approval volumes, outcomes and response times
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - $ref: "#/components/parameters/AnalyticsFrom"
+        - $ref: "#/components/parameters/AnalyticsTo"
+      responses:
+        "200":
+          description: Approval statistics
+          content: { application/json: { schema: { $ref: "#/components/schemas/ApprovalStats" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/analytics/policies:
+    get:
+      tags: [analytics]
+      operationId: getPolicyEffectiveness
+      summary: Most-matched policy rules, and rules in force that never matched
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - $ref: "#/components/parameters/AnalyticsFrom"
+        - $ref: "#/components/parameters/AnalyticsTo"
+      responses:
+        "200":
+          description: Policy effectiveness
+          content: { application/json: { schema: { $ref: "#/components/schemas/PolicyEffectiveness" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/analytics/risk-tuning:
+    get:
+      tags: [analytics]
+      operationId: getRiskTuning
+      summary: Risk weight tuning suggestions, from what reviewers decided (never applied automatically)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - $ref: "#/components/parameters/AnalyticsFrom"
+        - $ref: "#/components/parameters/AnalyticsTo"
+      responses:
+        "200":
+          description: Suggestions
+          content: { application/json: { schema: { $ref: "#/components/schemas/RiskTuning" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/analytics/reports/weekly:
+    get:
+      tags: [analytics]
+      operationId: getWeeklyReport
+      summary: Weekly summary report for one ISO week (UTC), as JSON or Markdown
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { name: week, in: query, schema: { type: string, pattern: "^[0-9]{4}-W[0-9]{2}$", example: "2026-W51" }, description: "Default: last week" }
+        - { name: format, in: query, schema: { type: string, enum: [json, markdown], default: json } }
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/WeeklyReport" } }
+            text/markdown: { schema: { type: string } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/alert-rules:
+    get:
+      tags: [analytics]
+      operationId: listAlertRules
+      summary: List alert rules
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      responses:
+        "200":
+          description: Rules
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlertRuleList" } } }
+    post:
+      tags: [analytics]
+      operationId: createAlertRule
+      summary: Create an alert rule
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AlertRuleCreate" } } }
+      responses:
+        "201":
+          description: Created
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlertRule" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/alert-rules/{rule_id}:
+    parameters:
+      - { name: rule_id, in: path, required: true, schema: { type: string, pattern: "^alr_[0-9A-HJKMNP-TV-Z]{26}$" } }
+    patch:
+      tags: [analytics]
+      operationId: updateAlertRule
+      summary: Change an alert rule
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AlertRuleUpdate" } } }
+      responses:
+        "200":
+          description: Updated
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlertRule" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [analytics]
+      operationId: deleteAlertRule
+      summary: Delete an alert rule and its history
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/alert-events:
+    get:
+      tags: [analytics]
+      operationId: listAlertEvents
+      summary: Recently fired alerts, newest first
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: rule_id, in: query, schema: { type: string, pattern: "^alr_[0-9A-HJKMNP-TV-Z]{26}$" } }
+      responses:
+        "200":
+          description: Fired alerts
+          content: { application/json: { schema: { $ref: "#/components/schemas/AlertEventList" } } }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
 components:
   securitySchemes:
     AgentApiKey:
@@ -1191,6 +1402,8 @@ components:
       description: Dashboard user access token (aud reinly-admin-api). Agent tokens are rejected on admin endpoints.
 
   parameters:
+    AnalyticsFrom: { name: from, in: query, schema: { type: string, format: date }, description: "First UTC day (inclusive). Default: 29 days before `to`" }
+    AnalyticsTo: { name: to, in: query, schema: { type: string, format: date }, description: "Last UTC day (inclusive). Default: today. At most 366 days." }
     Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
     Cursor: { name: cursor, in: query, schema: { type: string, maxLength: 512 } }
     ActionIdPath: { name: action_id, in: path, required: true, schema: { $ref: "#/components/schemas/ActionId" } }
@@ -1941,6 +2154,296 @@ components:
         spent_today_usd: { $ref: "#/components/schemas/Usd" }
         spent_this_month_usd: { $ref: "#/components/schemas/Usd" }
 
+    CategoryCounts:
+      type: object
+      required: [LOW, MEDIUM, HIGH, PROHIBITED, actions, avg_score]
+      properties:
+        LOW: { type: integer }
+        MEDIUM: { type: integer }
+        HIGH: { type: integer }
+        PROHIBITED: { type: integer }
+        actions: { type: integer }
+        avg_score: { type: [number, "null"], description: Average risk score; null with no actions }
+    RiskDistribution:
+      type: object
+      required: [from, to, rollup_refreshed_at, days, agents]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        rollup_refreshed_at: { type: [string, "null"], format: date-time }
+        days:
+          type: array
+          description: One entry per day in the range, including days with no actions
+          items:
+            allOf:
+              - $ref: "#/components/schemas/CategoryCounts"
+              - type: object
+                required: [date]
+                properties: { date: { type: string, format: date } }
+        agents:
+          type: array
+          description: Agents with actions in the range, most high + prohibited first
+          items:
+            allOf:
+              - $ref: "#/components/schemas/CategoryCounts"
+              - type: object
+                required: [agent_id, name, max_score]
+                properties:
+                  agent_id: { $ref: "#/components/schemas/AgentId" }
+                  name: { type: string }
+                  max_score: { type: integer }
+    TopRisks:
+      type: object
+      required: [agents, targets]
+      properties:
+        agents:
+          type: array
+          items:
+            type: object
+            required: [agent_id, name, actions, high, prohibited, avg_score, max_score]
+            properties:
+              agent_id: { $ref: "#/components/schemas/AgentId" }
+              name: { type: string }
+              actions: { type: integer }
+              high: { type: integer }
+              prohibited: { type: integer }
+              avg_score: { type: number }
+              max_score: { type: integer }
+        targets:
+          type: array
+          items:
+            type: object
+            required: [resource, actions, high, prohibited, avg_score, agents]
+            properties:
+              resource: { type: string }
+              actions: { type: integer }
+              high: { type: integer }
+              prohibited: { type: integer }
+              avg_score: { type: number }
+              agents: { type: integer, description: Distinct agents that touched it }
+    BlockedSummary:
+      type: object
+      required: [blocked, by_reason, by_rule, by_agent, flagged_approvals]
+      properties:
+        blocked: { type: integer }
+        by_reason:
+          type: array
+          items:
+            type: object
+            required: [reason_code, count]
+            properties:
+              reason_code: { type: [string, "null"] }
+              count: { type: integer }
+        by_rule:
+          type: array
+          items:
+            type: object
+            required: [policy, rule_id, count]
+            properties:
+              policy: { type: [string, "null"] }
+              rule_id: { type: [string, "null"] }
+              count: { type: integer }
+        by_agent:
+          type: array
+          items:
+            type: object
+            required: [agent_id, name, count]
+            properties:
+              agent_id: { $ref: "#/components/schemas/AgentId" }
+              name: { type: string }
+              count: { type: integer }
+        flagged_approvals:
+          type: object
+          description: Flagged (HIGH) approvals created in the range, by status
+          additionalProperties: { type: integer }
+    AnomalyList:
+      type: object
+      required: [window_minutes, baseline_days, data]
+      properties:
+        window_minutes: { type: integer }
+        baseline_days: { type: integer }
+        data:
+          type: array
+          items:
+            type: object
+            required: [agent_id, name, kind, current, baseline, detail]
+            properties:
+              agent_id: { $ref: "#/components/schemas/AgentId" }
+              name: { type: string }
+              kind: { type: string, enum: [rate, risk] }
+              current: { type: number, description: "rate: actions in the window; risk: average score" }
+              baseline: { type: number, description: "rate: mean actions per window; risk: average score" }
+              detail: { type: string }
+    ApprovalStats:
+      type: object
+      required: [total, approved, rejected, expired, cancelled, pending, approve_rate, response_minutes, by_category, by_approver]
+      properties:
+        total: { type: integer }
+        approved: { type: integer }
+        rejected: { type: integer }
+        expired: { type: integer }
+        cancelled: { type: integer }
+        pending: { type: integer }
+        approve_rate: { type: [number, "null"], description: "approved / (approved + rejected)" }
+        response_minutes:
+          type: object
+          required: [p50, p90, mean]
+          properties:
+            p50: { type: [number, "null"] }
+            p90: { type: [number, "null"] }
+            mean: { type: [number, "null"] }
+        by_category:
+          type: array
+          items:
+            type: object
+            required: [category, flagged, approved, rejected, expired, other]
+            properties:
+              category: { $ref: "#/components/schemas/Category" }
+              flagged: { type: boolean }
+              approved: { type: integer }
+              rejected: { type: integer }
+              expired: { type: integer }
+              other: { type: integer, description: Pending or cancelled }
+        by_approver:
+          type: array
+          items:
+            type: object
+            required: [user_id, name, approved, rejected, median_minutes]
+            properties:
+              user_id: { type: string }
+              name: { type: string, description: The reviewer's display name }
+              approved: { type: integer }
+              rejected: { type: integer }
+              median_minutes: { type: [number, "null"] }
+    PolicyEffectiveness:
+      type: object
+      required: [decisions, rules, never_triggered]
+      properties:
+        decisions: { type: integer }
+        rules:
+          type: array
+          items:
+            type: object
+            required: [policy, rule_id, effect, enforcement, matches, last_matched_at]
+            properties:
+              policy: { type: [string, "null"] }
+              rule_id: { type: [string, "null"] }
+              effect: { type: [string, "null"] }
+              enforcement: { type: [string, "null"] }
+              matches: { type: integer }
+              last_matched_at: { type: [string, "null"], format: date-time }
+        never_triggered:
+          type: array
+          description: Rules in the current policy set with no match in the range
+          items:
+            type: object
+            required: [policy, rule_id, effect, enforcement]
+            properties:
+              policy: { type: string }
+              rule_id: { type: string }
+              effect: { type: [string, "null"] }
+              enforcement: { type: [string, "null"] }
+    RiskTuning:
+      type: object
+      required: [decisions, suggestions]
+      properties:
+        decisions: { type: integer }
+        suggestions:
+          type: array
+          items:
+            type: object
+            required: [kind, rule_id, approved, rejected, message]
+            properties:
+              kind: { type: string, enum: [lower_weight, raise_weight, never_fired, medium_threshold] }
+              rule_id: { type: [string, "null"] }
+              approved: { type: integer }
+              rejected: { type: integer }
+              message: { type: string }
+    WeeklyReport:
+      type: object
+      required: [week, from, to, actions, by_status, by_category, approvals, top, blocked, cost_usd, alerts_fired]
+      properties:
+        week: { type: string, pattern: "^[0-9]{4}-W[0-9]{2}$" }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        actions: { type: integer }
+        by_status: { type: object, additionalProperties: { type: integer } }
+        by_category:
+          type: object
+          required: [LOW, MEDIUM, HIGH, PROHIBITED]
+          properties:
+            LOW: { type: integer }
+            MEDIUM: { type: integer }
+            HIGH: { type: integer }
+            PROHIBITED: { type: integer }
+        approvals: { $ref: "#/components/schemas/ApprovalStats" }
+        top: { $ref: "#/components/schemas/TopRisks" }
+        blocked: { $ref: "#/components/schemas/BlockedSummary" }
+        cost_usd: { type: string, pattern: "^[0-9]+\\.[0-9]{2}$" }
+        alerts_fired: { type: integer }
+    AlertMetric:
+      type: string
+      enum: [action_count, blocked_count, high_risk_count, avg_risk_score, pending_approvals, oldest_pending_approval_minutes, cost_usd, anomalies]
+      description: "Counts and cost are over the rule's window; pending approvals and their age are now; anomalies uses the window as the anomaly window."
+    AlertRuleCreate:
+      type: object
+      additionalProperties: false
+      required: [name, metric, threshold]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        metric: { $ref: "#/components/schemas/AlertMetric" }
+        agent_id: { oneOf: [ { $ref: "#/components/schemas/AgentId" }, { type: "null" } ], description: "Scope to one agent (default: all agents)" }
+        threshold: { type: number, exclusiveMinimum: 0, maximum: 9999999999, description: Fires when the value is at or above this }
+        window_minutes: { type: integer, minimum: 5, maximum: 10080, default: 60 }
+        cooldown_minutes: { type: integer, minimum: 5, maximum: 10080, default: 60 }
+        enabled: { type: boolean, default: true }
+    AlertRuleUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        threshold: { type: number, exclusiveMinimum: 0, maximum: 9999999999 }
+        window_minutes: { type: integer, minimum: 5, maximum: 10080 }
+        cooldown_minutes: { type: integer, minimum: 5, maximum: 10080 }
+        enabled: { type: boolean }
+    AlertRule:
+      type: object
+      required: [id, name, metric, agent_id, threshold, window_minutes, cooldown_minutes, enabled, created_by, created_at, updated_at, last_fired_at]
+      properties:
+        id: { type: string, pattern: "^alr_[0-9A-HJKMNP-TV-Z]{26}$" }
+        name: { type: string }
+        metric: { $ref: "#/components/schemas/AlertMetric" }
+        agent_id: { oneOf: [ { $ref: "#/components/schemas/AgentId" }, { type: "null" } ] }
+        threshold: { type: string, description: Decimal as a string }
+        window_minutes: { type: integer }
+        cooldown_minutes: { type: integer }
+        enabled: { type: boolean }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        last_fired_at: { type: [string, "null"], format: date-time }
+    AlertRuleList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AlertRule" } }
+    AlertEvent:
+      type: object
+      required: [id, rule_id, rule_name, value, threshold, detail, fired_at, notified_at]
+      properties:
+        id: { type: integer }
+        rule_id: { type: string }
+        rule_name: { type: string }
+        value: { type: string }
+        threshold: { type: string }
+        detail: { type: object }
+        fired_at: { type: string, format: date-time }
+        notified_at: { type: [string, "null"], format: date-time, description: When the webhook accepted it }
+    AlertEventList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AlertEvent" } }
     Health:
       type: object
       required: [status]

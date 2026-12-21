@@ -1,5 +1,5 @@
 /** React Query hooks over the typed client. Keys match LiveProvider.queriesFor. */
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useSession } from "../auth/SessionProvider";
 import { ok } from "./client";
@@ -353,5 +353,145 @@ export function useDeleteBudget(agentId: string) {
   return useMutation({
     mutationFn: () => ok(api.DELETE("/v1/agents/{agent_id}/budget", { params: { path: { agent_id: agentId } } })),
     onSettled: () => void client.invalidateQueries({ queryKey: ["agent", agentId] }),
+  });
+}
+
+/** Live activity with "Load more" (16.11): pages of 50 via the list cursor. */
+export function useActionPages(filters: ActionFilters, pageSize = 50) {
+  const { api } = useSession();
+  return useInfiniteQuery({
+    queryKey: ["actions", "pages", filters, pageSize],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      ok(
+        api.GET("/v1/actions", {
+          params: {
+            query: {
+              limit: pageSize,
+              cursor: pageParam,
+              agent_id: filters.agent_id || undefined,
+              status: filters.status?.length ? filters.status : undefined,
+              category: filters.category?.length ? filters.category : undefined,
+              q: filters.q?.trim() || undefined,
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// ------------------------------------------------------------------ analytics (Phase 16)
+
+export interface DayRange {
+  from: string;
+  to: string;
+}
+
+export function useRiskDistribution(range: DayRange) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["analytics", "risk", range],
+    queryFn: () => ok(api.GET("/v1/analytics/risk", { params: { query: range } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useTopRisks(range: DayRange) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["analytics", "top", range],
+    queryFn: () => ok(api.GET("/v1/analytics/top-risks", { params: { query: { ...range, limit: 10 } } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useBlockedSummary(range: DayRange) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["analytics", "blocked", range],
+    queryFn: () => ok(api.GET("/v1/analytics/blocked", { params: { query: range } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAnomalies() {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["analytics", "anomalies"],
+    queryFn: () => ok(api.GET("/v1/analytics/anomalies")),
+    refetchInterval: 60_000,
+  });
+}
+
+export function useApprovalStats(range: DayRange) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["analytics", "approvals", range],
+    queryFn: () => ok(api.GET("/v1/analytics/approvals", { params: { query: range } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePolicyEffectiveness(range: DayRange) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["analytics", "policies", range],
+    queryFn: () => ok(api.GET("/v1/analytics/policies", { params: { query: range } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useRiskTuning(range: DayRange) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["analytics", "tuning", range],
+    queryFn: () => ok(api.GET("/v1/analytics/risk-tuning", { params: { query: range } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export type AlertRule = Schemas["AlertRule"];
+export type AlertRuleCreate = Schemas["AlertRuleCreate"];
+
+export function useAlertRules() {
+  const { api } = useSession();
+  return useQuery({ queryKey: ["alerts", "rules"], queryFn: () => ok(api.GET("/v1/alert-rules")) });
+}
+
+export function useAlertEvents() {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["alerts", "events"],
+    queryFn: () => ok(api.GET("/v1/alert-events", { params: { query: { limit: 50 } } })),
+  });
+}
+
+export function useCreateAlertRule() {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AlertRuleCreate) => ok(api.POST("/v1/alert-rules", { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["alerts"] }),
+  });
+}
+
+export function useUpdateAlertRule() {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string } & Schemas["AlertRuleUpdate"]) =>
+      ok(api.PATCH("/v1/alert-rules/{rule_id}", { params: { path: { rule_id: id } }, body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["alerts"] }),
+  });
+}
+
+export function useDeleteAlertRule() {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => ok(api.DELETE("/v1/alert-rules/{rule_id}", { params: { path: { rule_id: id } } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["alerts"] }),
   });
 }
