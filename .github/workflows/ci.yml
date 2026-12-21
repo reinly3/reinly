@@ -126,6 +126,34 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 image \
             --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --no-progress reinly-api:ci
 
+  dashboard:
+    name: Dashboard (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Install (from the lockfile)
+        run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Type check (tsc)
+        run: npm run typecheck
+      - name: API types match the OpenAPI spec
+        run: npm run check:api
+      - name: Unit and component tests (Vitest)
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Audit dependencies (fail on high or critical)
+        run: npm audit --audit-level=high
+
   dependency-audit:
     name: Dependency audit (pip-audit)
     runs-on: ubuntu-latest

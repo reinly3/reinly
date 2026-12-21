@@ -1,5 +1,5 @@
 # Common developer commands. Run `make help`.
-.PHONY: help install check check-backend check-sdk lint format test hooks tasks-progress \
+.PHONY: help install check check-backend check-sdk check-dashboard dashboard lint format test hooks tasks-progress \
 	up down migrate run test-integration stack stack-observability logs seed image backup restore
 
 PY_PACKAGES := backend sdk-python
@@ -14,13 +14,19 @@ install:  ## Install all Python packages in editable mode with dev tools
 hooks:  ## Install git pre-commit hooks
 	pre-commit install
 
-check: check-backend check-sdk  ## Lint, type check and test everything
+check: check-backend check-sdk check-dashboard  ## Lint, type check and test everything
 
 check-backend:  ## Lint, type check and unit-test the backend
 	cd backend && ruff check . && ruff format --check . && mypy && pytest -m "not integration"
 
 check-sdk:  ## Lint, type check and test the SDK
 	cd sdk-python && ruff check . && ruff format --check . && mypy && pytest
+
+check-dashboard:  ## Lint, type check and test the dashboard (needs Node 22 and npm ci)
+	cd dashboard && npm run check
+
+dashboard:  ## Run the dashboard dev server on :5173 (proxies /v1 to the API on :8000)
+	cd dashboard && npm run dev
 
 lint:  ## Lint all Python code
 	for p in $(PY_PACKAGES); do (cd $$p && ruff check . && ruff format --check .) || exit 1; done
