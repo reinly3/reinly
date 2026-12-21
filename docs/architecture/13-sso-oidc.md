@@ -1,6 +1,14 @@
-# 13 — SSO / OIDC login for the dashboard (design only)
+# 13 — SSO / OIDC login for the dashboard
 
-Status: **design for task 4.2.5**. Not implemented in the MVP. Implementation is US-AUTH-06 (beta). Nothing here changes the MVP code paths; the hooks below are where it plugs in.
+Status: **implemented in Phase 17 (task 17.11)**. The design was task 4.2.5. Code: `backend/src/reinly_server/auth/oidc.py` and routes `/v1/admin/auth/oidc/*`; the dashboard has a sign-in button and a `/login/sso` page. Tests: `tests/integration/test_sso.py`, which runs against a fake IdP with real RSA signatures.
+
+**Differences from the design below** (please review):
+
+- **Configuration is per deployment, not per tenant** (§4). The `REINLY_OIDC_*` settings configure one IdP. A login can reach any tenant through the user it maps to, and just-in-time users are created in `REINLY_OIDC_JIT_TENANT_ID`. Per-tenant IdPs would need a table and a client-secret store, and can follow when a hosted multi-tenant deployment needs them.
+- **Tokens never travel in a URL.** After the callback, the browser goes to `<dashboard>/login/sso#handoff=…`. The handoff is a one-time code for the verified user, valid for 60 s. The dashboard trades it at `POST /v1/admin/auth/oidc/exchange`, and the session is only created then.
+- **No new library.** `pyjwt[crypto]`, which is already a dependency, verifies the token against keys fetched with `httpx`, so there is no `authlib` and no ADR for it.
+- **Break-glass** is a list of e-mails, `REINLY_OIDC_BREAK_GLASS_EMAILS`. While `REINLY_OIDC_REQUIRE_SSO` is on, their password logins are audited with `break_glass: true`.
+- **Group mapping:** when it's configured and none of the user's groups maps to a role, the login is refused (`no_role`).
 
 ## 1. Goal
 

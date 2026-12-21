@@ -32,12 +32,18 @@ class User(CreatedAtMixin, IdModel):
         CheckConstraint("id ~ '^usr_[0-9A-HJKMNP-TV-Z]{26}$'", name="id_format"),
         CheckConstraint("email = lower(email)", name="email_lowercase"),
         UniqueConstraint("tenant_id", "email"),
+        UniqueConstraint("oidc_issuer", "oidc_subject"),
+        CheckConstraint(
+            "(oidc_issuer IS NULL) = (oidc_subject IS NULL)", name="oidc_identity_complete"
+        ),
     )
 
     tenant_id: Mapped[str] = mapped_column(Text, ForeignKey("tenants.id"), nullable=False)
     email: Mapped[str] = mapped_column(Text, nullable=False)
     display_name: Mapped[str] = mapped_column(Text, nullable=False)
     password_hash: Mapped[str | None] = mapped_column(Text)  # argon2id; NULL = no password login
+    oidc_issuer: Mapped[str | None] = mapped_column(Text)  # SSO identity (17.11)
+    oidc_subject: Mapped[str | None] = mapped_column(Text)
     role: Mapped[str] = mapped_column(UserRoleEnum, nullable=False)
     status: Mapped[str] = mapped_column(UserStatusEnum, nullable=False, server_default="active")
     failed_login_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")

@@ -35,6 +35,7 @@ from reinly_server.costs.router import router as costs_router
 from reinly_server.dashboard.router import router as dashboard_router
 from reinly_server.events.router import router as events_router
 from reinly_server.health.router import router as health_router
+from reinly_server.integrations.router import router as integrations_router
 from reinly_server.killswitch.router import router as killswitch_router
 from reinly_server.policies.router import router as policies_router
 from reinly_server.risk.router import router as risk_router
@@ -108,4 +109,5 @@ def create_app(
     app.include_router(dashboard_router)
     app.include_router(costs_router)
     app.include_router(analytics_router)
+    app.include_router(integrations_router)
     return app

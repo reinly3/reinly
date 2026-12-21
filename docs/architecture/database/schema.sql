@@ -534,6 +534,30 @@ CREATE TABLE reinly.budget_alerts (      -- one row per agent, period, level: ea
 );
 CREATE INDEX ix_budget_alerts_unsent ON reinly.budget_alerts (created_at) WHERE notified_at IS NULL;
 
+-- ===================================================================== integrations (Phase 17, migration 0013)
+ALTER TABLE reinly.users ADD COLUMN oidc_issuer text, ADD COLUMN oidc_subject text;   -- SSO identity
+ALTER TABLE reinly.users ADD CONSTRAINT uq_users_oidc_issuer_oidc_subject UNIQUE (oidc_issuer, oidc_subject);
+ALTER TABLE reinly.users ADD CONSTRAINT ck_users_oidc_identity_complete
+  CHECK ((oidc_issuer IS NULL) = (oidc_subject IS NULL));
+
+CREATE TABLE reinly.slack_messages (       -- one Slack message per approval (17.9)
+  approval_id text PRIMARY KEY REFERENCES reinly.approvals (id),
+  tenant_id   text NOT NULL REFERENCES reinly.tenants (id),
+  channel     text NOT NULL,
+  ts          text NOT NULL,
+  posted_at   timestamptz NOT NULL DEFAULT now(),
+  closed_at   timestamptz                   -- message updated with the outcome
+);
+CREATE INDEX ix_slack_messages_open ON reinly.slack_messages (posted_at) WHERE closed_at IS NULL;
+
+CREATE TABLE reinly.export_cursors (       -- SIEM export progress per destination (17.10)
+  name       text PRIMARY KEY,              -- siem-http | siem-syslog
+  last_id    bigint NOT NULL DEFAULT 0,     -- last audit_log.id the destination accepted
+  exported   bigint NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  last_error text
+);
+
 -- ===================================================================== analytics (Phase 16, migration 0012)
 CREATE INDEX ix_decisions_tenant_id_decided_at ON reinly.decisions (tenant_id, decided_at);
 CREATE INDEX ix_approvals_tenant_id_created_at ON reinly.approvals (tenant_id, created_at);

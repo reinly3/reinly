@@ -19,7 +19,11 @@ from reinly_server.auth.deps import ProposingAgent, require_roles
 from reinly_server.auth.principals import AdminPrincipal
 from reinly_server.core.container import Container
 from reinly_server.core.deps import ContainerDep, SessionDep
-from reinly_server.core.errors import NotFoundError, ValidationFailedError
+from reinly_server.core.errors import (
+    GovernanceUnavailableError,
+    NotFoundError,
+    ValidationFailedError,
+)
 from reinly_server.costs.models import AgentBudget, ModelPrice
 from reinly_server.costs.pricing import STARTER_PRICES_AS_OF
 from reinly_server.costs.service import CostService, UsageInput, period_starts
@@ -283,35 +287,48 @@ def _csv_cell(value: object) -> str:
     return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
+async def _csv_lines(rows: Any) -> AsyncIterator[str]:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(EXPORT_COLUMNS)
+    async for usage, name in rows:
+        writer.writerow(
+            [
+                usage.occurred_at.isoformat(), usage.agent_id, _csv_cell(name),
+                usage.action_id or "", usage.source, _csv_cell(usage.provider),
+                _csv_cell(usage.model), usage.input_tokens, usage.output_tokens,
+                "" if usage.cost_usd is None else str(usage.cost_usd), usage.pricing_id or "",
+            ]
+        )  # fmt: skip
+        yield buffer.getvalue()
+        buffer.seek(0)
+        buffer.truncate()
+    if buffer.getvalue():
+        yield buffer.getvalue()
+
+
 @router.get("/v1/costs/export", operation_id="exportCosts", response_class=StreamingResponse)
 async def export(
     admin: Exporter,
-    service: Costs,
+    container: ContainerDep,
     start: Annotated[date | None, Query(alias="from")] = None,
     end: Annotated[date | None, Query(alias="to")] = None,
     tz: Annotated[str | None, Query(max_length=64)] = None,
 ) -> StreamingResponse:
     lo, hi, _ = _window(start, end, tz)
-    rows = await service.export_rows(admin.tenant_id, lo, hi)
+    factory = container.session_factory
+    if factory is None:
+        raise GovernanceUnavailableError("database not configured")
 
     async def lines() -> AsyncIterator[str]:
-        buffer = io.StringIO()
-        writer = csv.writer(buffer)
-        writer.writerow(EXPORT_COLUMNS)
-        async for usage, name in rows:
-            writer.writerow(
-                [
-                    usage.occurred_at.isoformat(), usage.agent_id, _csv_cell(name),
-                    usage.action_id or "", usage.source, _csv_cell(usage.provider),
-                    _csv_cell(usage.model), usage.input_tokens, usage.output_tokens,
-                    "" if usage.cost_usd is None else str(usage.cost_usd), usage.pricing_id or "",
-                ]
-            )  # fmt: skip
-            yield buffer.getvalue()
-            buffer.seek(0)
-            buffer.truncate()
-        if buffer.getvalue():
-            yield buffer.getvalue()
+        # Its own session: the request's session is committed and closed before the
+        # response (and so the stream) starts (core/deps.py).
+        async with factory() as stream_session:
+            rows = await cost_service(stream_session, container).export_rows(
+                admin.tenant_id, lo, hi
+            )
+            async for chunk in _csv_lines(rows):
+                yield chunk
 
     filename = f"reinly-costs-{lo.date().isoformat()}-to-{(hi - timedelta(days=1)).date()}.csv"
     return StreamingResponse(

@@ -10,6 +10,8 @@
 * **Approval notifier** (9.13): sends the approval webhook, if one is configured.
 * **Budget sweep and notifier** (15.7, 15.14): checks budgets of agents with fresh usage
   (including usage the gateway recorded) and sends new budget alerts to the same webhook.
+* **Integrations** (17.9, 17.10): posts pending approvals to Slack and updates them once
+  decided; exports sealed audit entries to the SIEM (HTTPS JSON and/or syslog).
 * **Analytics** (16.5, 16.6, 16.10): evaluates alert rules, sends fired alerts and last week's
   summary report to the webhook, and refreshes the daily risk rollup.
 
@@ -37,6 +39,9 @@ from reinly_server.audit.chain import seal_all
 from reinly_server.core.container import Container
 from reinly_server.costs.notify import notify_budget_alerts, sweep_budgets
 from reinly_server.events.service import publish_pending
+from reinly_server.integrations.siem import export_once
+from reinly_server.integrations.slack import enabled as slack_enabled
+from reinly_server.integrations.slack import notify_slack
 
 logger = logging.getLogger("reinly.workers")
 
@@ -151,6 +156,18 @@ class Workers:
             return await refresh_analytics(factory)
 
         self._spawn("alert-rules", settings.alert_check_interval_ms / 1000, alerts)
+        if slack_enabled(settings):
+
+            async def slack_notify() -> object:
+                return await notify_slack(container)
+
+            self._spawn("slack-notifier", settings.slack_notify_interval_ms / 1000, slack_notify)
+        if settings.siem_http_url or settings.siem_syslog_address:
+
+            async def siem() -> object:
+                return await export_once(factory, settings)
+
+            self._spawn("siem-export", settings.siem_export_interval_ms / 1000, siem)
         self._spawn("analytics-rollup", settings.analytics_refresh_interval_ms / 1000, rollups)
 
     def _spawn(self, name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
