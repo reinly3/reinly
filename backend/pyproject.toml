@@ -26,6 +26,7 @@ dependencies = [
   "pyyaml>=6",
   "google-re2>=1.1",
   "httpx>=0.28",
+  "tzdata>=2024.1",  # IANA zones for zoneinfo; the slim image has no /usr/share/zoneinfo
 ]
 
 [project.optional-dependencies]
