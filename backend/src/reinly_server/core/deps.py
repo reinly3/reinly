@@ -5,9 +5,10 @@ Use the ``Annotated`` aliases in route signatures::
     @router.get("/things/{thing_id}")
     async def get_thing(thing_id: str, session: SessionDep) -> ThingOut: ...
 
-``get_session`` gives one transaction per request: commit when the handler returns,
-roll back if it raises. If the database is not configured or not reachable, the request
-fails with ``503 GOVERNANCE_UNAVAILABLE``; it never continues without the database.
+``get_session`` gives one transaction per request: commit when the handler returns and
+before the response is sent, roll back if it raises. If the database is not configured or
+not reachable, the request fails with ``503 GOVERNANCE_UNAVAILABLE``; it never continues
+without the database.
 """
 
 from __future__ import annotations
@@ -62,5 +63,9 @@ def get_redis(container: ContainerDep) -> Redis:
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
-SessionDep = Annotated[AsyncSession, Depends(get_session)]
+# scope="function": commit (or roll back) *before* the response is sent. With FastAPI's default
+# request scope the commit ran after the client already had its answer, so a client could act
+# on state that wasn't committed yet (e.g. use a new session token and get a 401), and a commit
+# that failed was still answered with success. A failed commit must never look like success.
+SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
 RedisDep = Annotated[Redis, Depends(get_redis)]
