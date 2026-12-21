@@ -119,6 +119,7 @@ jobs:
           curl -fsS http://127.0.0.1:8000/healthz
           test "$(docker exec api id -u)" = "10001"
           docker run --rm reinly-api:ci alembic --help >/dev/null
+          docker run --rm reinly-api:ci python -c "import zoneinfo; zoneinfo.ZoneInfo('Asia/Kolkata'); zoneinfo.ZoneInfo('Asia/Calcutta')"
           docker logs api | head -n 5
           docker rm -f api
       - name: Trivy vulnerability scan (fixable CRITICAL/HIGH fail the build)
