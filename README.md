@@ -27,6 +27,7 @@ It works alongside existing agent frameworks (LangChain first; CrewAI, AutoGen a
 |---|---|
 | [`backend/`](backend/) | Governance server (Python): auth, logging, policy, risk, decisions, approvals, kill switch, gateway |
 | [`sdk-python/`](sdk-python/) | Python SDK and framework adapters |
+| [`sdk-typescript/`](sdk-typescript/) | TypeScript/Node SDK (`@reinly/sdk`) |
 | [`dashboard/`](dashboard/) | Admin web dashboard (from task 13.1.1) |
 | [`infra/`](infra/) | Environments, staging deployment, backup/restore scripts |
 | [`docs/requirements/`](docs/requirements/) | Scope, personas, user stories, NFRs, threat model, risk register |

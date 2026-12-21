@@ -1,0 +1,33 @@
+{
+  "name": "@reinly/sdk",
+  "version": "0.1.0",
+  "description": "Reinly TypeScript/Node SDK: govern AI agent actions with policies, risk scoring and human approval.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "https://github.com/reinly3/reinly.git", "directory": "sdk-typescript" },
+  "keywords": ["ai-agents", "governance", "llm", "security"],
+  "files": ["dist", "README.md"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./testing": { "types": "./dist/testing.d.ts", "import": "./dist/testing.js" }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.50.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -2927,7 +2927,7 @@ tasks:
   estimate_days: 5.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '17.9'
   title: Slack integration for approvals (approve/reject from Slack)
