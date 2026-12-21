@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
 from alembic import command
 from sqlalchemy import inspect
 from sqlalchemy.engine import Connection
@@ -68,10 +69,12 @@ def test_constraint_names_match_the_models() -> None:
 
 
 PHASE_4_TABLES = ("users", "user_sessions", "agents", "agent_credentials")
+COST_TABLES = ("model_pricing", "llm_usage", "agent_budgets", "budget_alerts")  # 0011
 
 
-def test_phase_4_constraint_names_match_the_models() -> None:
-    """Migration 0003 must produce the constraint and index names the models declare."""
+@pytest.mark.parametrize("tables", [PHASE_4_TABLES, COST_TABLES], ids=["phase-4", "costs"])
+def test_constraint_and_index_names_match_the_models(tables: tuple[str, ...]) -> None:
+    """Migrations must produce the constraint and index names the models declare."""
     from sqlalchemy import (
         CheckConstraint,
         ForeignKeyConstraint,
@@ -84,7 +87,7 @@ def test_phase_4_constraint_names_match_the_models() -> None:
     def database_names(conn: Connection) -> dict[str, set[str]]:
         insp = inspect(conn)
         result: dict[str, set[str]] = {}
-        for table in PHASE_4_TABLES:
+        for table in tables:
             names = {c["name"] for c in insp.get_check_constraints(table, schema="reinly")}
             names |= {c["name"] for c in insp.get_unique_constraints(table, schema="reinly")}
             names |= {c["name"] for c in insp.get_foreign_keys(table, schema="reinly")}
@@ -102,7 +105,7 @@ def test_phase_4_constraint_names_match_the_models() -> None:
             await engine.dispose()
 
     actual = asyncio.run(inner())
-    for name in PHASE_4_TABLES:
+    for name in tables:
         table = Base.metadata.tables[f"reinly.{name}"]
         expected = {
             str(c.name)

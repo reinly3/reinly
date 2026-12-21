@@ -8,6 +8,8 @@
 * **Approval sweeper** (9.4): expires overdue approvals and rejects pending approvals of
   agents that are no longer active (``SKIP LOCKED``, so replicas don't collide).
 * **Approval notifier** (9.13): sends the approval webhook, if one is configured.
+* **Budget sweep and notifier** (15.7, 15.14): checks budgets of agents with fresh usage
+  (including usage the gateway recorded) and sends new budget alerts to the same webhook.
 
 Several API replicas can run these at once: the sealer takes a per-tenant advisory lock and
 the relay uses ``SKIP LOCKED``. A failing pass is logged and retried on the next tick; none
@@ -28,6 +30,7 @@ from reinly_server.approvals.notify import notify_pending
 from reinly_server.approvals.service import ApprovalService
 from reinly_server.audit.chain import seal_all
 from reinly_server.core.container import Container
+from reinly_server.costs.notify import notify_budget_alerts, sweep_budgets
 from reinly_server.events.service import publish_pending
 
 logger = logging.getLogger("reinly.workers")
@@ -108,6 +111,18 @@ class Workers:
                 return await notify_pending(factory, notify_redis, settings)
 
             self._spawn("approval-notifier", settings.approval_notify_interval_ms / 1000, notify)
+
+            async def budget_alerts() -> object:
+                return await notify_budget_alerts(factory, settings)
+
+            self._spawn(
+                "budget-notifier", settings.approval_notify_interval_ms / 1000, budget_alerts
+            )
+
+        async def budgets() -> object:
+            return await sweep_budgets(container)
+
+        self._spawn("budget-sweep", settings.budget_check_interval_ms / 1000, budgets)
 
     def _spawn(self, name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
         self.tasks.append(asyncio.create_task(_loop(name, interval_s, step), name=name))

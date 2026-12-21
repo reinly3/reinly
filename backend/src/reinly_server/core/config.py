@@ -80,6 +80,7 @@ class Settings(BaseSettings):
     approval_webhook_url: str | None = None  # MVP notification channel (US-APR-06)
     approval_webhook_secret: SecretStr | None = None  # HMAC key for X-Reinly-Signature
     approval_notify_interval_ms: int = Field(default=2000, ge=100, le=600_000)
+    budget_check_interval_ms: int = Field(default=60_000, ge=1000, le=3_600_000)  # 15.7
     dashboard_url: str | None = None  # for links in notifications
     # Execution gateway (Phase 10): internal URL; unset = nothing executes in gateway mode
     gateway_url: str | None = None

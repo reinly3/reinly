@@ -471,14 +471,18 @@ CREATE TABLE reinly.webhooks (
 );
 
 -- ===================================================================== cost (beta, Phase 15)
+-- Implemented by migration 0011; docs/architecture/22-cost-tracker.md.
 CREATE TABLE reinly.model_pricing (
   id                 text PRIMARY KEY CHECK (id ~ '^prc_[0-9A-HJKMNP-TV-Z]{26}$'),
   tenant_id          text NOT NULL REFERENCES reinly.tenants(id),
-  provider           text NOT NULL,
-  model              text NOT NULL,
-  input_per_mtok     numeric(12, 6) NOT NULL,     -- USD per million input tokens
-  output_per_mtok    numeric(12, 6) NOT NULL,
-  effective_from     timestamptz NOT NULL DEFAULT now(),
+  provider           text NOT NULL,                -- lower case
+  model              text NOT NULL,                -- lower case; matches by exact name or prefix
+  input_per_mtok     numeric(12, 6) NOT NULL CHECK (input_per_mtok >= 0),   -- USD per 1M tokens
+  output_per_mtok    numeric(12, 6) NOT NULL CHECK (output_per_mtok >= 0),
+  effective_from     timestamptz NOT NULL DEFAULT now(),   -- new price = new row (history kept)
+  change_note        text,
+  created_by         text REFERENCES reinly.users(id),
+  created_at         timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, provider, model, effective_from)
 );
 
@@ -487,23 +491,48 @@ CREATE TABLE reinly.llm_usage (
   tenant_id       text NOT NULL REFERENCES reinly.tenants(id),
   agent_id        text NOT NULL REFERENCES reinly.agents(id),
   action_id       text REFERENCES reinly.actions(id),
+  source          text NOT NULL CHECK (source IN ('sdk', 'gateway')),
   provider        text NOT NULL,
   model           text NOT NULL,
   input_tokens    integer NOT NULL CHECK (input_tokens >= 0),
   output_tokens   integer NOT NULL CHECK (output_tokens >= 0),
-  cost_usd        numeric(14, 6),                  -- computed from model_pricing at ingestion
+  cost_usd        numeric(20, 10),                 -- NULL = no price yet; priced when one is added
+  pricing_id      text REFERENCES reinly.model_pricing(id),
   occurred_at     timestamptz NOT NULL,
-  received_at     timestamptz NOT NULL DEFAULT now()
+  received_at     timestamptz NOT NULL DEFAULT now(),
+  CHECK ((cost_usd IS NULL) = (pricing_id IS NULL))
 );
-CREATE INDEX llm_usage_agent_day_idx ON reinly.llm_usage (agent_id, occurred_at);
+CREATE INDEX ix_llm_usage_tenant_id_occurred_at ON reinly.llm_usage (tenant_id, occurred_at);
+CREATE INDEX ix_llm_usage_agent_id_occurred_at ON reinly.llm_usage (agent_id, occurred_at);
+CREATE INDEX ix_llm_usage_unpriced ON reinly.llm_usage (tenant_id, provider, model) WHERE cost_usd IS NULL;
 
 CREATE TABLE reinly.agent_budgets (
   agent_id        text PRIMARY KEY REFERENCES reinly.agents(id),
   tenant_id       text NOT NULL REFERENCES reinly.tenants(id),
-  daily_usd       numeric(12, 2),
-  monthly_usd     numeric(12, 2),
-  auto_suspend    boolean NOT NULL DEFAULT false
+  daily_usd       numeric(12, 2) CHECK (daily_usd > 0),      -- UTC day
+  monthly_usd     numeric(12, 2) CHECK (monthly_usd > 0),    -- UTC calendar month
+  alert_percent   smallint NOT NULL DEFAULT 80 CHECK (alert_percent BETWEEN 1 AND 100),
+  auto_suspend    boolean NOT NULL DEFAULT false,
+  updated_by      text NOT NULL REFERENCES reinly.users(id),
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  CHECK (daily_usd IS NOT NULL OR monthly_usd IS NOT NULL)
 );
+
+CREATE TABLE reinly.budget_alerts (      -- one row per agent, period, level: each alert fires once
+  id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tenant_id       text NOT NULL REFERENCES reinly.tenants(id),
+  agent_id        text NOT NULL REFERENCES reinly.agents(id),
+  period          text NOT NULL CHECK (period IN ('day', 'month')),
+  period_start    date NOT NULL,
+  level           text NOT NULL CHECK (level IN ('warning', 'exceeded')),
+  spent_usd       numeric(20, 10) NOT NULL,
+  limit_usd       numeric(12, 2) NOT NULL,
+  suspended       boolean NOT NULL DEFAULT false,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  notified_at     timestamptz,                     -- webhook delivered
+  UNIQUE (agent_id, period, period_start, level)
+);
+CREATE INDEX ix_budget_alerts_unsent ON reinly.budget_alerts (created_at) WHERE notified_at IS NULL;
 
 -- ===================================================================== gateway schema (data plane)
 CREATE TABLE gateway.credentials (
