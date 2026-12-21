@@ -1,0 +1,198 @@
+/** React Query hooks over the typed client. Keys match LiveProvider.queriesFor. */
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { useSession } from "../auth/SessionProvider";
+import { ok } from "./client";
+import type { components } from "./schema";
+
+export type Schemas = components["schemas"];
+export type ActionStatus = Schemas["ActionStatusValue"];
+export type Category = Schemas["Category"];
+
+export interface ActionFilters {
+  agent_id?: string;
+  status?: ActionStatus[];
+  category?: Category[];
+  q?: string;
+}
+
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export function useOverview() {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["overview"],
+    queryFn: () => ok(api.GET("/v1/metrics/overview", { params: { query: { tz: timeZone } } })),
+    refetchInterval: 30_000, // a fallback if the live feed is down
+  });
+}
+
+export function useActions(filters: ActionFilters, limit = 50) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["actions", filters, limit],
+    queryFn: () =>
+      ok(
+        api.GET("/v1/actions", {
+          params: {
+            query: {
+              limit,
+              agent_id: filters.agent_id || undefined,
+              status: filters.status?.length ? filters.status : undefined,
+              category: filters.category?.length ? filters.category : undefined,
+              q: filters.q?.trim() || undefined,
+            },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export type ActionDetail = Schemas["ActionDetail"];
+
+/** GET /v1/actions/{id} answers agents with a status view and admins with the full detail. */
+export async function fetchActionDetail(api: ReturnType<typeof useSession>["api"], actionId: string): Promise<ActionDetail> {
+  const data = await ok(api.GET("/v1/actions/{action_id}", { params: { path: { action_id: actionId } } }));
+  if (!data || typeof data !== "object" || !("canonical_action" in data)) {
+    throw new Error("The server returned the agent view of this action, not the admin detail.");
+  }
+  return data as ActionDetail;
+}
+
+export function useAction(actionId: string | undefined) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["action", actionId],
+    enabled: Boolean(actionId),
+    queryFn: () => fetchActionDetail(api, actionId ?? ""),
+  });
+}
+
+export function useApprovals(status: Schemas["ApprovalListItem"]["status"] = "pending") {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["approvals", status],
+    queryFn: () => ok(api.GET("/v1/approvals", { params: { query: { status, limit: 100 } } })),
+  });
+}
+
+export function useApproval(approvalId: string | undefined) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["approval", approvalId],
+    enabled: Boolean(approvalId),
+    queryFn: () =>
+      ok(api.GET("/v1/approvals/{approval_id}", { params: { path: { approval_id: approvalId ?? "" } } })),
+  });
+}
+
+export function useVote(approvalId: string) {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ vote, reason, confirmation }: { vote: "approve" | "reject"; reason: string; confirmation?: string }) => {
+      const params = { path: { approval_id: approvalId } };
+      const body = confirmation ? { reason, confirmation } : { reason };
+      return vote === "approve"
+        ? ok(api.POST("/v1/approvals/{approval_id}/approve", { params, body }))
+        : ok(api.POST("/v1/approvals/{approval_id}/reject", { params, body: { reason } }));
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["approvals"] });
+      void client.invalidateQueries({ queryKey: ["approval", approvalId] });
+      void client.invalidateQueries({ queryKey: ["overview"] });
+    },
+  });
+}
+
+export function useAgents() {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["agents"],
+    queryFn: () => ok(api.GET("/v1/agents", { params: { query: { limit: 200 } } })),
+  });
+}
+
+export function useAgent(agentId: string | undefined) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["agent", agentId],
+    enabled: Boolean(agentId),
+    queryFn: () => ok(api.GET("/v1/agents/{agent_id}", { params: { path: { agent_id: agentId ?? "" } } })),
+  });
+}
+
+export function useRegisterAgent() {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["AgentCreate"]) => ok(api.POST("/v1/agents", { body })),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["agents"] }),
+  });
+}
+
+export function useAgentSwitch(agentId: string) {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ action, reason }: { action: "suspend" | "resume"; reason: string }) => {
+      const params = { path: { agent_id: agentId } };
+      return action === "suspend"
+        ? ok(api.POST("/v1/agents/{agent_id}/suspend", { params, body: { reason } }))
+        : ok(api.POST("/v1/agents/{agent_id}/resume", { params, body: { reason } }));
+    },
+    onSettled: () => {
+      for (const key of [["agents"], ["agent", agentId], ["killswitch"], ["overview"]]) {
+        void client.invalidateQueries({ queryKey: key });
+      }
+    },
+  });
+}
+
+export function useKillSwitch() {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["killswitch"],
+    queryFn: () => ok(api.GET("/v1/kill-switch")),
+    refetchInterval: 15_000,
+  });
+}
+
+export function useGlobalStop() {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { engage: true; reason: string; confirmation: "STOP ALL AGENTS" } | { engage: false; reason: string }) =>
+      input.engage
+        ? ok(api.POST("/v1/kill-switch/global/engage", { body: { reason: input.reason, confirmation: input.confirmation } }))
+        : ok(api.POST("/v1/kill-switch/global/release", { body: { reason: input.reason } })),
+    onSettled: () => void client.invalidateQueries(),
+  });
+}
+
+export function usePolicies() {
+  const { api } = useSession();
+  return useQuery({ queryKey: ["policies"], queryFn: () => ok(api.GET("/v1/policies")) });
+}
+
+export function useAudit(filters: { event_type?: string; subject_id?: string }, enabled: boolean) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["audit", filters],
+    enabled,
+    queryFn: () =>
+      ok(
+        api.GET("/v1/audit", {
+          params: {
+            query: {
+              limit: 100,
+              event_type: filters.event_type || undefined,
+              subject_id: filters.subject_id?.trim() || undefined,
+            },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+}

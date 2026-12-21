@@ -64,3 +64,4 @@ temp/
 # local/CI database backups
 backups/
 ci-backups/
+dump.rdb
