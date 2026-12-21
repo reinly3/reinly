@@ -259,7 +259,7 @@ jobs:
           - { framework: anthropic, version: minimum, packages: "anthropic==2.20.0", tests: tests/frameworks/test_anthropic.py }
           - { framework: anthropic, version: latest, packages: "anthropic", tests: tests/frameworks/test_anthropic.py }
           - { framework: mcp, version: minimum, packages: "mcp==1.30.0", tests: tests/frameworks/test_mcp_proxy.py }
-          - { framework: mcp, version: latest, packages: "mcp", tests: tests/frameworks/test_mcp_proxy.py }
+          - { framework: mcp, version: latest, packages: "mcp<2", tests: tests/frameworks/test_mcp_proxy.py }
     defaults:
       run:
         working-directory: sdk-python

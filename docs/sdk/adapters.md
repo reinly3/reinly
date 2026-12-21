@@ -152,6 +152,8 @@ CI's **SDK adapters** job (`sdk-adapters` in `.github/workflows/ci.yml`) install
 | `autogen` | autogen-core / autogen-agentchat 0.7 | the minimum and latest |
 | `openai-agents` | openai-agents 0.20 | the minimum and latest |
 | `anthropic` | anthropic 2.20 | the minimum and latest |
-| `mcp` | mcp 1.30 | the minimum and latest |
+| `mcp` | mcp 1.30 (below 2) | the minimum and the latest 1.x |
+
+The MCP Python SDK 2.x renamed FastMCP and replaced the low-level server API, so the `mcp` extra stays below 2. The proxy speaks the MCP protocol, so clients built on any SDK version can still use it. Porting the proxy to SDK 2.x is a follow-up.
 
 Older releases aren't supported. In Phase 17 testing, they differed in the APIs the adapters or their tests use: AutoGen 0.4 has no `StaticWorkbench`, and openai-agents 0.2 has a different `ToolContext`.
