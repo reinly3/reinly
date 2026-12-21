@@ -3649,7 +3649,7 @@ export interface operations {
                     output_per_mtok: number | string;
                     /**
                      * Format: date-time
-                     * @description Default: now
+                     * @description Default: now. Usage from before a model's first price uses that first price; later price changes never rewrite past usage.
                      */
                     effective_from?: string;
                     change_note?: string;
