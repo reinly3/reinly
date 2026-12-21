@@ -71,12 +71,13 @@ def test_constraint_names_match_the_models() -> None:
 PHASE_4_TABLES = ("users", "user_sessions", "agents", "agent_credentials")
 COST_TABLES = ("model_pricing", "llm_usage", "agent_budgets", "budget_alerts")  # 0011
 ANALYTICS_TABLES = ("alert_rules", "alert_events", "report_runs", "analytics_refresh")  # 0012
+INTEGRATION_TABLES = ("users", "slack_messages", "export_cursors")  # 0013
 
 
 @pytest.mark.parametrize(
     "tables",
-    [PHASE_4_TABLES, COST_TABLES, ANALYTICS_TABLES],
-    ids=["phase-4", "costs", "analytics"],
+    [PHASE_4_TABLES, COST_TABLES, ANALYTICS_TABLES, INTEGRATION_TABLES],
+    ids=["phase-4", "costs", "analytics", "integrations"],
 )
 def test_constraint_and_index_names_match_the_models(tables: tuple[str, ...]) -> None:
     """Migrations must produce the constraint and index names the models declare."""

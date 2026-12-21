@@ -85,6 +85,34 @@ class Settings(BaseSettings):
     analytics_refresh_interval_ms: int = Field(default=300_000, ge=10_000, le=86_400_000)  # 16.10
     weekly_report_check_interval_ms: int = Field(default=3_600_000, ge=60_000, le=86_400_000)
     dashboard_url: str | None = None  # for links in notifications
+    # SSO for the dashboard (17.11, docs/architecture/13-sso-oidc.md). Off unless an issuer is set.
+    oidc_issuer: str | None = None  # exact issuer; discovery at <issuer>/.well-known/...
+    oidc_client_id: str | None = None
+    oidc_client_secret: SecretStr | None = None
+    oidc_redirect_uri: str | None = None  # this API's /v1/admin/auth/oidc/callback, as registered
+    oidc_scopes: str = "openid email profile"
+    oidc_label: str = "Single sign-on"
+    oidc_allowed_email_domains: list[str] = Field(default_factory=list)  # empty: any domain
+    oidc_group_claim: str | None = None  # e.g. "groups"
+    oidc_group_role_map: dict[str, str] = Field(default_factory=dict)  # group -> role
+    oidc_jit_tenant_id: str | None = None  # set to create unknown users (role auditor)
+    oidc_require_sso: bool = False  # password login only for break-glass e-mails
+    oidc_break_glass_emails: list[str] = Field(default_factory=list)
+    # Slack approvals (17.9). One workspace, one tenant, one channel per deployment.
+    slack_bot_token: SecretStr | None = None
+    slack_signing_secret: SecretStr | None = None
+    slack_channel: str | None = None  # channel ID, e.g. C0123456789
+    slack_tenant_id: str | None = None
+    slack_notify_interval_ms: int = Field(default=3000, ge=500, le=600_000)
+    slack_api_url: str = "https://slack.com/api"
+    # SIEM export of the audit log (17.10)
+    siem_http_url: str | None = None  # JSON batches, POST, signed like the webhooks
+    siem_http_secret: SecretStr | None = None
+    siem_http_authorization: SecretStr | None = None  # e.g. "Splunk <HEC token>"
+    siem_syslog_address: str | None = None  # host:port
+    siem_syslog_protocol: Literal["udp", "tcp", "tls"] = "tcp"
+    siem_export_interval_ms: int = Field(default=5000, ge=500, le=600_000)
+    siem_batch_size: int = Field(default=500, ge=1, le=5000)
     # Execution gateway (Phase 10): internal URL; unset = nothing executes in gateway mode
     gateway_url: str | None = None
     gateway_timeout_s: float = Field(default=30, gt=0, le=600)
@@ -124,6 +152,39 @@ class Settings(BaseSettings):
         return value
 
     @model_validator(mode="after")
+    def _integrations_complete(self) -> Settings:
+        """Half-configured integrations are refused in every environment (fail closed)."""
+        problems = []
+        if self.oidc_issuer and not (
+            self.oidc_client_id and self.oidc_client_secret and self.oidc_redirect_uri
+        ):
+            problems.append("SSO needs REINLY_OIDC_CLIENT_ID, _CLIENT_SECRET and _REDIRECT_URI")
+        roles = {"superadmin", "approver", "auditor"}
+        if any(role not in roles for role in self.oidc_group_role_map.values()):
+            problems.append(
+                "REINLY_OIDC_GROUP_ROLE_MAP roles must be superadmin, approver or auditor"
+            )
+        if self.oidc_group_role_map and not self.oidc_group_claim:
+            problems.append("REINLY_OIDC_GROUP_ROLE_MAP needs REINLY_OIDC_GROUP_CLAIM")
+        if self.oidc_require_sso and not self.oidc_issuer:
+            problems.append("REINLY_OIDC_REQUIRE_SSO needs SSO to be configured")
+        slack = (
+            self.slack_bot_token,
+            self.slack_signing_secret,
+            self.slack_channel,
+            self.slack_tenant_id,
+        )
+        if any(v is not None for v in slack) and not all(v is not None for v in slack):
+            problems.append(
+                "Slack needs REINLY_SLACK_BOT_TOKEN, _SIGNING_SECRET, _CHANNEL and _TENANT_ID"
+            )
+        if self.siem_http_url and self.siem_http_secret is None:
+            problems.append("REINLY_SIEM_HTTP_SECRET is required with REINLY_SIEM_HTTP_URL")
+        if problems:
+            raise ValueError("incomplete integration settings: " + "; ".join(problems))
+        return self
+
+    @model_validator(mode="after")
     def _reject_placeholders_outside_local(self) -> Settings:
         if self.env in ("local", "test"):
             return self
@@ -149,6 +210,15 @@ class Settings(BaseSettings):
             problems.append("REINLY_APPROVAL_WEBHOOK_URL must use https outside local/test")
         if webhook is not None and self.approval_webhook_secret is None:
             problems.append("REINLY_APPROVAL_WEBHOOK_SECRET is required with a webhook URL")
+        if self.oidc_issuer is not None:
+            if not self.oidc_issuer.startswith("https://"):
+                problems.append("REINLY_OIDC_ISSUER must use https outside local/test")
+            if not (self.oidc_redirect_uri or "").startswith("https://"):
+                problems.append("REINLY_OIDC_REDIRECT_URI must be an https URL")
+        if self.siem_http_url is not None and not self.siem_http_url.startswith("https://"):
+            problems.append("REINLY_SIEM_HTTP_URL must use https outside local/test")
+        if self.siem_syslog_address is not None and self.siem_syslog_protocol != "tls":
+            problems.append("REINLY_SIEM_SYSLOG_PROTOCOL must be 'tls' outside local/test")
         if self.rate_limit_on_redis_error != "deny":
             problems.append("REINLY_RATE_LIMIT_ON_REDIS_ERROR must be 'deny' outside local/test")
         if problems:
