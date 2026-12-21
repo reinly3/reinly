@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Path, Query, Response
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from reinly_server.agents.models import Agent
 from reinly_server.agents.schemas import (
@@ -87,13 +90,32 @@ async def list_agents(
     items, next_cursor = await service.list_agents(
         admin.tenant_id, limit=limit, cursor=cursor, status=status, root_id=root_id, query=q
     )
-    roles = await PolicyService(service.session).roles_of([a.id for a in items])
-    return AgentPage(items=[AgentOut.of(a, roles[a.id]) for a in items], next_cursor=next_cursor)
+    ids = [a.id for a in items]
+    roles = await PolicyService(service.session).roles_of(ids)
+    last = await last_actions(service.session, ids)
+    return AgentPage(
+        items=[AgentOut.of(a, roles[a.id], last.get(a.id)) for a in items], next_cursor=next_cursor
+    )
+
+
+async def last_actions(session: AsyncSession, agent_ids: list[str]) -> dict[str, datetime]:
+    """When each agent last proposed an action (uses ix_actions_agent_received)."""
+    from reinly_server.actions.models import Action
+
+    if not agent_ids:
+        return {}
+    rows = await session.execute(
+        select(Action.agent_id, func.max(Action.received_at))
+        .where(Action.agent_id.in_(agent_ids))
+        .group_by(Action.agent_id)
+    )
+    return {str(agent_id): at for agent_id, at in rows.all() if at is not None}
 
 
 async def _out(service: AgentService, agent: Agent) -> AgentOut:
     roles = await PolicyService(service.session).roles_of([agent.id])
-    return AgentOut.of(agent, roles[agent.id])
+    last = await last_actions(service.session, [agent.id])
+    return AgentOut.of(agent, roles[agent.id], last.get(agent.id))
 
 
 @router.post(

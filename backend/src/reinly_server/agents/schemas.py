@@ -123,7 +123,9 @@ class AgentOut(BaseModel):
     created_at: datetime
 
     @classmethod
-    def of(cls, agent: Agent, roles: list[str] | None = None) -> AgentOut:
+    def of(
+        cls, agent: Agent, roles: list[str] | None = None, last_action_at: datetime | None = None
+    ) -> AgentOut:
         return cls(
             agent_id=agent.id,
             name=agent.name,
@@ -140,6 +142,7 @@ class AgentOut(BaseModel):
             framework=agent.framework,
             framework_version=agent.framework_version,
             tags=list(agent.tags),
+            last_action_at=last_action_at,
             created_at=agent.created_at,
         )
 
