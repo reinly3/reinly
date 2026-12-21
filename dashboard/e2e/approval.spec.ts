@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { adminToken, go, propose, registerAgent, RUN_TESTS, signIn } from "./helpers";
+import { adminToken, approvalRow, go, propose, registerAgent, RUN_TESTS, signIn } from "./helpers";
 
 test("an approver approves a waiting action and the agent sees it", async ({ page, request }) => {
   const admin = await adminToken(request);
@@ -11,7 +11,7 @@ test("an approver approves a waiting action and the agent sees it", async ({ pag
 
   await signIn(page, "APPROVER");
   await page.getByRole("link", { name: /Pending approvals/ }).click();
-  await page.getByRole("row", { name: new RegExp(agent.name) }).click();
+  await (await approvalRow(page, agent.name)).click();
   const drawer = page.getByRole("dialog", { name: "Approval request" });
   await expect(drawer.getByText("Exact payload (what will run)")).toBeVisible();
   await expect(drawer.getByText('"pytest"')).toBeVisible();
@@ -35,7 +35,7 @@ test("a rejection is recorded with its reason", async ({ page, request }) => {
 
   await signIn(page, "APPROVER");
   await go(page, "/approvals");
-  await page.getByRole("row", { name: new RegExp(agent.name) }).click();
+  await (await approvalRow(page, agent.name)).click();
   const drawer = page.getByRole("dialog", { name: "Approval request" });
   await drawer.getByLabel(/Reason/).fill("E2E: not today");
   await drawer.getByRole("button", { name: "Reject" }).click();
