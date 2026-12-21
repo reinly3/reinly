@@ -187,3 +187,16 @@ ul.err { margin: var(--space-2) 0; padding-left: var(--space-5); }
 @media (max-width: 900px) { .grid-2, .grid-4 { grid-template-columns: 1fr; } }
 .err { color: var(--status-failed-fg); font-size: var(--text-sm); }
 .table-wrap:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+.chart svg { display: block; overflow: visible; }
+.chart .grid { stroke: var(--color-border); stroke-width: 1; }
+.chart .axis { stroke: var(--color-border-strong); stroke-width: 1; }
+.chart .tick { fill: var(--color-text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .bar { fill: var(--color-primary); }
+.chart .bar.active { fill: var(--color-primary-hover); }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .hit:focus-visible { outline: none; fill: var(--color-primary-subtle); }
+.chart-tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-2); padding: var(--space-1) var(--space-2); font-size: var(--text-sm); display: grid; gap: 2px; pointer-events: none; white-space: nowrap; }
+button.linkish { border: 0; background: none; padding: 0; color: var(--color-primary); text-decoration: underline; font-size: var(--text-sm); margin-top: var(--space-2); }
+.meter { height: 8px; background: var(--color-canvas); border: 1px solid var(--color-border); border-radius: var(--radius-pill); overflow: hidden; margin-top: 4px; }
+.meter span { display: block; height: 100%; background: var(--color-primary); }
+.meter span.over { background: var(--color-danger); }

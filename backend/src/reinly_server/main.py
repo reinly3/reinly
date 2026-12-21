@@ -30,6 +30,7 @@ from reinly_server.core.metrics import router as metrics_router
 from reinly_server.core.middleware import RequestContextMiddleware
 from reinly_server.core.rate_limit import RateLimitMiddleware
 from reinly_server.core.tracing import configure_tracing
+from reinly_server.costs.router import router as costs_router
 from reinly_server.dashboard.router import router as dashboard_router
 from reinly_server.events.router import router as events_router
 from reinly_server.health.router import router as health_router
@@ -104,4 +105,5 @@ def create_app(
     app.include_router(killswitch_router)
     app.include_router(events_router)
     app.include_router(dashboard_router)
+    app.include_router(costs_router)
     return app

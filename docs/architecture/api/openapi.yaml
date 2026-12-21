@@ -965,6 +965,11 @@ paths:
       tags: [usage]
       operationId: reportUsage
       summary: Report LLM token usage (beta, Phase 15)
+      description: >
+        All or nothing: a batch with any invalid record (future timestamp, an action that isn't
+        the caller's) is refused with 422 and nothing is stored. Costs are computed at ingestion
+        from the model pricing table; records without a matching price are stored unpriced and
+        priced later when an admin adds the price. Suspended agents may still report usage.
       security: [ { AgentToken: [] } ]
       requestBody:
         required: true
@@ -981,8 +986,164 @@ paths:
                   maxItems: 500
                   items: { $ref: "#/components/schemas/UsageRecord" }
       responses:
-        "202": { description: Accepted }
+        "202":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted, unpriced]
+                properties:
+                  accepted: { type: integer, minimum: 1 }
+                  unpriced: { type: integer, minimum: 0, description: "Records stored without a price (no pricing row matched)" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/costs/pricing:
+    get:
+      tags: [usage]
+      operationId: listModelPricing
+      summary: Model prices (current and history), USD per million tokens
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      responses:
+        "200":
+          description: Newest first within each provider/model; `current` marks the row in force now
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PriceList" }
+    post:
+      tags: [usage]
+      operationId: addModelPrice
+      summary: Add a price for a model (a new row; history is kept). Reprices unpriced usage.
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [provider, model, input_per_mtok, output_per_mtok]
+              properties:
+                provider: { type: string, maxLength: 64, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$" }
+                model: { type: string, maxLength: 128, pattern: "^[A-Za-z0-9][A-Za-z0-9._:@/-]*$" }
+                input_per_mtok: { type: [number, string], description: "USD per million input tokens, >= 0" }
+                output_per_mtok: { type: [number, string], description: "USD per million output tokens, >= 0" }
+                effective_from: { type: string, format: date-time, description: "Default: now. Usage from before a model's first price uses that first price; later price changes never rewrite past usage." }
+                change_note: { type: string, maxLength: 1000 }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModelPrice" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/costs/pricing/starter:
+    post:
+      tags: [usage]
+      operationId: addStarterPrices
+      summary: Add the built-in starter prices for models that have no price yet (check them against the provider)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: The full price list afterwards
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PriceList" }
+
+  /v1/costs/summary:
+    get:
+      tags: [usage]
+      operationId: getCostSummary
+      summary: Totals, per day, per agent and per model for a date range
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: "First day (inclusive). Default: 29 days before `to`" }
+        - { name: to, in: query, schema: { type: string, format: date }, description: "Last day (inclusive). Default: today. At most 366 days." }
+        - { name: tz, in: query, schema: { type: string }, description: "IANA time zone for day boundaries (default UTC)" }
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CostSummary" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/costs/export:
+    get:
+      tags: [usage]
+      operationId: exportCosts
+      summary: Usage records with costs as CSV (formula-like cells are neutralised)
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, auditor]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: tz, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: "CSV with columns occurred_at, agent_id, agent_name, action_id, source, provider, model, input_tokens, output_tokens, cost_usd, pricing_id"
+          content:
+            text/csv:
+              schema: { type: string }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/agents/{agent_id}/budget:
+    parameters: [ { $ref: "#/components/parameters/AgentIdPath" } ]
+    get:
+      tags: [usage]
+      operationId: getAgentBudget
+      summary: The agent's budget and what it has spent this UTC day and month
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin, approver, auditor]
+      responses:
+        "200":
+          description: Budget
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentBudget" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [usage]
+      operationId: setAgentBudget
+      summary: Set the agent's budget. Alerts fire once per period and level; auto_suspend stops the agent when a limit is reached.
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                daily_usd: { type: [number, string, "null"], description: "UTC day limit, > 0" }
+                monthly_usd: { type: [number, string, "null"], description: "UTC calendar month limit, > 0" }
+                alert_percent: { type: integer, minimum: 1, maximum: 100, default: 80 }
+                auto_suspend: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Budget
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentBudget" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [usage]
+      operationId: deleteAgentBudget
+      summary: Remove the agent's budget
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   # ------------------------------------------------------------------ health
   /healthz:
@@ -1685,6 +1846,100 @@ components:
         output_tokens: { type: integer, minimum: 0 }
         action_id: { $ref: "#/components/schemas/ActionId" }
         occurred_at: { type: string, format: date-time }
+
+    Usd:
+      type: string
+      pattern: "^[0-9]+(\\.[0-9]+)?$"
+      description: Exact decimal amount in US dollars, as a string (never a float)
+
+    ModelPrice:
+      type: object
+      required: [pricing_id, provider, model, input_per_mtok, output_per_mtok, effective_from, change_note, created_by, created_at, current]
+      properties:
+        pricing_id: { type: string, pattern: "^prc_[0-9A-HJKMNP-TV-Z]{26}$" }
+        provider: { type: string }
+        model: { type: string }
+        input_per_mtok: { $ref: "#/components/schemas/Usd" }
+        output_per_mtok: { $ref: "#/components/schemas/Usd" }
+        effective_from: { type: string, format: date-time }
+        change_note: { type: [string, "null"] }
+        created_by: { oneOf: [ { $ref: "#/components/schemas/UserId" }, { type: "null" } ] }
+        created_at: { type: string, format: date-time }
+        current: { type: boolean, description: "This row is the price in force now" }
+
+    PriceList:
+      type: object
+      required: [items, starter_prices_as_of]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ModelPrice" } }
+        starter_prices_as_of: { type: string, format: date }
+
+    CostBreakdown:
+      type: object
+      required: [cost_usd, input_tokens, output_tokens, records, unpriced_records]
+      properties:
+        cost_usd: { $ref: "#/components/schemas/Usd" }
+        input_tokens: { type: integer }
+        output_tokens: { type: integer }
+        records: { type: integer }
+        unpriced_records: { type: integer }
+
+    CostSummary:
+      type: object
+      required: [from, to, time_zone, total_usd, input_tokens, output_tokens, records, unpriced_records, by_day, by_agent, by_model]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time, description: Exclusive }
+        time_zone: { type: string }
+        total_usd: { $ref: "#/components/schemas/Usd" }
+        input_tokens: { type: integer }
+        output_tokens: { type: integer }
+        records: { type: integer }
+        unpriced_records: { type: integer, description: "Records with no matching price: their cost isn't in the totals" }
+        by_day:
+          type: array
+          items:
+            type: object
+            required: [date, cost_usd, input_tokens, output_tokens]
+            properties:
+              date: { type: string, format: date }
+              cost_usd: { $ref: "#/components/schemas/Usd" }
+              input_tokens: { type: integer }
+              output_tokens: { type: integer }
+        by_agent:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/CostBreakdown"
+              - type: object
+                required: [agent_id, name]
+                properties:
+                  agent_id: { $ref: "#/components/schemas/AgentId" }
+                  name: { type: string }
+        by_model:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/CostBreakdown"
+              - type: object
+                required: [provider, model]
+                properties:
+                  provider: { type: string }
+                  model: { type: string }
+
+    AgentBudget:
+      type: object
+      required: [agent_id, daily_usd, monthly_usd, alert_percent, auto_suspend, updated_by, updated_at, spent_today_usd, spent_this_month_usd]
+      properties:
+        agent_id: { $ref: "#/components/schemas/AgentId" }
+        daily_usd: { oneOf: [ { $ref: "#/components/schemas/Usd" }, { type: "null" } ] }
+        monthly_usd: { oneOf: [ { $ref: "#/components/schemas/Usd" }, { type: "null" } ] }
+        alert_percent: { type: integer, minimum: 1, maximum: 100 }
+        auto_suspend: { type: boolean }
+        updated_by: { $ref: "#/components/schemas/UserId" }
+        updated_at: { type: string, format: date-time }
+        spent_today_usd: { $ref: "#/components/schemas/Usd" }
+        spent_this_month_usd: { $ref: "#/components/schemas/Usd" }
 
     Health:
       type: object

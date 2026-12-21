@@ -24,6 +24,7 @@ export function queriesFor(type: string): string[][] {
   if (type.startsWith("agent.")) return [["agents"], ["agent"], ["overview"]];
   if (type.startsWith("killswitch.")) return [["killswitch"], ["agents"], ["agent"], ["overview"]];
   if (type.startsWith("policy.")) return [["policies"]];
+  if (type.startsWith("budget.")) return [["costs"], ["agent"], ["agents"], ["overview"]];
   if (type === "metrics.tick") return [["overview"]];
   return [];
 }

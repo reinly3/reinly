@@ -73,7 +73,7 @@ class MockReinlyServer:
         self._ids = itertools.count(1)
         self._tokens: set[str] = set()
         self._idempotency: dict[str, str] = {}
-        self._fail: list[int] = []
+        self._fail: list[tuple[int, str]] = []
         self._expire_tokens = False
         self._changed = threading.Condition()
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
@@ -102,9 +102,11 @@ class MockReinlyServer:
 
     # ------------------------------------------------------------ test controls
 
-    def fail_next(self, count: int = 1, status: int = 503) -> None:
-        """The next ``count`` requests (any endpoint) answer ``status``."""
-        self._fail.extend([status] * count)
+    def fail_next(
+        self, count: int = 1, status: int = 503, code: str = "GOVERNANCE_UNAVAILABLE"
+    ) -> None:
+        """The next ``count`` requests (any endpoint) answer ``status`` with problem ``code``."""
+        self._fail.extend([(status, code)] * count)
 
     def expire_tokens(self) -> None:
         """Every issued token is refused once with AUTH_TOKEN_EXPIRED."""
@@ -277,8 +279,8 @@ class MockReinlyServer:
     ) -> tuple[int, Any]:
         self.requests.append((method, path))
         if self._fail:
-            status = self._fail.pop(0)
-            return status, self._problem(status, "GOVERNANCE_UNAVAILABLE", "injected failure")
+            status, code = self._fail.pop(0)
+            return status, self._problem(status, code, "injected failure")
         auth = headers.get("authorization", "")
         if method == "POST" and path == "/v1/auth/token":
             if auth != f"Bearer {self.api_key}":
@@ -316,8 +318,9 @@ class MockReinlyServer:
             with self._changed:
                 return self._propose(body if isinstance(body, dict) else {})
         if method == "POST" and path == "/v1/usage":
-            self.usage.extend(body.get("records", []))
-            return 202, {}
+            records = body.get("records", [])
+            self.usage.extend(records)
+            return 202, {"accepted": len(records), "unpriced": 0}
         match = re.fullmatch(r"/v1/actions/(act_[0-9A-Z]{26})(/execute|/cancel|/result)?", path)
         if not match or match.group(1) not in self.actions:
             return 404, self._problem(404, "NOT_FOUND", "not found")

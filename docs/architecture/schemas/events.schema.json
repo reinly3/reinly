@@ -32,7 +32,7 @@
     "EventType": {
       "enum": [
         "action.proposed", "action.decided", "action.status_changed", "action.completed",
-        "approval.requested", "approval.decided", "approval.expired",
+        "approval.requested", "approval.decided", "approval.expired", "budget.alert",
         "agent.registered", "agent.status_changed",
         "killswitch.changed", "policy.changed",
         "metrics.tick", "resync.required"

@@ -2486,7 +2486,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 87
 - id: '14.2'
   title: Multi-agent scenario test (2 agents, shared resources)
@@ -2495,7 +2495,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 87
 - id: '14.3'
   title: 'Failure scenarios: DB down, Redis down, gateway down (fail-closed verified)'
@@ -2504,7 +2504,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 87
 - id: '14.4'
   title: Load test at target concurrency; record baseline
@@ -2513,7 +2513,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 87
 - id: '14.5'
   title: Security review round 1 (OWASP checklist for API and dashboard)
@@ -2531,7 +2531,7 @@ tasks:
   estimate_days: 4.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 87
 - id: '14.7'
   title: Seed realistic demo data and demo script
@@ -2540,7 +2540,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 87
 - id: '14.8'
   title: Internal demo with a real LangChain agent doing risky tasks
@@ -2567,7 +2567,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 87
 - id: '14.11'
   title: Update this schedule with real velocity and adjust Phases 15 to 19
@@ -2576,7 +2576,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 87
 - id: '14.12'
   title: 'Milestone M4 sign-off: MVP complete'
@@ -2630,8 +2630,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.2'
   title: POST /usage endpoint and SDK helper to report LLM usage
   phase: 15
@@ -2639,8 +2639,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.3'
   title: Pricing table for major models, admin-editable
   phase: 15
@@ -2648,8 +2648,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.4'
   title: Automatic cost calculation from tokens and pricing
   phase: 15
@@ -2657,8 +2657,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.5'
   title: Track costs of governed API calls via gateway
   phase: 15
@@ -2666,8 +2666,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.6'
   title: Per-agent, per-day and overall aggregations
   phase: 15
@@ -2675,8 +2675,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.7'
   title: Budget limits per agent with alert and optional auto-suspend
   phase: 15
@@ -2684,8 +2684,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.8'
   title: 'Cost dashboard page: totals, per-agent breakdown, trend chart'
   phase: 15
@@ -2693,8 +2693,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.9'
   title: Wire cost card into the overview page
   phase: 15
@@ -2702,8 +2702,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.10'
   title: Cost export (CSV)
   phase: 15
@@ -2711,8 +2711,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.11'
   title: LangChain callback integration for automatic token capture
   phase: 15
@@ -2720,8 +2720,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.12'
   title: Tests for cost accuracy
   phase: 15
@@ -2729,8 +2729,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.13'
   title: Cost API documentation
   phase: 15
@@ -2738,8 +2738,8 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '15.14'
   title: Budget alert notifications (email/webhook)
   phase: 15
@@ -2747,8 +2747,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 88
 - id: '16.1'
   title: Risk distribution over time and per agent
   phase: 16

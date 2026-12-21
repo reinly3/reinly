@@ -2,7 +2,8 @@
 
 "Today" starts at local midnight in the ``tz`` query parameter (an IANA zone name). There is no
 per-tenant time zone setting yet, so the default is UTC. Counts are read straight from
-PostgreSQL on each request; the dashboard refreshes them when live events arrive.
+PostgreSQL on each request; the dashboard refreshes them when live events arrive. Cost is the
+sum of priced LLM usage since that midnight (Phase 15), or null when nothing was reported.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from reinly_server.auth.deps import require_roles
 from reinly_server.auth.principals import AdminPrincipal
 from reinly_server.core.deps import SessionDep
 from reinly_server.core.errors import ValidationFailedError
+from reinly_server.costs.service import CostService
 from reinly_server.decision.models import DecisionRecord
 
 router = APIRouter(tags=["dashboard"])
@@ -101,6 +103,7 @@ async def overview(
     )
     by_category = {str(category): int(count) for category, count in category_rows.all()}
 
+    cost = await CostService(session).cost_since(tenant, since)
     succeeded = by_status.get("succeeded", 0)
     failed = by_status.get("failed", 0)
     executed = succeeded + failed
@@ -113,6 +116,6 @@ async def overview(
         success_rate=round(succeeded / executed, 4) if executed else None,
         pending_approvals=int(pending or 0),
         category_counts_today=CategoryCounts(**{c: by_category.get(c, 0) for c in CATEGORIES}),
-        cost_today_usd=None,  # cost tracker arrives in Phase 15
+        cost_today_usd=None if cost is None else float(cost),
         generated_at=now,
     )

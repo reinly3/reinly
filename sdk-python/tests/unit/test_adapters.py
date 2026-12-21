@@ -154,3 +154,40 @@ def test_usage_callback_records_tokens(fake_langchain: None) -> None:
         assert len(client.usage) == 1
         assert client.usage.flush() == 1
         assert server.usage[0]["input_tokens"] == 12
+
+
+def test_usage_callback_reads_chat_message_usage_and_guesses_the_provider(
+    fake_langchain: None,
+) -> None:
+    from reinly.adapters.langchain import UsageCallback, extract_usage, guess_provider
+    from reinly.testing import MockReinlyServer
+
+    def chat(model: str, inp: int, out: int) -> Any:
+        message = types.SimpleNamespace(
+            usage_metadata={"input_tokens": inp, "output_tokens": out, "total_tokens": inp + out},
+            response_metadata={"model_name": model},
+        )
+        return types.SimpleNamespace(message=message)
+
+    response = types.SimpleNamespace(
+        generations=[[chat("claude-haiku-4-5-20251001", 120, 30)], [chat("gpt-5.4", 7, 1)]],
+        llm_output={"token_usage": {"prompt_tokens": 999, "completion_tokens": 999}},
+    )
+    assert extract_usage(response) == [
+        ("anthropic", "claude-haiku-4-5-20251001", 120, 30),
+        ("openai", "gpt-5.4", 7, 1),
+    ]  # per-message usage wins over llm_output: nothing counted twice
+    assert guess_provider("my-local-model") == "unknown"
+
+    with MockReinlyServer() as server:
+        client = Reinly(server.url, server.api_key, environment="test")
+        UsageCallback(client, provider="azure").on_llm_end(response)
+        assert client.usage.flush() == 2
+        assert {r["provider"] for r in server.usage} == {"azure"}
+
+
+def test_usage_callback_ignores_responses_without_usage(fake_langchain: None) -> None:
+    from reinly.adapters.langchain import extract_usage
+
+    assert extract_usage(types.SimpleNamespace(generations=[], llm_output=None)) == []
+    assert extract_usage(object()) == []

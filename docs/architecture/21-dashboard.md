@@ -41,7 +41,7 @@ Events carry IDs and outcomes only (09 §5). The dashboard never renders an even
 | Live activity: filters in the URL, drawer with payload, risk breakdown, matched rules, timeline | 13.4.1–13.4.3 |
 | Pending approvals: list, drawer with exact payload and hash, reason, typed hash prefix for flagged | 13.5.1–13.5.3 |
 | Policies: list and read-only source | 13.6.1 |
-| Stop all agents (top bar, every page), risk view, audit log with export, costs placeholder | 13.7.2–13.7.4, 13.2.3 |
+| Stop all agents (top bar, every page), risk view, audit log with export, costs (placeholder in Phase 13; the full page and budgets arrived in Phase 15, see 22-cost-tracker.md) | 13.7.2–13.7.4, 13.2.3 |
 
 Part 2 adds:
 

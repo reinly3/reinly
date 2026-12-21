@@ -56,3 +56,29 @@ export const REASON_LABEL: Record<string, string> = {
   EXECUTOR_UNAVAILABLE: "The gateway couldn't run it",
   GATEWAY_REJECTED: "The gateway refused it",
 };
+
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
+ * Dollars from the API's exact decimal strings. Amounts under a cent keep 4 significant
+ * digits ("$0.004590") so small agents don't all read "$0.00".
+ */
+export function formatUsd(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "—";
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) return "—";
+  if (n !== 0 && Math.abs(n) < 0.01) return `$${n.toPrecision(4).replace(/0+$/, "").replace(/\.$/, "")}`;
+  return usd.format(n);
+}
+
+export function formatCount(value: number): string {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
+/** YYYY-MM-DD in the browser's time zone. */
+export function isoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}

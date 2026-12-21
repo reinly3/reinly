@@ -133,3 +133,23 @@ with MockReinlyServer(decide=lambda a: "deny" if a["type"] == "file_delete" else
 ```
 
 `examples/plain_agent.py` runs offline with the mock server. Adapters for other frameworks can be checked with `reinly.adapters.conformance.check_adapter`.
+
+## 8. Report what the agent spends (optional)
+
+Reinly turns token counts into costs using the model prices an admin keeps on the dashboard's **Costs** page, then shows totals per agent and enforces per-agent budgets.
+
+```python
+# LangChain: one callback captures every LLM call (chat models and older LLM classes).
+agent.invoke(inputs, config={"callbacks": [UsageCallback(reinly)]})
+# Behind a proxy or self-hosted model, say who serves it:
+UsageCallback(reinly, provider="azure")
+
+# Any other framework: record it yourself after each LLM call.
+reinly.usage.record("anthropic", "claude-haiku-4-5", input_tokens=1200, output_tokens=300,
+                    action_id=decision.action_id)   # optional link to a governed action
+reinly.usage.flush()   # also flushed in the background and on close()
+```
+
+- Records are buffered and sent in batches. A batch the server refuses as invalid (for example, an `action_id` that belongs to another agent) is dropped and counted in `reinly.usage.rejected` rather than retried forever.
+- Calls to LLM APIs made **through the gateway** (`api_call` to `api.openai.com`, `api.anthropic.com`, …) are costed automatically from the response's `usage` block; don't record those twice.
+- If the agent has a budget with auto-suspend, crossing the limit suspends it like an admin would: the next proposal raises `AgentSuspended`.

@@ -754,9 +754,102 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report LLM token usage (beta, Phase 15) */
+        /**
+         * Report LLM token usage (beta, Phase 15)
+         * @description All or nothing: a batch with any invalid record (future timestamp, an action that isn't the caller's) is refused with 422 and nothing is stored. Costs are computed at ingestion from the model pricing table; records without a matching price are stored unpriced and priced later when an admin adds the price. Suspended agents may still report usage.
+         */
         post: operations["reportUsage"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/costs/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Model prices (current and history), USD per million tokens */
+        get: operations["listModelPricing"];
+        put?: never;
+        /** Add a price for a model (a new row; history is kept). Reprices unpriced usage. */
+        post: operations["addModelPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/costs/pricing/starter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add the built-in starter prices for models that have no price yet (check them against the provider) */
+        post: operations["addStarterPrices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/costs/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Totals, per day, per agent and per model for a date range */
+        get: operations["getCostSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/costs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Usage records with costs as CSV (formula-like cells are neutralised) */
+        get: operations["exportCosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/agents/{agent_id}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: components["parameters"]["AgentIdPath"];
+            };
+            cookie?: never;
+        };
+        /** The agent's budget and what it has spent this UTC day and month */
+        get: operations["getAgentBudget"];
+        /** Set the agent's budget. Alerts fire once per period and level; auto_suspend stops the agent when a limit is reached. */
+        put: operations["setAgentBudget"];
+        post?: never;
+        /** Remove the agent's budget */
+        delete: operations["deleteAgentBudget"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1310,6 +1403,78 @@ export interface components {
             action_id?: components["schemas"]["ActionId"];
             /** Format: date-time */
             occurred_at: string;
+        };
+        /** @description Exact decimal amount in US dollars, as a string (never a float) */
+        Usd: string;
+        ModelPrice: {
+            pricing_id: string;
+            provider: string;
+            model: string;
+            input_per_mtok: components["schemas"]["Usd"];
+            output_per_mtok: components["schemas"]["Usd"];
+            /** Format: date-time */
+            effective_from: string;
+            change_note: string | null;
+            created_by: components["schemas"]["UserId"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description This row is the price in force now */
+            current: boolean;
+        };
+        PriceList: {
+            items: components["schemas"]["ModelPrice"][];
+            /** Format: date */
+            starter_prices_as_of: string;
+        };
+        CostBreakdown: {
+            cost_usd: components["schemas"]["Usd"];
+            input_tokens: number;
+            output_tokens: number;
+            records: number;
+            unpriced_records: number;
+        };
+        CostSummary: {
+            /** Format: date-time */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive
+             */
+            to: string;
+            time_zone: string;
+            total_usd: components["schemas"]["Usd"];
+            input_tokens: number;
+            output_tokens: number;
+            records: number;
+            /** @description Records with no matching price: their cost isn't in the totals */
+            unpriced_records: number;
+            by_day: {
+                /** Format: date */
+                date: string;
+                cost_usd: components["schemas"]["Usd"];
+                input_tokens: number;
+                output_tokens: number;
+            }[];
+            by_agent: (components["schemas"]["CostBreakdown"] & {
+                agent_id: components["schemas"]["AgentId"];
+                name: string;
+            })[];
+            by_model: (components["schemas"]["CostBreakdown"] & {
+                provider: string;
+                model: string;
+            })[];
+        };
+        AgentBudget: {
+            agent_id: components["schemas"]["AgentId"];
+            daily_usd: components["schemas"]["Usd"] | null;
+            monthly_usd: components["schemas"]["Usd"] | null;
+            alert_percent: number;
+            auto_suspend: boolean;
+            updated_by: components["schemas"]["UserId"];
+            /** Format: date-time */
+            updated_at: string;
+            spent_today_usd: components["schemas"]["Usd"];
+            spent_this_month_usd: components["schemas"]["Usd"];
         };
         Health: {
             /** @enum {string} */
@@ -3429,14 +3594,234 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Accepted */
+            /** @description Stored */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accepted: number;
+                        /** @description Records stored without a price (no pricing row matched) */
+                        unpriced: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listModelPricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first within each provider/model; `current` marks the row in force now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceList"];
+                };
+            };
+        };
+    };
+    addModelPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    provider: string;
+                    model: string;
+                    /** @description USD per million input tokens, >= 0 */
+                    input_per_mtok: number | string;
+                    /** @description USD per million output tokens, >= 0 */
+                    output_per_mtok: number | string;
+                    /**
+                     * Format: date-time
+                     * @description Default: now. Usage from before a model's first price uses that first price; later price changes never rewrite past usage.
+                     */
+                    effective_from?: string;
+                    change_note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelPrice"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    addStarterPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The full price list afterwards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceList"];
+                };
+            };
+        };
+    };
+    getCostSummary: {
+        parameters: {
+            query?: {
+                /** @description First day (inclusive). Default: 29 days before `to` */
+                from?: string;
+                /** @description Last day (inclusive). Default: today. At most 366 days. */
+                to?: string;
+                /** @description IANA time zone for day boundaries (default UTC) */
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostSummary"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    exportCosts: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                tz?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV with columns occurred_at, agent_id, agent_name, action_id, source, provider, model, input_tokens, output_tokens, cost_usd, pricing_id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getAgentBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: components["parameters"]["AgentIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Budget */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentBudget"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setAgentBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: components["parameters"]["AgentIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description UTC day limit, > 0 */
+                    daily_usd?: number | string | null;
+                    /** @description UTC calendar month limit, > 0 */
+                    monthly_usd?: number | string | null;
+                    /** @default 80 */
+                    alert_percent?: number;
+                    /** @default false */
+                    auto_suspend?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Budget */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentBudget"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    deleteAgentBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_id: components["parameters"]["AgentIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            422: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
         };
     };
     liveness: {

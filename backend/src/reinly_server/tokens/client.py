@@ -17,12 +17,14 @@ the gateway over the internal network and records the result:
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 import httpx
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from reinly_server.actions.models import Action, Execution
 from reinly_server.audit.service import AuditService
@@ -143,6 +145,8 @@ async def run_on_gateway(
             result=dict(body.get("result") or {}), error_code=body.get("error_code"),
         )
     )  # fmt: skip
+    if action.type == "api_call" and status == "succeeded":
+        await _record_llm_usage(session, action, dict(body.get("result") or {}), finished)
     await AuditService(session).record(
         tenant_id=action.tenant_id, event_type="action.executed", actor_type="system",
         actor_id="gateway", subject_type="action", subject_id=action.id,
@@ -154,6 +158,25 @@ async def run_on_gateway(
     await service.transition(action, final, reason, "system", "gateway", duration_ms=duration,
                              result_source="gateway")  # fmt: skip
     return action
+
+
+async def _record_llm_usage(
+    session: AsyncSession, action: Action, result: dict[str, Any], at: datetime
+) -> None:
+    """Cost of a governed call to an LLM API (15.5), read from the response's usage block."""
+    from urllib.parse import urlsplit
+
+    from reinly_server.costs.service import CostService
+
+    try:
+        url = str(action.canonical_action.get("target", {}).get("url", ""))
+        host = urlsplit(url).hostname or ""
+        raw = result.get("body")
+        body = json.loads(raw) if isinstance(raw, str) and raw.lstrip().startswith("{") else None
+    except (ValueError, AttributeError):
+        return
+    if host and body is not None:
+        await CostService(session).record_gateway_call(action, host, body, at)
 
 
 async def _unavailable(service: Any, action: Action, reason: str) -> Action:
