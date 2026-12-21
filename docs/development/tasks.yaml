@@ -2189,7 +2189,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.1.2
   title: Implement design system components (buttons, tables, badges, modals)
@@ -2198,7 +2198,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.1.3
   title: API client layer generated from OpenAPI
@@ -2207,7 +2207,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.1.4
   title: Login page, session handling, token refresh, logout
@@ -2216,7 +2216,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.1.5
   title: 'App shell: sidebar, header, role-aware navigation'
@@ -2225,7 +2225,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.1.6
   title: WebSocket/SSE client with reconnect
@@ -2234,7 +2234,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.1.7
   title: Global error, loading and empty states
@@ -2243,7 +2243,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.2.1
   title: 'Metric cards: active agents, actions today, success/failure, success rate, pending approvals'
@@ -2252,7 +2252,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.2.2
   title: Metrics aggregation API endpoints
@@ -2261,7 +2261,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.2.3
   title: Cost metric card placeholder (wired in Phase 15)
@@ -2270,7 +2270,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.3.1
   title: Agents list with status, identity, permissions, current activity
@@ -2279,7 +2279,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.3.2
   title: Register agent form and API key reveal-once modal
@@ -2288,7 +2288,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.3.3
   title: 'Agent detail page: history, role assignments, stats'
@@ -2297,7 +2297,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 13.3.4
   title: Edit permissions and role assignment UI
@@ -2306,7 +2306,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 13.4.1
   title: Real-time feed list (type, target, risk score and category, execution and approval status)
@@ -2315,7 +2315,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.4.2
   title: Filters and search (agent, risk, status)
@@ -2324,7 +2324,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.4.3
   title: 'Action detail drawer: params, matched rules, risk explanation, timeline'
@@ -2333,7 +2333,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.5.1
   title: Pending approvals list with live updates
@@ -2342,7 +2342,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.5.2
   title: Approval detail view with exact action payload and risk reasoning
@@ -2351,7 +2351,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.5.3
   title: Approve and reject buttons with reason field and confirmation for HIGH
@@ -2360,7 +2360,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.5.4
   title: Browser notification and badge counter
@@ -2369,7 +2369,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 13.6.1
   title: Policy list and detail view
@@ -2378,7 +2378,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.6.2
   title: Policy editor (form plus raw YAML/JSON mode) with validation
@@ -2387,7 +2387,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 13.6.3
   title: Restricted resources and approval-requirement configuration
@@ -2396,7 +2396,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 13.6.4
   title: Policy test/simulator panel
@@ -2405,7 +2405,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 13.6.5
   title: Version history and rollback
@@ -2414,7 +2414,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 13.7.1
   title: Suspend/resume agent button with confirmation
@@ -2423,7 +2423,7 @@ tasks:
   estimate_days: 0.5
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.7.2
   title: Global kill switch, prominent, double-confirmation
@@ -2432,7 +2432,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.7.3
   title: 'Basic risk view: distribution chart and recent high-risk and blocked actions'
@@ -2441,7 +2441,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.7.4
   title: Audit log viewer with export
@@ -2450,7 +2450,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.7.5
   title: Frontend unit and component tests
@@ -2459,7 +2459,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 85
 - id: 13.7.6
   title: Frontend end-to-end tests for approval and kill switch flows
@@ -2468,7 +2468,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: 13.7.7
   title: Accessibility and responsive pass
@@ -2477,7 +2477,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
+  status: review
   pr: null
 - id: '14.1'
   title: Full end-to-end scenario tests across all risk categories
