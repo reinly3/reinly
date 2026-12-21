@@ -2937,7 +2937,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 92
 - id: '17.10'
   title: Webhooks and SIEM export (syslog/JSON)
   phase: 17
@@ -2946,7 +2946,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 92
 - id: '17.11'
   title: SSO (OIDC) for dashboard login
   phase: 17
@@ -2955,7 +2955,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 92
 - id: '17.12'
   title: Adapter compatibility matrix and CI jobs
   phase: 17
