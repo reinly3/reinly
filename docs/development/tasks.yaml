@@ -2631,7 +2631,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.2'
   title: POST /usage endpoint and SDK helper to report LLM usage
   phase: 15
@@ -2640,7 +2640,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.3'
   title: Pricing table for major models, admin-editable
   phase: 15
@@ -2649,7 +2649,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.4'
   title: Automatic cost calculation from tokens and pricing
   phase: 15
@@ -2658,7 +2658,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.5'
   title: Track costs of governed API calls via gateway
   phase: 15
@@ -2667,7 +2667,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.6'
   title: Per-agent, per-day and overall aggregations
   phase: 15
@@ -2676,7 +2676,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.7'
   title: Budget limits per agent with alert and optional auto-suspend
   phase: 15
@@ -2685,7 +2685,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.8'
   title: 'Cost dashboard page: totals, per-agent breakdown, trend chart'
   phase: 15
@@ -2694,7 +2694,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.9'
   title: Wire cost card into the overview page
   phase: 15
@@ -2703,7 +2703,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.10'
   title: Cost export (CSV)
   phase: 15
@@ -2712,7 +2712,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.11'
   title: LangChain callback integration for automatic token capture
   phase: 15
@@ -2721,7 +2721,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.12'
   title: Tests for cost accuracy
   phase: 15
@@ -2730,7 +2730,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.13'
   title: Cost API documentation
   phase: 15
@@ -2739,7 +2739,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '15.14'
   title: Budget alert notifications (email/webhook)
   phase: 15
@@ -2748,7 +2748,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 88
 - id: '16.1'
   title: Risk distribution over time and per agent
   phase: 16
