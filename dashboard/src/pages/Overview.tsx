@@ -5,7 +5,7 @@ import { DecisionPath, PathLegend } from "../components/DecisionPath";
 import { RiskBadge, type Category } from "../components/RiskBadge";
 import { Empty, ErrorState, Loading, QueryView } from "../components/States";
 import { StatusText } from "../components/StatusText";
-import { formatPercent, formatTime, relative } from "../lib/format";
+import { formatPercent, formatTime, formatUsd, relative } from "../lib/format";
 
 export function Ledger() {
   const overview = useOverview();
@@ -38,8 +38,10 @@ export function Ledger() {
         <span>Pending approvals</span>
       </div>
       <div>
-        <b>{m.cost_today_usd === null ? "—" : `$${m.cost_today_usd.toFixed(2)}`}</b>
-        <span>{m.cost_today_usd === null ? "Cost (tracking starts later)" : "Cost today"}</span>
+        <b>{m.cost_today_usd === null ? "—" : formatUsd(m.cost_today_usd)}</b>
+        <span>
+          <Link to="/costs">{m.cost_today_usd === null ? "Cost today (none reported)" : "Cost today"}</Link>
+        </span>
       </div>
     </div>
   );

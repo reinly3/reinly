@@ -280,3 +280,78 @@ export function useAgentKeys(agentId: string, enabled: boolean) {
     queryFn: () => ok(api.GET("/v1/agents/{agent_id}/keys", { params: { path: { agent_id: agentId } } })),
   });
 }
+
+// ------------------------------------------------------------------ Phase 15: costs
+
+export interface CostRange {
+  from: string; // YYYY-MM-DD, inclusive
+  to: string;
+}
+
+export function useCostSummary(range: CostRange) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["costs", "summary", range, timeZone],
+    queryFn: () =>
+      ok(api.GET("/v1/costs/summary", { params: { query: { from: range.from, to: range.to, tz: timeZone } } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePricing() {
+  const { api } = useSession();
+  return useQuery({ queryKey: ["costs", "pricing"], queryFn: () => ok(api.GET("/v1/costs/pricing")) });
+}
+
+export function useAddPrice() {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { provider: string; model: string; input_per_mtok: string; output_per_mtok: string; change_note?: string }) =>
+      ok(api.POST("/v1/costs/pricing", { body })),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["costs"] }),
+  });
+}
+
+export function useStarterPrices() {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => ok(api.POST("/v1/costs/pricing/starter")),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["costs"] }),
+  });
+}
+
+export function useAgentBudget(agentId: string) {
+  const { api } = useSession();
+  return useQuery({
+    queryKey: ["agent", agentId, "budget"],
+    queryFn: async () => {
+      const result = await api.GET("/v1/agents/{agent_id}/budget", { params: { path: { agent_id: agentId } } });
+      if (result.response.status === 404) return null; // no budget set
+      return ok(Promise.resolve(result));
+    },
+  });
+}
+
+export function useSetBudget(agentId: string) {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { daily_usd: string | null; monthly_usd: string | null; alert_percent: number; auto_suspend: boolean }) =>
+      ok(api.PUT("/v1/agents/{agent_id}/budget", { params: { path: { agent_id: agentId } }, body })),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["agent", agentId] });
+      void client.invalidateQueries({ queryKey: ["agents"] });
+    },
+  });
+}
+
+export function useDeleteBudget(agentId: string) {
+  const { api } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => ok(api.DELETE("/v1/agents/{agent_id}/budget", { params: { path: { agent_id: agentId } } })),
+    onSettled: () => void client.invalidateQueries({ queryKey: ["agent", agentId] }),
+  });
+}

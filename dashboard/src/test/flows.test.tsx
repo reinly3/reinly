@@ -104,7 +104,7 @@ describe("overview", () => {
     const ledger = await screen.findByLabelText("Today");
     expect(within(ledger).getByText("1284")).toBeInTheDocument();
     expect(within(ledger).getByText("98.3%")).toBeInTheDocument();
-    expect(within(ledger).getByText("Cost (tracking starts later)")).toBeInTheDocument();
+    expect(within(ledger).getByText("Cost today (none reported)")).toBeInTheDocument();
     expect(await screen.findByText("crew-manager")).toBeInTheDocument();
     expect(screen.getByLabelText("1 waiting")).toBeInTheDocument();
   });

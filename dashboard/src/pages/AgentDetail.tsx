@@ -5,6 +5,7 @@ import { describeError } from "../api/problem";
 import { useActions, useAgent, useAgentKeys, useAgents, usePolicies, useSetRoles, type Schemas } from "../api/queries";
 import { can } from "../auth/session";
 import { useUser } from "../auth/SessionProvider";
+import { BudgetPanel } from "../components/BudgetPanel";
 import { DecisionPath } from "../components/DecisionPath";
 import { RiskBadge, type Category } from "../components/RiskBadge";
 import { QueryView } from "../components/States";
@@ -178,6 +179,7 @@ function AgentDetail({ agent: g }: { agent: Agent }) {
             </dl>
           </div>
           <RolesPanel agent={g} />
+          <BudgetPanel agentId={g.agent_id} />
           {(user.role === "superadmin" || user.role === "auditor") && <KeysPanel agentId={g.agent_id} />}
         </div>
       </div>
