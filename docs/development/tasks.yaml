@@ -2487,7 +2487,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 87
 - id: '14.2'
   title: Multi-agent scenario test (2 agents, shared resources)
   phase: 14
@@ -2496,7 +2496,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 87
 - id: '14.3'
   title: 'Failure scenarios: DB down, Redis down, gateway down (fail-closed verified)'
   phase: 14
@@ -2505,7 +2505,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 87
 - id: '14.4'
   title: Load test at target concurrency; record baseline
   phase: 14
@@ -2514,7 +2514,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 87
 - id: '14.5'
   title: Security review round 1 (OWASP checklist for API and dashboard)
   phase: 14
@@ -2532,7 +2532,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 87
 - id: '14.7'
   title: Seed realistic demo data and demo script
   phase: 14
@@ -2541,7 +2541,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 87
 - id: '14.8'
   title: Internal demo with a real LangChain agent doing risky tasks
   phase: 14
@@ -2568,7 +2568,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 87
 - id: '14.11'
   title: Update this schedule with real velocity and adjust Phases 15 to 19
   phase: 14
@@ -2577,7 +2577,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 87
 - id: '14.12'
   title: 'Milestone M4 sign-off: MVP complete'
   phase: 14
