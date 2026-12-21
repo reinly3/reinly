@@ -2298,7 +2298,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 86
 - id: 13.3.4
   title: Edit permissions and role assignment UI
   phase: 13
@@ -2307,7 +2307,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 86
 - id: 13.4.1
   title: Real-time feed list (type, target, risk score and category, execution and approval status)
   phase: 13
@@ -2370,7 +2370,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 86
 - id: 13.6.1
   title: Policy list and detail view
   phase: 13
@@ -2388,7 +2388,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 86
 - id: 13.6.3
   title: Restricted resources and approval-requirement configuration
   phase: 13
@@ -2397,7 +2397,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 86
 - id: 13.6.4
   title: Policy test/simulator panel
   phase: 13
@@ -2406,7 +2406,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 86
 - id: 13.6.5
   title: Version history and rollback
   phase: 13
@@ -2415,7 +2415,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 86
 - id: 13.7.1
   title: Suspend/resume agent button with confirmation
   phase: 13
@@ -2469,7 +2469,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 86
 - id: 13.7.7
   title: Accessibility and responsive pass
   phase: 13
@@ -2478,7 +2478,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: null
+  pr: 86
 - id: '14.1'
   title: Full end-to-end scenario tests across all risk categories
   phase: 14
