@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Performance
+- Phase 18 (18.8–18.12): a LOW proposal now runs 28 SQL statements instead of 32 (targets, labels, the policy set and the risk configuration are read once per request); decision time dropped about 22 % (mean) and 27 % (p95) in the same load test. New guards: a statement-count test and an index-coverage test for ten hot queries. A two-process scaling test, a backup and restore drill that verifies every tenant's audit chain on the copy (now in CI), and a chaos test that stops Redis, PostgreSQL and the API under load. Report: `docs/testing/phase-18-performance-resilience.md`.
+
 ### Security
 - Phase 18 (18.6): TLS everywhere. Outside local/test the API and gateway refuse to start while any link is plaintext (clients, database, Redis, gateway) unless the operator states that a proxy terminates TLS or that the internal network is private. Optional mutual TLS: `REINLY_TLS_CLIENT_AUTH=required` admits only clients with a certificate from your CA, and the same works between the API and the gateway. The Python SDK takes `ca_file`, `client_cert_file` and `client_key_file`; the TypeScript SDK takes a custom `fetch`. Docs: `docs/operations/tls.md`.
 - Phase 18 (18.7): data retention and privacy. Finished actions lose their parameters, context and results after 90 days (the hash, decision and audit trail stay; the database allows exactly this change, migration `0014`). Expired sessions are deleted after 30 days. New CLI to erase a dashboard user's personal data and to export what Reinly holds about a user. Docs: `docs/operations/privacy.md`.

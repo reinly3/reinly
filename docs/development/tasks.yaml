@@ -3053,8 +3053,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 97
 - id: '18.9'
   title: Load test to target (e.g. 500 decisions/sec) and soak test 24h
   phase: 18
@@ -3062,8 +3062,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: blocked
+  pr: 97
 - id: '18.10'
   title: Horizontal scaling validation (multiple API instances, shared Redis)
   phase: 18
@@ -3071,8 +3071,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 97
 - id: '18.11'
   title: High availability and backup/restore drill
   phase: 18
@@ -3080,8 +3080,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 97
 - id: '18.12'
   title: 'Chaos tests: kill services during operations'
   phase: 18
@@ -3089,8 +3089,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 97
 - id: '18.13'
   title: Multi-tenant isolation design and implementation (orgs/workspaces)
   phase: 18
