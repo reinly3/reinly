@@ -47,7 +47,7 @@ class Container:
     _checkpoint_signer: CheckpointSigner | None = field(default=None, init=False, repr=False)
     _execution_signer: ExecutionTokenSigner | None = field(default=None, init=False, repr=False)
     gateway_client: Any = None  # httpx.AsyncClient override for tests
-    metrics: Any = None  # core.metrics.Metrics of the app, set at start-up (18.18)
+    _gateway_verify: Any = field(default=None, init=False, repr=False)  # ssl context or True
     integrations_http: Any = None  # httpx.AsyncClient for the IdP and Slack (tests replace it)
     _oidc: Any = field(default=None, init=False, repr=False)
 
@@ -85,9 +85,18 @@ class Container:
             return None
         from reinly_server.tokens.client import GatewayRunner
 
+        if self._gateway_verify is None:
+            from reinly_server.core.tls import client_ssl_context
+
+            context = client_ssl_context(
+                self.settings.gateway_ca_file,
+                self.settings.gateway_client_cert_file,
+                self.settings.gateway_client_key_file,
+            )
+            self._gateway_verify = context if context is not None else True
         return GatewayRunner(
             self.execution_signer, self.settings.gateway_url, self.settings.gateway_timeout_s,
-            self.gateway_client,
+            self.gateway_client, self._gateway_verify,
         )  # fmt: skip
 
     @property

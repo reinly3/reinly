@@ -4,14 +4,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
-### Operations
-- Phase 18 (18.13): tenant isolation is tested across the whole API: another tenant's ids answer 404 on every id-bearing operation in the OpenAPI design, lists never mix tenants, and one tenant's global stop doesn't touch another. New `python -m reinly_server.tenancy.cli create|list`. Design: `docs/architecture/25-multi-tenancy.md`.
-- Phase 18 (18.15): SOC 2 and ISO 27001:2022 control mapping with evidence and gaps (`docs/compliance/control-mapping.md`).
-- Phase 18 (18.16): runtime dependency license audit (`scripts/license_audit.py`, in CI; GPL/AGPL/SSPL/BUSL fail the build), Dependabot for npm, findings in `docs/security/dependency-audit.md`.
-- Phase 18 (18.17): Helm chart (`infra/helm/reinly`): API with autoscaling, gateway reachable only from the API, migration hook, hardened containers, optional Ingress and Prometheus Operator objects; CI lints, renders and checks it.
-- Phase 18 (18.18): governance metrics (decisions, pending approvals and their age, audit sealer and outbox lag, engaged global stops), 12 Prometheus alert rules and a Grafana dashboard. Docs: `docs/operations/observability.md`.
+### Performance
+- Phase 18 (18.8–18.12): a LOW proposal now runs 28 SQL statements instead of 32 (targets, labels, the policy set and the risk configuration are read once per request); decision time dropped about 22 % (mean) and 27 % (p95) in the same load test. New guards: a statement-count test and an index-coverage test for ten hot queries. A two-process scaling test, a backup and restore drill that verifies every tenant's audit chain on the copy (now in CI), and a chaos test that stops Redis, PostgreSQL and the API under load. Report: `docs/testing/phase-18-performance-resilience.md`.
 
 ### Security
+- Phase 18 (18.6): TLS everywhere. Outside local/test the API and gateway refuse to start while any link is plaintext (clients, database, Redis, gateway) unless the operator states that a proxy terminates TLS or that the internal network is private. Optional mutual TLS: `REINLY_TLS_CLIENT_AUTH=required` admits only clients with a certificate from your CA, and the same works between the API and the gateway. The Python SDK takes `ca_file`, `client_cert_file` and `client_key_file`; the TypeScript SDK takes a custom `fetch`. Docs: `docs/operations/tls.md`.
+- Phase 18 (18.7): data retention and privacy. Finished actions lose their parameters, context and results after 90 days (the hash, decision and audit trail stay; the database allows exactly this change, migration `0014`). Expired sessions are deleted after 30 days. New CLI to erase a dashboard user's personal data and to export what Reinly holds about a user. Docs: `docs/operations/privacy.md`.
+- Phase 18 (18.14): per-agent and per-tenant proposal quotas and a cap on one agent's pending approvals (429 with `Retry-After`; fail closed if Redis is down). Docs: `docs/operations/quotas.md`.
 - Phase 18 (18.1, 18.4, 18.5): threat model v1.0 with mitigation tracking (`docs/security/threat-model.md`), a prompt-injection resilience suite (`backend/tests/integration/test_prompt_injection.py`) and a secrets handling audit (`docs/security/secrets-audit.md`, `test_secrets_hygiene.py`, `test_secret_settings.py`).
 - Policy deny and approval rules now also match normalised shell commands (ADR-0008, `actions/shell.py`), so `/bin/rm -rf /`, newline- or backtick-separated commands, quoted paths and `sh -c` wrappers no longer slip from "blocked" to "needs approval". The risk engine splits commands on newlines and backticks. The default pack's root-delete pattern accepts long options, `--recursive`, `$HOME/` and `/` anywhere among the targets.
 - Migrations no longer switch off the application's loggers when run in-process (`migrations/env.py`).

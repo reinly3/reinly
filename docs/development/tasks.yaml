@@ -2756,7 +2756,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.2'
   title: Top risky agents and top risky targets
@@ -2765,7 +2765,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.3'
   title: Blocked and flagged action explorer
@@ -2774,7 +2774,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.4'
   title: 'Anomaly detection: sudden spikes in rate or risk per agent'
@@ -2783,7 +2783,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.5'
   title: Alerting rules engine (thresholds to notifications)
@@ -2792,7 +2792,7 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.6'
   title: Scheduled report generation (weekly summary email)
@@ -2801,7 +2801,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.7'
   title: 'Approval analytics: response time, approve/reject ratios'
@@ -2810,7 +2810,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.8'
   title: Policy effectiveness view (most-triggered policies, never-triggered policies)
@@ -2819,7 +2819,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.9'
   title: Risk weight tuning suggestions from historical data
@@ -2828,7 +2828,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.10'
   title: Analytics API and caching/materialized views
@@ -2837,7 +2837,7 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.11'
   title: Dashboard performance tuning for large data volumes
@@ -2846,7 +2846,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '16.12'
   title: Tests for analytics correctness
@@ -2855,7 +2855,7 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: review
+  status: done
   pr: 89
 - id: '17.1'
   title: CrewAI adapter
@@ -3035,8 +3035,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 96
 - id: '18.7'
   title: Data retention, deletion and privacy controls
   phase: 18
@@ -3044,8 +3044,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 96
 - id: '18.8'
   title: 'Performance tuning: DB indexes, query plans, caching'
   phase: 18
@@ -3053,8 +3053,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 97
 - id: '18.9'
   title: Load test to target (e.g. 500 decisions/sec) and soak test 24h
   phase: 18
@@ -3062,8 +3062,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: blocked
+  pr: 97
 - id: '18.10'
   title: Horizontal scaling validation (multiple API instances, shared Redis)
   phase: 18
@@ -3071,8 +3071,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 97
 - id: '18.11'
   title: High availability and backup/restore drill
   phase: 18
@@ -3080,8 +3080,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 97
 - id: '18.12'
   title: 'Chaos tests: kill services during operations'
   phase: 18
@@ -3089,8 +3089,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 97
 - id: '18.13'
   title: Multi-tenant isolation design and implementation (orgs/workspaces)
   phase: 18
@@ -3107,8 +3107,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 96
 - id: '18.15'
   title: Compliance mapping (SOC 2, ISO 27001 controls) as docs
   phase: 18

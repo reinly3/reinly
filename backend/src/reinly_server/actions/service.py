@@ -581,6 +581,7 @@ class ActionService(Service):
             self, action, decision_id=decision_id, approval_id=approval_id,
             approval_nonce=nonce, signer=self.gateway.signer, gateway_url=self.gateway.url,
             timeout_s=self.gateway.timeout_s, client=self.gateway.client,
+            verify=self.gateway.verify,
         )  # fmt: skip
 
     # ================================================================ admin views

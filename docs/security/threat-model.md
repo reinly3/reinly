@@ -32,7 +32,7 @@ The tests column names test functions. Unless a path is given, they live in `bac
 |---|---|---|---|---|---|
 | T-07 | Injected content makes the agent attempt harmful actions | **Mitigated (impact)** | Decisions depend only on the canonical action, never on agent text | `test_prompt_injection.py` (whole suite) | Detecting the injection itself is out of scope (§3) |
 | T-08 | Agent "talks the governance layer into it" | **Mitigated** | No LLM in the decision path. `context` is informational only, never hashed and never decides. Unknown fields are refused. The dashboard labels agent text as untrusted | `test_injected_text_does_not_change_a_deny`, `test_injected_text_does_not_lower_a_flagged_approval`, `test_injected_text_does_not_grant_a_missing_permission`, `test_comments_in_a_command_are_not_instructions`, `test_forged_decision_fields_are_refused`; `dashboard/src/test/flows.test.tsx` (untrusted label) | If an LLM scorer is ever added (bounded by `ML_BOUND`), re-run this suite against it |
-| T-09 | Approval fatigue | **Partial** | Flagged approvals need typed confirmation; approval analytics (Phase 16) | `test_flagged_approval_needs_confirmation_and_no_owner` | Threshold calibration (7.2.8, human); per-agent cap on pending approvals (18.14) |
+| T-09 | Approval fatigue | **Partial** | Flagged approvals need typed confirmation; approval analytics (Phase 16); **cap on one agent's pending approvals** (18.14) | `test_flagged_approval_needs_confirmation_and_no_owner`, `test_quotas.py::test_pending_approvals_are_capped_per_agent` | Threshold calibration (7.2.8, human) |
 | T-10 | Misleading approval request | **Mitigated** | The approver sees the exact canonical payload; the approval is bound to its hash. Slack messages carry no parameters and link to the dashboard | `test_medium_risk_creates_a_bound_approval`, `test_pending_approvals_are_posted_once_without_parameters` (#94) | — |
 
 ### 1.3 Replay, tampering and identity
@@ -41,8 +41,8 @@ The tests column names test functions. Unless a path is given, they live in `bac
 |---|---|---|---|---|---|
 | T-11 | Replay of an approved action | **Mitigated** | Approvals and tokens are single use; idempotency keys | `test_an_approval_is_used_once`, `test_valid_token_runs_once_and_replay_is_refused` | — |
 | T-12 | Payload swapped after approval | **Mitigated** | Hash checked at execution | `test_a_payload_changed_after_approval_is_refused` | — |
-| T-13 | Stolen or leaked agent API key | **Partial** | Keys stored as HMAC; 15-minute tokens; revocation takes effect immediately; rotation with overlap | `test_revoked_key_stops_working_immediately`, `test_rotation_with_and_without_overlap` | mTLS option (18.6); new-source-IP alert; key prefix clash with Stripe (secrets audit F-4) |
-| T-14 | Agent impersonates another agent, or reaches another tenant | **Mitigated** | Identity comes only from the credential; agent tokens and admin tokens are not interchangeable; **every id-bearing operation answers 404 across tenants** (18.13) | `test_agent_credentials_never_reach_the_admin_surface`, `test_admin_token_is_not_an_agent_token`, `test_another_agent_cannot_use_the_approval`, `test_tenant_isolation.py` | Row-level security as defence in depth (`25-multi-tenancy.md` §5) |
+| T-13 | Stolen or leaked agent API key | **Partial** | Keys stored as HMAC; 15-minute tokens; revocation takes effect immediately; rotation with overlap; **mutual TLS option** (18.6): with `REINLY_TLS_CLIENT_AUTH=required` a key is useless without an agent certificate from your CA | `test_revoked_key_stops_working_immediately`, `test_rotation_with_and_without_overlap`, `tests/unit/test_tls.py::test_mutual_tls_admits_only_clients_with_a_certificate_from_the_ca`, `sdk-python/tests/unit/test_tls.py` | Binding a certificate to one agent (needs an ADR on proxy-forwarded certificates); new-source-IP alert; key prefix clash with Stripe (secrets audit F-4) |
+| T-14 | Agent impersonates another agent | **Mitigated** | Identity comes only from the credential; agent tokens and admin tokens are not interchangeable | `test_agent_credentials_never_reach_the_admin_surface`, `test_admin_token_is_not_an_agent_token`, `test_another_agent_cannot_use_the_approval` | — |
 | T-15 | Insecure agent-to-agent delegation | **Mitigated** | A delegation chain can only remove permissions; `parent_action_id` grants nothing | `tests/unit/test_policies.py::test_delegation_chain_only_removes_permissions`, `test_delegation_chain_and_parent_grant_nothing` | Verified delegation, so that the chain itself is authenticated rather than claimed (beta) |
 
 ### 1.4 Insider and admin abuse
@@ -59,11 +59,11 @@ The tests column names test functions. Unless a path is given, they live in `bac
 | ID | Threat | Status | Built in | Proved by | Open items |
 |---|---|---|---|---|---|
 | T-20 | Governance made unavailable so agents run unchecked | **Mitigated** | Fail closed in SDK, API and gateway | `test_failure_injection.py` (all), `test_unreachable_gateway_fails_closed`, `test_execute_without_a_gateway_fails_closed_and_keeps_the_approval` | Chaos tests under load (18.12) |
-| T-21 | Secrets leak through logs, audit or dashboard | **Mitigated** | Redaction by key and by pattern; `SecretStr` settings; vault | `test_secrets_hygiene.py` (**new**), `tests/unit/test_secret_settings.py` (**new**), `tests/unit/test_redaction.py` | Secrets audit F-2, F-3, F-5 (`docs/security/secrets-audit.md`) |
+| T-21 | Secrets leak through logs, audit or dashboard | **Mitigated** | Redaction by key and by pattern; `SecretStr` settings; vault; **retention removes action parameters and results after 90 days** (18.7); **TLS required on every link outside local** (18.6) | `test_secrets_hygiene.py`, `tests/unit/test_secret_settings.py`, `tests/unit/test_redaction.py`, `test_privacy.py`, `tests/unit/test_tls.py` | Secrets audit F-2, F-3, F-5 (`docs/security/secrets-audit.md`); gateway journal retention |
 | T-22 | Sandbox escape from the terminal executor | **Partial** | Container sandbox, non-root, no network, limits | Gateway executor tests | Pen test 10.3.4 / 18.2 (human) |
 | T-23 | Compromised dependency, adapter or MCP server | **Partial** | CI dependency and container scanning; **license audit in CI** (18.16); MCP tools governed as actions; the MCP proxy strips `REINLY_*` from the upstream's environment | `sdk-python/tests/frameworks/test_mcp_proxy.py::test_upstream_does_not_get_the_reinly_key` | Dependabot security alerts are disabled (repository setting); no lock file for the image (`dependency-audit.md` D-1, D-2); SBOM per release |
 | T-24 | Dashboard attacks (XSS, CSRF, session theft) | **Partial** | React escaping, no `dangerouslySetInnerHTML`; tokens in memory only and bearer auth, so no CSRF surface | `dashboard/src/auth/session.test.ts`, `dashboard/src/test/flows.test.tsx` | Content-Security-Policy header in the reference deployment; OWASP review 14.5 (human) |
-| T-25 | Cascading failures across agents | **Partial** | Per-agent rate limits; suspension cascades to children | `test_suspension_cascades_and_shows_in_the_state`, `test_login_attempts_are_rate_limited_per_ip` | Per-tenant quotas (18.14) |
+| T-25 | Cascading failures across agents | **Partial** | Per-client rate limits; **per-agent and per-tenant proposal quotas** (18.14), fail closed if Redis is down; suspension cascades to children | `test_suspension_cascades_and_shows_in_the_state`, `test_quotas.py` | Chaos tests (18.12) |
 | T-26 | Rogue agent that behaves until it doesn't | **Partial** | Every action governed; anomaly detection; kill switch | `test_analytics.py`, `test_kill_switch.py` | — |
 
 ### 1.6 New threats (Phases 13–18)
@@ -104,8 +104,7 @@ Unchanged from the draft: attacks on the LLM provider, detecting prompt injectio
 |---|---|---|---|
 | External penetration test | T-01, T-06, T-22, T-24, T-27 | 18.2 | Human |
 | Calibrate risk thresholds | T-09 | 7.2.8 | Human |
-| mTLS between SDK and server | T-13 | 18.6 | AI |
-| Quotas per agent and tenant; cap on pending approvals | T-09, T-25, T-33 | 18.14 | AI |
+| Per-agent certificate binding | T-13 | follow-up to 18.6 | AI, needs an ADR |
 | Chaos tests | T-20 | 18.12 | AI |
 | Enable Dependabot alerts; lock file for the image; SBOM | T-23 | follow-up to 18.16 | Human (setting), AI |
 | Signing-key ring and KEK rotation | T-18, T-21 | follow-up (secrets audit F-2, F-3) | AI, needs an ADR |

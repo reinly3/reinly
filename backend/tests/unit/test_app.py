@@ -22,6 +22,8 @@ def test_docs_only_in_local_environments() -> None:
         env="production",
         secret_key="k" * 48,
         database_url="postgresql://u:real-password@db:5432/reinly",
+        tls_terminated_by_proxy=True,  # 18.6: production states how TLS is provided
+        internal_tls="not_required",
     )
     prod = create_app(container=Container(settings=prod_settings), configure_logs=False)
     assert TestClient(prod).get("/openapi.json").status_code == 404

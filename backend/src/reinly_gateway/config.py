@@ -13,6 +13,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from reinly_server.core.tls import ClientAuth, tls_setting_problems, transport_problems
+
 Environment = Literal["local", "test", "dev", "staging", "production"]
 
 
@@ -50,6 +52,14 @@ class GatewaySettings(BaseSettings):
     env: Environment = "local"
     http_host: str = "127.0.0.1"
     http_port: int = Field(default=8100, ge=1, le=65535)
+    # TLS (task 18.6): as the API's REINLY_TLS_* settings. With client_auth "required",
+    # only callers holding a certificate from tls_client_ca_file (the API) can connect.
+    tls_cert_file: str | None = None
+    tls_key_file: str | None = None
+    tls_client_ca_file: str | None = None
+    tls_client_auth: ClientAuth = "off"
+    tls_terminated_by_proxy: bool = False
+    internal_tls: Literal["required", "not_required"] = "required"
     database_url: SecretStr = SecretStr(
         "postgresql+asyncpg://reinly:reinly-local-only@localhost:5432/reinly"
     )
@@ -78,10 +88,29 @@ class GatewaySettings(BaseSettings):
         return value
 
     @model_validator(mode="after")
+    def _tls_complete(self) -> GatewaySettings:
+        problems = tls_setting_problems(
+            "REINLY_GATEWAY_", self.tls_cert_file, self.tls_key_file, self.tls_client_ca_file,
+            self.tls_client_auth,
+        )  # fmt: skip
+        if problems:
+            raise ValueError("incomplete gateway TLS settings: " + "; ".join(problems))
+        return self
+
+    @model_validator(mode="after")
     def _safe_outside_local(self) -> GatewaySettings:
         if self.env in ("local", "test"):
             return self
-        problems = []
+        problems = transport_problems(
+            "REINLY_GATEWAY_",
+            serves_tls=bool(self.tls_cert_file),
+            terminated_by_proxy=self.tls_terminated_by_proxy,
+            internal_tls=self.internal_tls,
+            database_url=self.database_url.get_secret_value(),
+            redis_url=self.redis_url.get_secret_value() if self.redis_url else None,
+            internal_urls={"JWKS_URL": self.jwks_url},
+            internal_only=True,  # only the API reaches the gateway
+        )
         if self.allow_private_hosts:
             problems.append("REINLY_GATEWAY_ALLOW_PRIVATE_HOSTS is for local testing only")
         for name, profile in self.sandboxes.items():

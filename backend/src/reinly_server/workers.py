@@ -17,6 +17,8 @@
   stops).
 * **Analytics** (16.5, 16.6, 16.10): evaluates alert rules, sends fired alerts and last week's
   summary report to the webhook, and refreshes the daily risk rollup.
+* **Privacy retention** (18.7): removes parameters, context and results of finished actions
+  older than ``action_data_retention_days`` (``SKIP LOCKED``), and expired sessions.
 
 Several API replicas can run these at once: the sealer takes a per-tenant advisory lock and
 the relay uses ``SKIP LOCKED``. A failing pass is logged and retried on the next tick; none
@@ -41,6 +43,7 @@ from reinly_server.analytics.service import refresh_rollups
 from reinly_server.approvals.notify import notify_pending
 from reinly_server.approvals.service import ApprovalService
 from reinly_server.audit.chain import seal_all
+from reinly_server.core.config import Settings
 from reinly_server.core.container import Container
 from reinly_server.costs.notify import notify_budget_alerts, sweep_budgets
 from reinly_server.events.service import publish_pending
@@ -85,32 +88,19 @@ async def sweep_approvals(factory: async_sessionmaker[AsyncSession]) -> int:
         return await ApprovalService(session).expire_due()
 
 
-SNAPSHOT_SQL = text(
-    """
-    SELECT
-      (SELECT count(*) FROM reinly.approvals WHERE status = 'pending') AS pending,
-      (SELECT coalesce(extract(epoch FROM now() - min(created_at)), 0)
-         FROM reinly.approvals WHERE status = 'pending') AS oldest_pending_s,
-      (SELECT count(*) FROM reinly.audit_log WHERE hash IS NULL) AS unsealed,
-      (SELECT count(*) FROM reinly.outbox_events WHERE published_at IS NULL) AS outbox,
-      (SELECT count(*) FROM (
-         SELECT DISTINCT ON (tenant_id) engaged FROM reinly.kill_switch_state
-         WHERE agent_id IS NULL ORDER BY tenant_id, changed_at DESC) latest
-       WHERE engaged) AS global_stops
-    """
-)
+async def purge_private_data(factory: async_sessionmaker[AsyncSession], settings: Settings) -> int:
+    """Retention (18.7): one batch of old action data, and expired sessions."""
+    from reinly_server.privacy.service import purge_action_data, purge_old_sessions
 
-
-async def snapshot_metrics(factory: async_sessionmaker[AsyncSession], metrics: Any) -> None:
-    """Governance gauges for /metrics and the alert rules (18.18). Read-only, indexed."""
-    async with factory() as session:
-        row = (await session.execute(SNAPSHOT_SQL)).one()
-    metrics.pending_approvals.set(row.pending)
-    metrics.oldest_pending_approval.set(float(row.oldest_pending_s))
-    metrics.audit_unsealed.set(row.unsealed)
-    metrics.outbox_backlog.set(row.outbox)
-    metrics.global_stops.set(row.global_stops)
-    metrics.snapshot_time.set(time.time())
+    purged = 0
+    async with factory() as session, session.begin():
+        if settings.action_data_retention_days is not None:
+            result = await purge_action_data(
+                session, settings.action_data_retention_days, batch=settings.privacy_purge_batch
+            )
+            purged = result.actions
+        await purge_old_sessions(session, settings.session_retention_days)
+    return purged
 
 
 async def refresh_analytics(factory: async_sessionmaker[AsyncSession]) -> bool:
@@ -211,6 +201,11 @@ class Workers:
                 return None
 
             self._spawn("metrics-snapshot", METRICS_SNAPSHOT_S, snapshot)
+
+        async def privacy() -> object:
+            return await purge_private_data(factory, settings)
+
+        self._spawn("privacy-retention", settings.privacy_purge_interval_ms / 1000, privacy)
 
     def _spawn(self, name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
         self.tasks.append(asyncio.create_task(_loop(name, interval_s, step), name=name))

@@ -30,6 +30,8 @@ async def test_seed_refuses_production() -> None:
         env="production",
         secret_key="k" * 48,
         database_url="postgresql://u:real-password@db:5432/reinly",
+        tls_terminated_by_proxy=True,  # 18.6: production states how TLS is provided
+        internal_tls="not_required",
     )
     with pytest.raises(RuntimeError, match="production"):
         await seed(settings)
