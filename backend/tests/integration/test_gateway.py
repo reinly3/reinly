@@ -163,6 +163,11 @@ def test_low_risk_action_executes_in_one_round_trip(setup: Setup) -> None:
     assert body["status"] == "succeeded", body
     assert body["result"]["source"] == "gateway"
     assert body["result"]["status"] == "succeeded"
+    # 18.19: the agent gets what the action produced, in the response and on later reads
+    assert body["result"]["content"] == "print('hello')\n"
+    later = setup.client.get(f"/v1/actions/{body['action_id']}", headers=token)
+    assert_matches("ActionStatus", later)
+    assert later.json()["result"]["content"] == "print('hello')\n"
 
     async def execution(session: AsyncSession) -> tuple[Execution, ExecutionToken]:
         exe = await session.scalar(

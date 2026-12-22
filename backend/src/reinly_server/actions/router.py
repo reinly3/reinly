@@ -87,6 +87,7 @@ def decision_out(decision: Decision | None) -> DecisionOut | None:
 def result_out(execution: Execution | None) -> ExecutionResultOut | None:
     if execution is None:
         return None
+    produced = execution.result or {}
     return ExecutionResultOut(
         source=execution.source,
         status=execution.status,
@@ -96,10 +97,20 @@ def result_out(execution: Execution | None) -> ExecutionResultOut | None:
             0, int((execution.finished_at - execution.started_at).total_seconds() * 1000)
         ),
         exit_code=execution.exit_code,
+        # The gateway's executors store their output under their own keys: terminal
+        # (stdout, stderr, truncated), file read (content), database (rows), HTTP (body).
+        # Before 18.19 these were dropped here, so agents in gateway mode never saw what
+        # their action returned.
+        stdout=produced.get("stdout"),
+        stderr=produced.get("stderr"),
+        stdout_truncated="stdout" in produced and bool(produced.get("truncated")),
         http_status=execution.http_status,
+        response_body=produced.get("body"),
+        rows=produced.get("rows"),
         rows_affected=execution.rows_affected,
+        content=produced.get("content"),
         error_code=execution.error_code,
-        error_message=execution.result.get("error_message"),
+        error_message=produced.get("error_message") or produced.get("error"),
     )
 
 

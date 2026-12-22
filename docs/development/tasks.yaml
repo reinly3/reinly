@@ -3152,8 +3152,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: 99
 - id: '18.20'
   title: Release candidate sign-off
   phase: 18
