@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- Restored code lost when #96, #97 and #98 were merged: the governance metrics snapshot (18.18) and the decision counter's request input. Without it `main` failed lint, type checks and tests (18.19, #107).
+
 ### Performance
 - Phase 18 (18.8–18.12): a LOW proposal now runs 28 SQL statements instead of 32 (targets, labels, the policy set and the risk configuration are read once per request); decision time dropped about 22 % (mean) and 27 % (p95) in the same load test. New guards: a statement-count test and an index-coverage test for ten hot queries. A two-process scaling test, a backup and restore drill that verifies every tenant's audit chain on the copy (now in CI), and a chaos test that stops Redis, PostgreSQL and the API under load. Report: `docs/testing/phase-18-performance-resilience.md`.
 
