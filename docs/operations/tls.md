@@ -8,7 +8,7 @@ Every link that carries a token, an action or a credential must be encrypted. Ou
 | API → PostgreSQL | `?ssl=require` (or `sslmode=require`/`verify-ca`/`verify-full`) in `REINLY_DATABASE_URL`; a Unix socket also counts | Start-up |
 | API → Redis | `rediss://` in `REINLY_REDIS_URL`; `unix://` also counts | Start-up |
 | API → gateway | `https://` in `REINLY_GATEWAY_URL`; optional private CA and mTLS (below) | Start-up |
-| Gateway itself | `REINLY_GATEWAY_TLS_*`, as for the API | Start-up |
+| Gateway itself | `REINLY_GATEWAY_TLS_*`, as for the API. Only the API reaches the gateway, so with `REINLY_GATEWAY_INTERNAL_TLS=not_required` it may listen in plain HTTP on the private network | Start-up |
 | SDK → API | The SDKs refuse `http://` outside local development | SDK config |
 
 **Private network.** If the database, Redis and gateway sit on a private network you control (for example, the compose network in the staging setup), set `REINLY_INTERNAL_TLS=not_required` (`REINLY_GATEWAY_INTERNAL_TLS` for the gateway). This is a deliberate statement, and it's visible in the deployment files.

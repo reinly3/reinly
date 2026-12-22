@@ -116,10 +116,19 @@ def transport_problems(
     database_url: str | None,
     redis_url: str | None,
     internal_urls: dict[str, str | None],
+    internal_only: bool = False,
 ) -> list[str]:
-    """Plaintext links in a non-local deployment."""
+    """Plaintext links in a non-local deployment.
+
+    ``internal_only`` marks a service nobody outside the platform calls (the gateway: only
+    the API reaches it). Its own listener then follows ``internal_tls``, like the other
+    internal links, instead of needing TLS or a proxy statement.
+    """
     problems = []
-    if not serves_tls and not terminated_by_proxy:
+    listener_ok = (
+        serves_tls or terminated_by_proxy or (internal_only and internal_tls == "not_required")
+    )
+    if not listener_ok:
         problems.append(
             f"serve TLS ({prefix}TLS_CERT_FILE/{prefix}TLS_KEY_FILE) or set "
             f"{prefix}TLS_TERMINATED_BY_PROXY=true when a proxy in front does"

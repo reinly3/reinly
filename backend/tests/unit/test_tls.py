@@ -216,6 +216,18 @@ def test_gateway_settings_are_checked_too() -> None:
     assert ok.internal_tls == "required"
 
 
+def test_the_internal_gateway_follows_internal_tls() -> None:
+    """Only the API reaches the gateway, so on a stated private network it may listen in
+    plain HTTP; with internal TLS required it must serve TLS (or sit behind a proxy)."""
+    private = GatewaySettings(env="production", database_url=PROD_DB, internal_tls="not_required")
+    assert private.tls_cert_file is None
+    with pytest.raises(ValueError, match="serve TLS"):
+        GatewaySettings(env="production", database_url=PROD_DB + "?ssl=require")
+    with pytest.raises(ValueError, match="serve TLS"):
+        prod(tls_terminated_by_proxy=False, internal_tls="not_required",
+             database_url=PROD_DB, redis_url="redis://r:6379/0")  # fmt: skip
+
+
 def test_url_checks() -> None:
     assert database_url_uses_tls(PROD_DB + "?ssl=require")
     assert database_url_uses_tls(PROD_DB + "?sslmode=verify-ca")

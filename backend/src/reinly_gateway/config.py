@@ -109,6 +109,7 @@ class GatewaySettings(BaseSettings):
             database_url=self.database_url.get_secret_value(),
             redis_url=self.redis_url.get_secret_value() if self.redis_url else None,
             internal_urls={"JWKS_URL": self.jwks_url},
+            internal_only=True,  # only the API reaches the gateway
         )
         if self.allow_private_hosts:
             problems.append("REINLY_GATEWAY_ALLOW_PRIVATE_HOSTS is for local testing only")
