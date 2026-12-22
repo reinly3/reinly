@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from reinly_server.actions.evaluation import Decision
 from reinly_server.actions.lifecycle import STATUSES, is_final
 from reinly_server.actions.models import ACTION_TYPES, Action, Execution
+from reinly_server.actions.quotas import check_quotas
 from reinly_server.actions.schemas import (
     ActionDetailOut,
     ActionStatusOut,
@@ -175,9 +176,13 @@ def _json(model: ActionStatusOut, status_code: int) -> JSONResponse:
     responses={202: {"model": ActionStatusOut}},
 )
 async def propose_action(
-    caller: ProposingAgent, body: ProposeActionRequest, service: Actions
+    caller: ProposingAgent,
+    body: ProposeActionRequest,
+    service: Actions,
+    container: ContainerDep,
 ) -> JSONResponse:
     _, agent = caller
+    await check_quotas(container.settings, container.redis, service.session, agent)  # 18.14
     action, decision = await service.propose(agent, body)
     return _json(await status_out(service, action, decision), http_status_for(action))
 

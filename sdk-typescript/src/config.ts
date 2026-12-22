@@ -24,7 +24,7 @@ export interface ReinlyOptions {
   approvalTimeoutSeconds?: number;
   framework?: string;
   frameworkVersion?: string;
-  /** For tests: replace the global fetch. */
+  /** Replace the global fetch: for tests, or for TLS options such as a private CA or a client certificate (mutual TLS); see the README. */
   fetch?: typeof fetch;
 }
 
