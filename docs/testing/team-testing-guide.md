@@ -11,7 +11,7 @@
 | M2 (TLS refusal), M3 (quotas), N1–N3 (privacy) | #96 |
 | O1 (backup drill) | #97 |
 | M4 (tenancy CLI), O2–O4 (metrics, alerts, Helm) | #98 |
-| C1, K1 and K4 showing the **content** of what ran | PRFIX, the fix found by this test pass |
+| C1, K1 and K4 showing the **content** of what ran | #99, the fix found by this test pass |
 
 The guide has five parts:
 1. **Set up:** start Reinly and make test accounts.
