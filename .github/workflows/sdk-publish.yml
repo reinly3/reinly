@@ -32,7 +32,7 @@ jobs:
           pip install -e ".[dev]" build
           ruff check . && ruff format --check . && mypy && pytest -q
           python -m build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sdk-dist
           path: sdk-python/dist/
