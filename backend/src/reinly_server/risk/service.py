@@ -68,6 +68,21 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _config_of(row: RiskConfigVersion | None) -> RiskConfig:
+    """The parsed config of a stored version (cached per version id), or the default."""
+    if row is None:
+        return default_config()
+    cached = _cache.get(row.id)
+    if cached is not None:
+        _cache.move_to_end(row.id)
+        return cached
+    config = parse_config(row.content, version=row.version)  # stored ones were validated
+    _cache[row.id] = config
+    while len(_cache) > CACHE_SIZE:
+        _cache.popitem(last=False)
+    return config
+
+
 class RiskService(Service):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session)
@@ -82,18 +97,7 @@ class RiskService(Service):
         return await self.session.get(RiskConfigVersion, rcv_id) if rcv_id else None
 
     async def current_config(self, tenant_id: str) -> RiskConfig:
-        row = await self._current_row(tenant_id)
-        if row is None:
-            return default_config()
-        cached = _cache.get(row.id)
-        if cached is not None:
-            _cache.move_to_end(row.id)
-            return cached
-        config = parse_config(row.content, version=row.version)  # stored ones were validated
-        _cache[row.id] = config
-        while len(_cache) > CACHE_SIZE:
-            _cache.popitem(last=False)
-        return config
+        return _config_of(await self._current_row(tenant_id))
 
     async def current_for_decision(self, tenant_id: str) -> tuple[str, RiskConfig]:
         """The current version's id and config, storing the default as version 1 if needed.
@@ -114,7 +118,7 @@ class RiskService(Service):
                                         "default risk configuration", None, _now())  # fmt: skip
                 tenant.current_risk_config_version_id = row.id
                 await self.session.flush()
-        return row.id, await self.current_config(tenant_id)
+        return row.id, _config_of(row)  # no second read of the tenant row (18.8)
 
     async def get(self, tenant_id: str) -> ConfigView:
         row = await self._current_row(tenant_id)

@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Performance
+- Phase 18 (18.8–18.12): a LOW proposal now runs 28 SQL statements instead of 32 (targets, labels, the policy set and the risk configuration are read once per request); decision time dropped about 22 % (mean) and 27 % (p95) in the same load test. New guards: a statement-count test and an index-coverage test for ten hot queries. A two-process scaling test, a backup and restore drill that verifies every tenant's audit chain on the copy (now in CI), and a chaos test that stops Redis, PostgreSQL and the API under load. Report: `docs/testing/phase-18-performance-resilience.md`.
+
 ### Security
 - Phase 18 (18.1, 18.4, 18.5): threat model v1.0 with mitigation tracking (`docs/security/threat-model.md`), a prompt-injection resilience suite (`backend/tests/integration/test_prompt_injection.py`) and a secrets handling audit (`docs/security/secrets-audit.md`, `test_secrets_hygiene.py`, `test_secret_settings.py`).
 - Policy deny and approval rules now also match normalised shell commands (ADR-0008, `actions/shell.py`), so `/bin/rm -rf /`, newline- or backtick-separated commands, quoted paths and `sh -c` wrappers no longer slip from "blocked" to "needs approval". The risk engine splits commands on newlines and backticks. The default pack's root-delete pattern accepts long options, `--recursive`, `$HOME/` and `/` anywhere among the targets.

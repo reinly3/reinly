@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from reinly_server.core import rate_limit
 from reinly_server.core.config import load_settings
 from reinly_server.core.container import Container
 from reinly_server.core.rate_limit import RateLimiter, client_key
@@ -126,8 +128,11 @@ def test_client_key_uses_auth_hash_not_the_secret() -> None:
 
 
 def test_limit_applies_across_app_instances_sharing_redis(
-    app_factory: Callable[..., FastAPI],
+    app_factory: Callable[..., FastAPI], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Both requests must land in the same one-minute window; with the wall clock they
+    # sometimes straddled a minute boundary and the second one was allowed (flaky in CI).
+    monkeypatch.setattr(rate_limit, "time", SimpleNamespace(time=lambda: 1_800_000_030.0))
     shared = FakeRedis()
     first, second = TestClient(_app(limit=1, redis=shared)), TestClient(_app(limit=1, redis=shared))
     assert first.get("/test/ping").status_code == 200

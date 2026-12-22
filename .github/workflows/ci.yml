@@ -88,22 +88,17 @@ jobs:
         run: pytest -m integration --cov --cov-report=term-missing
       - name: Seed data is idempotent
         run: python -m reinly_server.seed && python -m reinly_server.seed
-      - name: Backup and restore round trip (3.2.6)
+      - name: Backup and restore drill (3.2.6, 18.11)
         working-directory: .
-        # The scripts run inside postgres:16 so the client tools match the server version.
+        # Backs up, restores into an empty database, then checks every table's row count and
+        # verifies every tenant's audit chain on the copy (scripts/backup_restore_drill.py).
+        # The PostgreSQL client tools run inside postgres:16 to match the server version.
         run: |
-          pg() { docker run --rm --network host -v "$PWD:/work" -w /work \
-                   -e PGPASSWORD=ci-only-not-a-secret -e REINLY_DATABASE_URL -e RESTORE_DATABASE_URL \
-                   postgres:16 "$@"; }
-          export REINLY_DATABASE_URL=postgresql://reinly@localhost:5432/reinly
-          backup=$(pg bash infra/scripts/db-backup.sh /work/ci-backups)
-          pg psql "$REINLY_DATABASE_URL" -c "CREATE DATABASE restore_check"
-          export RESTORE_DATABASE_URL=postgresql://reinly@localhost:5432/restore_check
-          pg bash infra/scripts/db-restore.sh "$backup"
-          src=$(pg psql "$REINLY_DATABASE_URL" -tAc "SELECT count(*) FROM reinly.tenants")
-          dst=$(pg psql postgresql://reinly@localhost:5432/restore_check -tAc "SELECT count(*) FROM reinly.tenants")
-          echo "tenants: source=$src restored=$dst"
-          test "$src" -gt 0 && test "$src" = "$dst"
+          export PG_RUN="docker run --rm --network host -v $PWD:/work -w /work -e REINLY_DATABASE_URL -e RESTORE_DATABASE_URL postgres:16"
+          docker run --rm --network host postgres:16 psql "$REINLY_DATABASE_URL" -c "CREATE DATABASE restore_check"
+          export RESTORE_DATABASE_URL=postgresql://reinly:ci-only-not-a-secret@localhost:5432/restore_check
+          export REINLY_SECRET_KEY="$(cd backend && python -c 'from reinly_server.core.config import load_settings; print(load_settings().secret_key.get_secret_value())')"
+          python scripts/backup_restore_drill.py --backup-dir /work/ci-backups
 
   container:
     name: Container image (build, smoke test, Trivy scan)
