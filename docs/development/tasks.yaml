@@ -2991,7 +2991,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 95
 - id: '18.2'
   title: External or independent penetration test
   phase: 18
@@ -3018,7 +3018,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 95
 - id: '18.5'
   title: Secrets handling audit; key encryption at rest
   phase: 18
@@ -3027,7 +3027,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 95
 - id: '18.6'
   title: TLS everywhere; mTLS option between SDK and server
   phase: 18
