@@ -57,6 +57,8 @@
 
 In one full integration run, `test_sso.py::test_forged_signature_and_weak_algorithms_are_refused` got a 503. The rate limiter's Redis call took longer than `REINLY_REDIS_TIMEOUT_MS` (200 ms) while the 2-CPU container was saturated, and the limiter failed closed. The test passed 3 times out of 3 on its own and in the other full runs.
 
+The same happened once in CI on #97 (`test_gateway.py`, "rate limiter unavailable"). **Test fix (this PR):** the integration tests' settings use a 2-second Redis timeout. No test measures the timeout, and Redis outages are tested with servers that are actually down.
+
 This is correct fail-closed behaviour. In production, though, a Redis latency spike above 200 ms turns into 503s for every request. **Decision for the team:** keep 200 ms (fast refusal), or raise it (for example to 500 ms) for production. #98's `ReinlyRateLimiterBackendErrors` alert makes it visible either way.
 
 ### 3.4 Found earlier in Phase 18 (already fixed in their PRs)

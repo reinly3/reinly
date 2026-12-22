@@ -36,6 +36,10 @@ def settings_for_test(**overrides: Any) -> Settings:
         "env": "test",
         "login_attempts_per_minute": 1000,
         "rate_limit_per_minute": 100_000,
+        # A shared CI runner can stall Redis for more than the production default (200 ms);
+        # the rate limiter then fails closed with 503 and an unrelated test fails. No test
+        # here measures the timeout itself; Redis outages are tested with dead servers.
+        "redis_timeout_ms": 2000,
     }
     values.update(overrides)
     return load_settings(**values)
