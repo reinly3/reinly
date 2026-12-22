@@ -74,8 +74,16 @@ class ExecutionResultOut(BaseModel):
     finished_at: datetime
     duration_ms: int
     exit_code: int | None = None
+    # What the action produced (OpenAPI ExecutionResult). The gateway truncates outputs and
+    # scrubs known secret values before they are stored (19-execution-gateway.md).
+    stdout: str | None = None
+    stderr: str | None = None
+    stdout_truncated: bool = False
     http_status: int | None = None
+    response_body: Any = None
+    rows: list[dict[str, Any]] | None = None
     rows_affected: int | None = None
+    content: str | None = None
     error_code: str | None = None
     error_message: str | None = None
 

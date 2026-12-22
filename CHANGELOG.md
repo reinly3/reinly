@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+- Action status responses now include what a gateway action produced (`content`, `stdout`, `stderr`, `response_body`, `rows`, and `error_message` for gateway errors), as the API design specifies. Before, agents in gateway mode, and every framework adapter, got "succeeded" with no output. Found by the Phase 18 system test (18.19).
+
+### Added
+- Phase 18 (18.19): full test pass report (`docs/testing/phase-18-test-pass.md`), a team testing guide with step-by-step checks for every feature and a sign-off sheet (`docs/testing/team-testing-guide.md`), `scripts/system_check.py` (22 end-to-end checks against a running stack), and two manual-testing helpers: `scripts/try_action.py` (act as an agent) and `scripts/admin_tool.py`.
+
 ### Security
 - Phase 18 (18.1, 18.4, 18.5): threat model v1.0 with mitigation tracking (`docs/security/threat-model.md`), a prompt-injection resilience suite (`backend/tests/integration/test_prompt_injection.py`) and a secrets handling audit (`docs/security/secrets-audit.md`, `test_secrets_hygiene.py`, `test_secret_settings.py`).
 - Policy deny and approval rules now also match normalised shell commands (ADR-0008, `actions/shell.py`), so `/bin/rm -rf /`, newline- or backtick-separated commands, quoted paths and `sh -c` wrappers no longer slip from "blocked" to "needs approval". The risk engine splits commands on newlines and backticks. The default pack's root-delete pattern accepts long options, `--recursive`, `$HOME/` and `/` anywhere among the targets.
