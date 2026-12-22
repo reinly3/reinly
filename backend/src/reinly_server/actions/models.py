@@ -87,6 +87,7 @@ class Action(IdModel):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    parameters_purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # 18.7
 
 
 class Execution(IdModel):

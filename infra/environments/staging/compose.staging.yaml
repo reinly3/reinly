@@ -10,6 +10,10 @@ x-api: &api
   environment:
     REINLY_ENV: staging
     REINLY_HTTP_HOST: 0.0.0.0
+    # TLS (18.6): Caddy terminates HTTPS in front of the API; Postgres and Redis are only
+    # on the private compose network "internal", so their links stay plaintext by choice.
+    REINLY_TLS_TERMINATED_BY_PROXY: "true"
+    REINLY_INTERNAL_TLS: not_required
   read_only: true
   tmpfs: ["/tmp"]
   security_opt: ["no-new-privileges:true"]

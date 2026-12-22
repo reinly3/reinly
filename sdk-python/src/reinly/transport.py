@@ -93,6 +93,7 @@ class Transport:
         self.agent_id: str | None = None
         self._token_lock = threading.Lock()
         self.user_agent = f"reinly-python/{__version__}"
+        self._ssl = config.ssl_context()  # 18.6: private CA and client certificate (mTLS)
 
     # ------------------------------------------------------------ tokens
 
@@ -206,7 +207,7 @@ class Transport:
             all_headers["Content-Type"] = "application/json"
         request = urllib.request.Request(url, data=data, method=method, headers=all_headers)  # noqa: S310 - http(s) only, checked in config
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as raw:  # noqa: S310
+            with urllib.request.urlopen(request, timeout=timeout, context=self._ssl) as raw:  # noqa: S310
                 return self._read(raw.status, raw.read(), raw.headers.get("X-Request-ID"))
         except urllib.error.HTTPError as error:
             body = error.read()

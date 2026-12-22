@@ -72,6 +72,7 @@ CREATE TABLE reinly.users (
   locked_until        timestamptz,
   created_at          timestamptz NOT NULL DEFAULT now(),
   last_login_at       timestamptz,
+  erased_at           timestamptz,                           -- personal data erased (18.7)
   UNIQUE (tenant_id, email)
 );
 
@@ -236,6 +237,7 @@ CREATE TABLE reinly.actions (
   received_at        timestamptz NOT NULL DEFAULT now(),
   updated_at         timestamptz NOT NULL DEFAULT now(),
   completed_at       timestamptz,
+  parameters_purged_at timestamptz,                         -- retention removed parameters/context/result (18.7)
   CHECK ((status IN ('rejected', 'blocked', 'succeeded', 'failed', 'cancelled')) = (completed_at IS NOT NULL))
 );
 CREATE UNIQUE INDEX actions_idempotency_uq ON reinly.actions (agent_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
@@ -244,6 +246,9 @@ CREATE INDEX actions_agent_time_idx  ON reinly.actions (agent_id, received_at DE
 CREATE INDEX actions_open_idx        ON reinly.actions (status, updated_at)
   WHERE status IN ('proposed', 'evaluating', 'pending_approval', 'approved', 'executing');
 CREATE INDEX actions_session_idx     ON reinly.actions (session_id) WHERE session_id IS NOT NULL;
+CREATE INDEX ix_actions_retention    ON reinly.actions (completed_at)
+  WHERE completed_at IS NOT NULL AND parameters_purged_at IS NULL;
+CREATE INDEX ix_actions_agent_pending ON reinly.actions (agent_id) WHERE status = 'pending_approval';  -- quota (18.14)
 
 -- Legal status transitions (5.1.8), enforced in the database as a second line of defence.
 CREATE TABLE reinly.action_status_transitions (
@@ -258,11 +263,21 @@ INSERT INTO reinly.action_status_transitions (from_status, to_status) VALUES
   ('approved', 'executing'), ('approved', 'cancelled'), ('approved', 'rejected'),
   ('executing', 'succeeded'), ('executing', 'failed'), ('executing', 'cancelled');
 
+-- Immutable payload, with one exception (18.7): a finished action's parameters may be
+-- replaced once by {"_purged": true} together with parameters_purged_at.
 CREATE FUNCTION reinly.guard_action_update() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  purge boolean := OLD.completed_at IS NOT NULL
+    AND OLD.parameters_purged_at IS NULL
+    AND NEW.parameters_purged_at IS NOT NULL
+    AND NEW.canonical_action = jsonb_set(OLD.canonical_action, '{parameters}', '{"_purged": true}'::jsonb);
 BEGIN
   IF NEW.id <> OLD.id OR NEW.tenant_id <> OLD.tenant_id OR NEW.agent_id <> OLD.agent_id
      OR NEW.type <> OLD.type OR NEW.action_hash <> OLD.action_hash
-     OR NEW.canonical_action <> OLD.canonical_action OR NEW.received_at <> OLD.received_at THEN
+     OR (NEW.canonical_action <> OLD.canonical_action AND NOT purge)
+     OR NEW.received_at <> OLD.received_at
+     OR (OLD.parameters_purged_at IS NOT NULL AND NEW.parameters_purged_at IS DISTINCT FROM OLD.parameters_purged_at)
+     OR (NEW.parameters_purged_at IS NOT NULL AND OLD.parameters_purged_at IS NULL AND NOT purge) THEN
     RAISE EXCEPTION 'immutable action fields cannot change (action %)', OLD.id USING ERRCODE = 'check_violation';
   END IF;
   IF NEW.status <> OLD.status AND NOT EXISTS (

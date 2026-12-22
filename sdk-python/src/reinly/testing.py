@@ -25,6 +25,7 @@ from __future__ import annotations
 import itertools
 import json
 import re
+import ssl
 import threading
 import time
 from collections.abc import Callable
@@ -55,6 +56,7 @@ class MockReinlyServer:
         gateway_result: dict[str, Any] | None = None,
         gateway_enabled: bool = True,
         token_ttl_s: int = 900,
+        tls: ssl.SSLContext | None = None,
     ) -> None:
         self.api_key = api_key
         self.decide = decide or (lambda _action: "allow")
@@ -77,6 +79,9 @@ class MockReinlyServer:
         self._expire_tokens = False
         self._changed = threading.Condition()
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
+        self._tls = tls
+        if tls is not None:  # HTTPS, and mutual TLS if the context requires client certs
+            self._server.socket = tls.wrap_socket(self._server.socket, server_side=True)
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
 
     # ------------------------------------------------------------ lifecycle
@@ -84,6 +89,8 @@ class MockReinlyServer:
     @property
     def url(self) -> str:
         host, port = self._server.server_address[:2]
+        if self._tls is not None:
+            return f"https://localhost:{port}"
         return f"http://{host!s}:{port}"
 
     def start(self) -> MockReinlyServer:

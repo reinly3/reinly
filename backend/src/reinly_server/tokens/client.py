@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+import ssl
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -54,6 +55,9 @@ class GatewayRunner:
     url: str
     timeout_s: float
     client: httpx.AsyncClient | None = None
+    # TLS to the gateway (18.6): a context with a private CA and, for mTLS, the API's own
+    # certificate; True means the system trust store.
+    verify: ssl.SSLContext | bool = True
 
 
 async def run_on_gateway(
@@ -67,6 +71,7 @@ async def run_on_gateway(
     gateway_url: str,
     timeout_s: float,
     client: httpx.AsyncClient | None = None,
+    verify: ssl.SSLContext | bool = True,
 ) -> Action:
     session = service.session
     await service.transition(action, "executing", None, "system", "gateway-client")
@@ -92,7 +97,7 @@ async def run_on_gateway(
     await session.commit()
 
     own = client is None
-    http = client or httpx.AsyncClient(timeout=timeout_s, trust_env=False)
+    http = client or httpx.AsyncClient(timeout=timeout_s, trust_env=False, verify=verify)
     sent_at = datetime.now(UTC)
     try:
         response = await http.post(
@@ -201,7 +206,7 @@ async def cancel_in_flight(
 
     token = sign_control(runner.signer, tenant_id, agent_ids)
     own = runner.client is None
-    http = runner.client or httpx.AsyncClient(timeout=5, trust_env=False)
+    http = runner.client or httpx.AsyncClient(timeout=5, trust_env=False, verify=runner.verify)
     try:
         response = await http.post(
             runner.url.rstrip("/") + "/internal/v1/cancel", json={"token": token}, timeout=5

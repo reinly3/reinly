@@ -56,7 +56,10 @@ def test_placeholder_database_credentials_are_refused_outside_local() -> None:
 
 
 def test_production_with_real_values_loads() -> None:
-    s = load_settings(env="production", secret_key=STRONG_KEY, database_url=PROD_DB)
+    s = load_settings(
+        env="production", secret_key=STRONG_KEY, database_url=PROD_DB,
+        tls_terminated_by_proxy=True, internal_tls="not_required",  # 18.6
+    )  # fmt: skip
     assert not s.is_local
 
 
