@@ -47,6 +47,18 @@ class Container:
     _checkpoint_signer: CheckpointSigner | None = field(default=None, init=False, repr=False)
     _execution_signer: ExecutionTokenSigner | None = field(default=None, init=False, repr=False)
     gateway_client: Any = None  # httpx.AsyncClient override for tests
+    integrations_http: Any = None  # httpx.AsyncClient for the IdP and Slack (tests replace it)
+    _oidc: Any = field(default=None, init=False, repr=False)
+
+    def oidc_provider(self) -> Any:
+        """The configured OIDC provider (discovery and JWKS cached), or None without SSO."""
+        if not self.settings.oidc_issuer:
+            return None
+        if self._oidc is None:
+            from reinly_server.auth.oidc import OidcProvider
+
+            self._oidc = OidcProvider(self.settings, self.integrations_http)
+        return self._oidc
 
     @property
     def checkpoint_signer(self) -> CheckpointSigner:

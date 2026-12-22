@@ -36,6 +36,7 @@ tags:
   - { name: dashboard, description: Metrics and live events }
   - { name: usage, description: LLM usage and costs (beta) }
   - { name: analytics, description: Risk analytics, anomalies, alert rules and weekly reports }
+  - { name: integrations, description: Slack approvals and SIEM export }
   - { name: health, description: Liveness and readiness }
 
 paths:
@@ -1384,6 +1385,93 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/AlertEventList" } } }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
+  /v1/admin/auth/oidc/config:
+    get:
+      tags: [admin-auth]
+      operationId: getSsoConfig
+      summary: Whether single sign-on is available, for the sign-in page
+      security: []
+      responses:
+        "200":
+          description: SSO settings the sign-in page needs
+          content: { application/json: { schema: { $ref: "#/components/schemas/SsoConfig" } } }
+
+  /v1/admin/auth/oidc/start:
+    get:
+      tags: [admin-auth]
+      operationId: startSso
+      summary: "Start single sign-on: redirects to the identity provider (Authorization Code + PKCE)"
+      security: []
+      parameters:
+        - { name: next, in: query, schema: { type: string, maxLength: 500 }, description: "Dashboard path to return to (same-site paths only)" }
+      responses:
+        "302": { description: "To the identity provider, or to the dashboard's /login?sso_error=… if the IdP can't be reached" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/admin/auth/oidc/callback:
+    get:
+      tags: [admin-auth]
+      operationId: ssoCallback
+      summary: Identity provider callback; verifies the login and returns to the dashboard
+      description: "Redirects to `<dashboard>/login/sso#handoff=…&next=…` on success, or `<dashboard>/login?sso_error=<reason>` when any check fails (docs/architecture/13-sso-oidc.md §5). No token ever appears in a URL."
+      security: []
+      parameters:
+        - { name: code, in: query, schema: { type: string, maxLength: 4096 } }
+        - { name: state, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: error, in: query, schema: { type: string, maxLength: 200 } }
+      responses:
+        "302": { description: Back to the dashboard }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/admin/auth/oidc/exchange:
+    post:
+      tags: [admin-auth]
+      operationId: exchangeSsoHandoff
+      summary: Trade the one-time SSO handoff code (60 s, single use) for admin tokens
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SsoExchange" } } }
+      responses:
+        "200":
+          description: Tokens, as for password login
+          content: { application/json: { schema: { $ref: "#/components/schemas/AdminTokens" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /v1/integrations/slack/interactions:
+    post:
+      tags: [integrations]
+      operationId: slackInteractions
+      summary: Slack button presses; records approval votes
+      description: "Called by Slack, not by people. Requires a valid `X-Slack-Signature` (HMAC-SHA256 of `v0:<timestamp>:<body>` with the signing secret) and an `X-Slack-Request-Timestamp` within 5 minutes. Body: `application/x-www-form-urlencoded` with a `payload` field. The reply to the person goes to Slack's `response_url`."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { type: object, properties: { payload: { type: string } } }
+      responses:
+        "200": { description: Handled (the outcome is sent to the person in Slack) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/integrations/status:
+    get:
+      tags: [integrations]
+      operationId: getIntegrationStatus
+      summary: Which integrations are configured, and how far SIEM export has got
+      security: [ { AdminToken: [] } ]
+      x-roles: [superadmin]
+      responses:
+        "200":
+          description: Status
+          content: { application/json: { schema: { $ref: "#/components/schemas/IntegrationStatus" } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
 components:
   securitySchemes:
     AgentApiKey:
@@ -2444,6 +2532,36 @@ components:
       required: [data]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/AlertEvent" } }
+    SsoConfig:
+      type: object
+      required: [enabled, label, password_login]
+      properties:
+        enabled: { type: boolean }
+        label: { type: string, description: Text for the sign-in button }
+        password_login: { type: boolean, description: "False when SSO is required (break-glass accounts still work)" }
+    SsoExchange:
+      type: object
+      additionalProperties: false
+      required: [handoff]
+      properties:
+        handoff: { type: string, minLength: 20, maxLength: 200 }
+    IntegrationStatus:
+      type: object
+      required: [sso, slack, siem]
+      properties:
+        sso: { type: object }
+        slack: { type: object }
+        siem:
+          type: array
+          items:
+            type: object
+            required: [name, last_id, exported, updated_at, last_error]
+            properties:
+              name: { type: string, enum: [siem-http, siem-syslog] }
+              last_id: { type: integer, description: Last audit log id the destination accepted }
+              exported: { type: integer }
+              updated_at: { type: string, format: date-time }
+              last_error: { type: [string, "null"] }
     Health:
       type: object
       required: [status]

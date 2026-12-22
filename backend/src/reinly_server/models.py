@@ -10,6 +10,7 @@ from reinly_server.core.db import Base
 from reinly_server.costs.models import AgentBudget, BudgetAlert, LlmUsage, ModelPrice
 from reinly_server.decision.models import DecisionRecord
 from reinly_server.events.models import OutboxEvent
+from reinly_server.integrations.models import ExportCursor, SlackMessage
 from reinly_server.policies.models import (
     AgentRole,
     PolicyDocument,
@@ -41,6 +42,7 @@ __all__ = [
     "DecisionRecord",
     "Execution",
     "ExecutionToken",
+    "ExportCursor",
     "LlmUsage",
     "ModelPrice",
     "OutboxEvent",
@@ -50,6 +52,7 @@ __all__ = [
     "ReportRun",
     "ResourceLabel",
     "RiskConfigVersion",
+    "SlackMessage",
     "Target",
     "Tenant",
     "User",

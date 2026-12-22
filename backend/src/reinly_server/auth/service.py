@@ -220,6 +220,11 @@ class AdminAuthService(_AuthBase):
         self, email: str, password: str, *, ip: str | None, user_agent: str | None
     ) -> IssuedAdminTokens:
         email = email.strip().lower()
+        if self.settings.oidc_require_sso and email not in {
+            e.strip().lower() for e in self.settings.oidc_break_glass_emails
+        }:
+            logger.warning("admin password login refused: SSO is required")
+            raise AuthError("sign in with single sign-on", reason="sso_required")
         matches = await self.users.find_by_email(email)
         user = matches[0] if len(matches) == 1 else None  # ambiguous across tenants: refuse
         password_ok = await verify_password(user.password_hash if user else None, password)
@@ -258,7 +263,28 @@ class AdminAuthService(_AuthBase):
         if user.password_hash and password_needs_rehash(user.password_hash):
             user.password_hash = await hash_password(password, validate=False)
         session = await self._new_session(user, now, expires_at=None, ip=ip, user_agent=user_agent)
-        await self._record_user(user, "auth.login_succeeded", {"session_id": session.id})
+        data: dict[str, object] = {"session_id": session.id, "method": "password"}
+        if self.settings.oidc_require_sso:
+            data["break_glass"] = True  # password login while SSO is required: worth a look
+        await self._record_user(user, "auth.login_succeeded", data)
+        return session.tokens
+
+    async def sso_login(
+        self, user_id: str, *, ip: str | None, user_agent: str | None
+    ) -> IssuedAdminTokens:
+        """Session for a user the OIDC callback verified (17.11). Fails closed."""
+        user = await self.users.get(user_id)
+        if user is None:
+            raise AuthError(reason="unknown_user")
+        if user.status != "active":
+            await self._record_user(user, "auth.login_refused", {"reason": "disabled"})
+            await self.commit_then_raise(AuthError(reason="disabled"))
+        now = _now()
+        user.last_login_at = now
+        session = await self._new_session(user, now, expires_at=None, ip=ip, user_agent=user_agent)
+        await self._record_user(
+            user, "auth.login_succeeded", {"session_id": session.id, "method": "oidc"}
+        )
         return session.tokens
 
     # ------------------------------------------------------------ refresh / logout

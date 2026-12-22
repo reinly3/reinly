@@ -16,7 +16,7 @@ import { ApprovalsPage } from "./pages/Approvals";
 import { AuditPage } from "./pages/Audit";
 import { CostsPage, NotFoundPage } from "./pages/Costs";
 import { InsightsPage } from "./pages/Insights";
-import { LoginPage } from "./pages/Login";
+import { LoginPage, SsoLandingPage } from "./pages/Login";
 import { OverviewPage } from "./pages/Overview";
 import { PoliciesPage } from "./pages/Policies";
 import { PolicyEditorPage } from "./pages/PolicyEditor";
@@ -46,6 +46,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/login/sso" element={<SsoLandingPage />} />
       <Route
         element={
           <RequireAuth>

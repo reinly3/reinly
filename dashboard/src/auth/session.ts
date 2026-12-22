@@ -59,6 +59,15 @@ export class Session {
     return tokens.user;
   }
 
+  /** Single sign-on: trade the one-time handoff code from the SSO callback for tokens. */
+  async loginWithHandoff(handoff: string): Promise<User> {
+    const response = await this.post("/v1/admin/auth/oidc/exchange", { handoff });
+    if (!response.ok) throw await problemFrom(response);
+    const tokens = (await response.json()) as AdminTokens;
+    this.accept(tokens);
+    return tokens.user;
+  }
+
   /**
    * Get a new access token. Concurrent callers share one request, because the refresh token
    * is single-use: two parallel refreshes would make the second one fail.
