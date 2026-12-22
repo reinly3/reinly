@@ -3036,7 +3036,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 96
 - id: '18.7'
   title: Data retention, deletion and privacy controls
   phase: 18
@@ -3045,7 +3045,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 96
 - id: '18.8'
   title: 'Performance tuning: DB indexes, query plans, caching'
   phase: 18
@@ -3108,7 +3108,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 96
 - id: '18.15'
   title: Compliance mapping (SOC 2, ISO 27001 controls) as docs
   phase: 18
