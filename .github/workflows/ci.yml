@@ -154,6 +154,9 @@ jobs:
         run: npm run build
       - name: Audit dependencies (fail on high or critical)
         run: npm audit --audit-level=high
+      - name: Runtime dependency licenses (18.16; denied licenses fail)
+        working-directory: .
+        run: python3 scripts/license_audit.py --npm dashboard >> "$GITHUB_STEP_SUMMARY"
 
   dashboard-e2e:
     name: Dashboard end-to-end and accessibility (Playwright)
@@ -301,13 +304,40 @@ jobs:
           REINLY_REQUIRE_FRAMEWORKS: "1"
         run: pytest -m "not integration" ${{ matrix.tests }}
 
+  helm-chart:
+    name: Helm chart (lint, render, deployment rules)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Lint
+        run: helm lint --strict infra/helm/reinly
+      - name: Render with the defaults and with every option on
+        run: |
+          helm template t infra/helm/reinly > /tmp/default.yaml
+          helm template t infra/helm/reinly \
+            --set ingress.enabled=true --set ingress.tlsSecretName=reinly-tls \
+            --set metrics.serviceMonitor.enabled=true --set metrics.prometheusRule.enabled=true \
+            --set "networkPolicy.datastoreEgress[0].ipBlock.cidr=10.0.0.0/8" \
+            --set api.autoscaling.enabled=false > /tmp/all.yaml
+      - name: Deployment rules (non-root, read-only, no literal secrets, gateway isolated)
+        run: |
+          pip install -q pyyaml
+          python infra/helm/check_rendered.py /tmp/default.yaml /tmp/all.yaml
+
   dependency-audit:
-    name: Dependency audit (pip-audit)
+    name: Dependency audit (pip-audit, licenses)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        package: [backend, sdk-python]
+        include:
+          - package: backend
+            dist: reinly-server
+          - package: sdk-python
+            dist: reinly
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -319,6 +349,10 @@ jobs:
           pip install -q --upgrade pip
           pip install -q ./${{ matrix.package }} pip-audit
           pip-audit --skip-editable --progress-spinner off
+      - name: Runtime dependency licenses (18.16; denied licenses fail)
+        run: |
+          . /tmp/audit/bin/activate
+          python scripts/license_audit.py --python ${{ matrix.dist }} >> "$GITHUB_STEP_SUMMARY"
 
   repo-checks:
     name: Repo checks

@@ -12,6 +12,9 @@
   (including usage the gateway recorded) and sends new budget alerts to the same webhook.
 * **Integrations** (17.9, 17.10): posts pending approvals to Slack and updates them once
   decided; exports sealed audit entries to the SIEM (HTTPS JSON and/or syslog).
+* **Metrics snapshot** (18.18): every 15 s, refreshes the governance gauges on ``/metrics``
+  (pending approvals and their age, unsealed audit rows, outbox backlog, engaged global
+  stops).
 * **Analytics** (16.5, 16.6, 16.10): evaluates alert rules, sends fired alerts and last week's
   summary report to the webhook, and refreshes the daily risk rollup.
 
@@ -25,7 +28,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import time
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -47,6 +52,7 @@ logger = logging.getLogger("reinly.workers")
 
 PARTITION_CHECK_S = 6 * 3600
 MAX_BACKOFF_S = 30.0
+METRICS_SNAPSHOT_S = 15.0
 
 
 async def _loop(name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
@@ -77,6 +83,34 @@ async def ensure_partitions(container: Container) -> int:
 async def sweep_approvals(factory: async_sessionmaker[AsyncSession]) -> int:
     async with factory() as session, session.begin():
         return await ApprovalService(session).expire_due()
+
+
+SNAPSHOT_SQL = text(
+    """
+    SELECT
+      (SELECT count(*) FROM reinly.approvals WHERE status = 'pending') AS pending,
+      (SELECT coalesce(extract(epoch FROM now() - min(created_at)), 0)
+         FROM reinly.approvals WHERE status = 'pending') AS oldest_pending_s,
+      (SELECT count(*) FROM reinly.audit_log WHERE hash IS NULL) AS unsealed,
+      (SELECT count(*) FROM reinly.outbox_events WHERE published_at IS NULL) AS outbox,
+      (SELECT count(*) FROM (
+         SELECT DISTINCT ON (tenant_id) engaged FROM reinly.kill_switch_state
+         WHERE agent_id IS NULL ORDER BY tenant_id, changed_at DESC) latest
+       WHERE engaged) AS global_stops
+    """
+)
+
+
+async def snapshot_metrics(factory: async_sessionmaker[AsyncSession], metrics: Any) -> None:
+    """Governance gauges for /metrics and the alert rules (18.18). Read-only, indexed."""
+    async with factory() as session:
+        row = (await session.execute(SNAPSHOT_SQL)).one()
+    metrics.pending_approvals.set(row.pending)
+    metrics.oldest_pending_approval.set(float(row.oldest_pending_s))
+    metrics.audit_unsealed.set(row.unsealed)
+    metrics.outbox_backlog.set(row.outbox)
+    metrics.global_stops.set(row.global_stops)
+    metrics.snapshot_time.set(time.time())
 
 
 async def refresh_analytics(factory: async_sessionmaker[AsyncSession]) -> bool:
@@ -169,6 +203,14 @@ class Workers:
 
             self._spawn("siem-export", settings.siem_export_interval_ms / 1000, siem)
         self._spawn("analytics-rollup", settings.analytics_refresh_interval_ms / 1000, rollups)
+        if container.metrics is not None and settings.metrics_enabled:
+            metrics = container.metrics
+
+            async def snapshot() -> object:
+                await snapshot_metrics(factory, metrics)
+                return None
+
+            self._spawn("metrics-snapshot", METRICS_SNAPSHOT_S, snapshot)
 
     def _spawn(self, name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
         self.tasks.append(asyncio.create_task(_loop(name, interval_s, step), name=name))

@@ -17,6 +17,7 @@ from prometheus_client import (
     CONTENT_TYPE_LATEST,
     CollectorRegistry,
     Counter,
+    Gauge,
     Histogram,
     Info,
     generate_latest,
@@ -64,6 +65,43 @@ class Metrics:
             "reinly_auth_failures",
             "Refused authentication attempts by kind (agent, admin) and reason.",
             ["kind", "reason"],
+            registry=self.registry,
+        )
+        # Governance (18.18). Decisions are counted by the process that made them; the
+        # gauges below are a snapshot of shared state, refreshed by every replica (alert on
+        # max(), not sum()).
+        self.decisions = Counter(
+            "reinly_decisions",
+            "Proposals decided, by outcome, final category and resulting action status.",
+            ["outcome", "category", "status"],
+            registry=self.registry,
+        )
+        self.pending_approvals = Gauge(
+            "reinly_pending_approvals", "Approvals waiting for a human.", registry=self.registry
+        )
+        self.oldest_pending_approval = Gauge(
+            "reinly_oldest_pending_approval_seconds",
+            "Age of the oldest approval still waiting (0 when none).",
+            registry=self.registry,
+        )
+        self.audit_unsealed = Gauge(
+            "reinly_audit_unsealed_entries",
+            "Audit entries not yet sealed into the hash chain (sealer lag).",
+            registry=self.registry,
+        )
+        self.outbox_backlog = Gauge(
+            "reinly_outbox_backlog",
+            "Live events not yet published to Redis (relay lag).",
+            registry=self.registry,
+        )
+        self.global_stops = Gauge(
+            "reinly_global_stops_engaged",
+            "Tenants whose global kill switch is engaged.",
+            registry=self.registry,
+        )
+        self.snapshot_time = Gauge(
+            "reinly_metrics_snapshot_timestamp_seconds",
+            "When the governance gauges were last refreshed (Unix time).",
             registry=self.registry,
         )
         info = Info("reinly_build", "Build information.", registry=self.registry)

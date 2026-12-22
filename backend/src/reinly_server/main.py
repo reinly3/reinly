@@ -63,6 +63,7 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         owned = container is None
         app.state.container = container or Container.from_settings(settings)
+        app.state.container.metrics = app.state.metrics
         # Background loops only for a real container (tests pass fakes and drive them directly).
         workers = Workers(app.state.container) if owned else None
         if workers is not None:

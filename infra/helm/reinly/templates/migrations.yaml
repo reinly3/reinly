@@ -1,0 +1,51 @@
+{{- if .Values.migrations.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "reinly.fullname" . }}-migrate-{{ .Release.Revision }}
+  labels:
+    {{- include "reinly.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrations
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        {{- include "reinly.labels" . | nindent 8 }}
+        app.kubernetes.io/component: migrations
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: migrate
+          image: {{ include "reinly.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - name: REINLY_ENV
+              value: {{ .Values.env | quote }}
+            - name: REINLY_TLS_TERMINATED_BY_PROXY
+              value: {{ .Values.api.tlsTerminatedByProxy | quote }}
+            - name: REINLY_INTERNAL_TLS
+              value: {{ .Values.api.internalTls | quote }}
+          envFrom:
+            - secretRef:
+                name: {{ required "api.existingSecret is required" .Values.api.existingSecret }}
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+          {{- include "reinly.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+{{- end }}

@@ -175,10 +175,17 @@ def _json(model: ActionStatusOut, status_code: int) -> JSONResponse:
     responses={202: {"model": ActionStatusOut}},
 )
 async def propose_action(
-    caller: ProposingAgent, body: ProposeActionRequest, service: Actions
+    caller: ProposingAgent, body: ProposeActionRequest, service: Actions, request: Request
 ) -> JSONResponse:
     _, agent = caller
     action, decision = await service.propose(agent, body)
+    metrics = getattr(request.app.state, "metrics", None)
+    if metrics is not None:  # 18.18: decisions by outcome, category and resulting status
+        metrics.decisions.labels(
+            decision.outcome if decision else "none",
+            decision.category if decision else "none",
+            action.status,
+        ).inc()
     return _json(await status_out(service, action, decision), http_status_for(action))
 
 

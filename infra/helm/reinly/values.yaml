@@ -1,0 +1,84 @@
+# Reinly Helm chart values (task 18.17). See README.md next to this file.
+# Secrets are never written here: create them yourself (or with an external secrets operator)
+# and name them in api.existingSecret / gateway.existingSecret.
+
+image:
+  repository: ghcr.io/reinly3/reinly-api   # the same image runs the API, gateway and migrations
+  tag: ""                                    # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+env: production            # REINLY_ENV; local/test turn off the production safety checks
+
+api:
+  replicas: 2
+  # Secret with REINLY_SECRET_KEY, REINLY_DATABASE_URL, REINLY_REDIS_URL (and any other
+  # secret settings, e.g. REINLY_OIDC_CLIENT_SECRET). Required.
+  existingSecret: reinly-api
+  # Non-secret settings, as REINLY_* environment variables.
+  extraEnv: {}
+  # TLS (docs/operations/tls.md). With an Ingress in front, it terminates TLS.
+  tlsTerminatedByProxy: true
+  # "not_required": traffic to PostgreSQL, Redis and the gateway stays inside the cluster
+  # network, restricted by the NetworkPolicies below. "required" also needs ?ssl=require and
+  # rediss:// URLs in the secret, and TLS certificates for the API and gateway (see README).
+  internalTls: not_required
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    minAvailable: 1
+  service:
+    port: 8000
+
+gateway:
+  enabled: true
+  replicas: 2
+  # Secret with REINLY_GATEWAY_DATABASE_URL, REINLY_GATEWAY_KEK and optionally
+  # REINLY_GATEWAY_REDIS_URL. Required when the gateway is enabled.
+  existingSecret: reinly-gateway
+  extraEnv: {}               # e.g. REINLY_GATEWAY_FILE_ROOTS, REINLY_GATEWAY_SANDBOXES
+  # The gateway is internal: only API pods can reach it (NetworkPolicy). With internalTls
+  # "not_required" it serves plain HTTP on the cluster network, stated explicitly.
+  tlsTerminatedByProxy: false
+  internalTls: not_required
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  podDisruptionBudget:
+    minAvailable: 1
+  service:
+    port: 8100
+  # Where the gateway may connect (NetworkPolicy egress), besides DNS, the database and
+  # Redis: the protected resources it executes against. Kubernetes NetworkPolicy peers.
+  extraEgress: []
+
+migrations:
+  enabled: true              # run "alembic upgrade head" as a pre-install/pre-upgrade hook
+
+ingress:
+  enabled: false
+  className: ""
+  host: reinly.example.com
+  tlsSecretName: ""          # certificate for the host
+  annotations: {}
+
+networkPolicy:
+  enabled: true
+  # Pods allowed to reach the API (agents, the dashboard's ingress controller). Empty: any
+  # pod in the cluster. The gateway is reachable from API pods only, always.
+  apiIngressFrom: []
+  # Database and Redis, for egress rules (CIDRs or selectors). Empty: egress not restricted.
+  datastoreEgress: []
+
+metrics:
+  serviceMonitor:
+    enabled: false           # needs the Prometheus Operator CRDs
+    interval: 30s
+  prometheusRule:
+    enabled: false           # alerts from infra/observability/alerts.yml

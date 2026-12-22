@@ -1,0 +1,105 @@
+# Prometheus alert rules for the Reinly platform (task 18.18). Loaded by Prometheus as a
+# rule file, and by the Helm chart's PrometheusRule (infra/helm/reinly/files/alerts.yml is a
+# copy; tests/unit/test_observability.py keeps them identical). Runbook:
+# docs/operations/runbook.md. Gauges are refreshed by every API replica: alert on max().
+groups:
+  - name: reinly-availability
+    rules:
+      - alert: ReinlyAPIDown
+        expr: up{job="reinly-api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Reinly API instance {{ $labels.instance }} is down"
+          description: "Prometheus can't scrape it. Agents get GOVERNANCE_UNAVAILABLE (fail closed) if no instance is up."
+      - alert: ReinlyGovernanceRefusing
+        expr: sum(rate(reinly_http_requests_total{route="/v1/actions",method="POST",status="503"}[5m])) > 0.1
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Proposals are refused with 503"
+          description: "A dependency (PostgreSQL, Redis or the evaluator) is failing; agents are blocked, not ungoverned."
+      - alert: ReinlyHighErrorRate
+        expr: |
+          sum(rate(reinly_http_server_errors_total[5m]))
+            / clamp_min(sum(rate(reinly_http_requests_total[5m])), 1e-9) > 0.02
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 2% of requests fail with 5xx"
+          description: "Find the request IDs in the logs (level=error)."
+      - alert: ReinlyMetricsSnapshotStale
+        expr: time() - max(reinly_metrics_snapshot_timestamp_seconds) > 300
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Governance gauges have not been refreshed for 5 minutes"
+          description: "The metrics-snapshot worker is failing; the other governance alerts may be blind."
+
+  - name: reinly-performance
+    rules:
+      - alert: ReinlyDecisionLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(reinly_http_request_duration_seconds_bucket{route="/v1/actions",method="POST"}[5m])
+          )) > 0.25
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 proposal latency above 250 ms"
+          description: "NFR-01 targets decisions under 50 ms; check CPU, database load and the decision time in the dashboard."
+      - alert: ReinlyRateLimiterBackendErrors
+        expr: increase(reinly_rate_limit_backend_errors_total[5m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "The rate limiter can't reach Redis"
+          description: "Requests are refused (fail closed) until Redis is back."
+
+  - name: reinly-governance
+    rules:
+      - alert: ReinlyGlobalStopEngaged
+        expr: max(reinly_global_stops_engaged) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "A global kill switch is engaged ({{ $value }} tenant(s))"
+          description: "All agents of that tenant are stopped. Release it in the dashboard once the incident is over."
+      - alert: ReinlyApprovalsWaiting
+        expr: max(reinly_oldest_pending_approval_seconds) > 1800
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "An approval has waited more than 30 minutes"
+          description: "Agents are blocked waiting for a human; check the approvers' notifications."
+      - alert: ReinlyBlockedSpike
+        expr: |
+          sum(rate(reinly_decisions_total{status="blocked"}[10m]))
+            / clamp_min(sum(rate(reinly_decisions_total[10m])), 1e-9) > 0.5
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than half of all proposals are blocked"
+          description: "A misbehaving or manipulated agent, or a policy change that went too far. See the analytics page."
+      - alert: ReinlyAuthFailuresSpike
+        expr: sum(rate(reinly_auth_failures_total[5m])) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 1 failed authentication per second"
+          description: "Possible credential stuffing or a leaked, revoked key in use; see reason labels."
+
+  - name: reinly-pipelines
+    rules:
+      - alert: ReinlyAuditSealerLagging
+        expr: max(reinly_audit_unsealed_entries) > 10000
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 10,000 audit entries are unsealed"
+          description: "The audit sealer is behind or failing; the hash chain isn't covering recent events yet."
+      - alert: ReinlyOutboxBacklog
+        expr: max(reinly_outbox_backlog) > 1000
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 1,000 live events wait to be published"
+          description: "The outbox relay can't reach Redis or is failing; the dashboard feed and agent control stream lag."

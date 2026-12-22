@@ -42,7 +42,7 @@ The tests column names test functions. Unless a path is given, they live in `bac
 | T-11 | Replay of an approved action | **Mitigated** | Approvals and tokens are single use; idempotency keys | `test_an_approval_is_used_once`, `test_valid_token_runs_once_and_replay_is_refused` | — |
 | T-12 | Payload swapped after approval | **Mitigated** | Hash checked at execution | `test_a_payload_changed_after_approval_is_refused` | — |
 | T-13 | Stolen or leaked agent API key | **Partial** | Keys stored as HMAC; 15-minute tokens; revocation takes effect immediately; rotation with overlap | `test_revoked_key_stops_working_immediately`, `test_rotation_with_and_without_overlap` | mTLS option (18.6); new-source-IP alert; key prefix clash with Stripe (secrets audit F-4) |
-| T-14 | Agent impersonates another agent | **Mitigated** | Identity comes only from the credential; agent tokens and admin tokens are not interchangeable | `test_agent_credentials_never_reach_the_admin_surface`, `test_admin_token_is_not_an_agent_token`, `test_another_agent_cannot_use_the_approval` | — |
+| T-14 | Agent impersonates another agent, or reaches another tenant | **Mitigated** | Identity comes only from the credential; agent tokens and admin tokens are not interchangeable; **every id-bearing operation answers 404 across tenants** (18.13) | `test_agent_credentials_never_reach_the_admin_surface`, `test_admin_token_is_not_an_agent_token`, `test_another_agent_cannot_use_the_approval`, `test_tenant_isolation.py` | Row-level security as defence in depth (`25-multi-tenancy.md` §5) |
 | T-15 | Insecure agent-to-agent delegation | **Mitigated** | A delegation chain can only remove permissions; `parent_action_id` grants nothing | `tests/unit/test_policies.py::test_delegation_chain_only_removes_permissions`, `test_delegation_chain_and_parent_grant_nothing` | Verified delegation, so that the chain itself is authenticated rather than claimed (beta) |
 
 ### 1.4 Insider and admin abuse
@@ -61,7 +61,7 @@ The tests column names test functions. Unless a path is given, they live in `bac
 | T-20 | Governance made unavailable so agents run unchecked | **Mitigated** | Fail closed in SDK, API and gateway | `test_failure_injection.py` (all), `test_unreachable_gateway_fails_closed`, `test_execute_without_a_gateway_fails_closed_and_keeps_the_approval` | Chaos tests under load (18.12) |
 | T-21 | Secrets leak through logs, audit or dashboard | **Mitigated** | Redaction by key and by pattern; `SecretStr` settings; vault | `test_secrets_hygiene.py` (**new**), `tests/unit/test_secret_settings.py` (**new**), `tests/unit/test_redaction.py` | Secrets audit F-2, F-3, F-5 (`docs/security/secrets-audit.md`) |
 | T-22 | Sandbox escape from the terminal executor | **Partial** | Container sandbox, non-root, no network, limits | Gateway executor tests | Pen test 10.3.4 / 18.2 (human) |
-| T-23 | Compromised dependency, adapter or MCP server | **Partial** | CI dependency and container scanning; MCP tools governed as actions; the MCP proxy strips `REINLY_*` from the upstream's environment | `sdk-python/tests/frameworks/test_mcp_proxy.py::test_upstream_does_not_get_the_reinly_key` | License and dependency audit (18.16); SBOM per release |
+| T-23 | Compromised dependency, adapter or MCP server | **Partial** | CI dependency and container scanning; **license audit in CI** (18.16); MCP tools governed as actions; the MCP proxy strips `REINLY_*` from the upstream's environment | `sdk-python/tests/frameworks/test_mcp_proxy.py::test_upstream_does_not_get_the_reinly_key` | Dependabot security alerts are disabled (repository setting); no lock file for the image (`dependency-audit.md` D-1, D-2); SBOM per release |
 | T-24 | Dashboard attacks (XSS, CSRF, session theft) | **Partial** | React escaping, no `dangerouslySetInnerHTML`; tokens in memory only and bearer auth, so no CSRF surface | `dashboard/src/auth/session.test.ts`, `dashboard/src/test/flows.test.tsx` | Content-Security-Policy header in the reference deployment; OWASP review 14.5 (human) |
 | T-25 | Cascading failures across agents | **Partial** | Per-agent rate limits; suspension cascades to children | `test_suspension_cascades_and_shows_in_the_state`, `test_login_attempts_are_rate_limited_per_ip` | Per-tenant quotas (18.14) |
 | T-26 | Rogue agent that behaves until it doesn't | **Partial** | Every action governed; anomaly detection; kill switch | `test_analytics.py`, `test_kill_switch.py` | — |
@@ -107,9 +107,9 @@ Unchanged from the draft: attacks on the LLM provider, detecting prompt injectio
 | mTLS between SDK and server | T-13 | 18.6 | AI |
 | Quotas per agent and tenant; cap on pending approvals | T-09, T-25, T-33 | 18.14 | AI |
 | Chaos tests | T-20 | 18.12 | AI |
-| Dependency and license audit, SBOM | T-23 | 18.16 | AI |
+| Enable Dependabot alerts; lock file for the image; SBOM | T-23 | follow-up to 18.16 | Human (setting), AI |
 | Signing-key ring and KEK rotation | T-18, T-21 | follow-up (secrets audit F-2, F-3) | AI, needs an ADR |
 | SDK credential-env warning | T-02 | 19.7 | AI |
 | SQL and HTTP normalisation like ADR-0008 | T-05 | follow-up | AI |
 | Default alert rule for policy changes | T-17 | follow-up | AI |
-| CSP header in the reference deployment | T-24 | 18.17 | AI |
+| CSP header where the dashboard is served (the Helm chart doesn't serve it) | T-24 | follow-up | AI |

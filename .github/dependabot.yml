@@ -13,3 +13,8 @@ updates:
     directory: /backend
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    directories: ["/dashboard", "/sdk-typescript"]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

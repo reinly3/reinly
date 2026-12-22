@@ -1,0 +1,8 @@
+apiVersion: v2
+name: reinly
+description: Reinly AI agent governance platform - API, execution gateway and migrations (task 18.17)
+type: application
+version: 0.1.0
+appVersion: "0.0.1"
+keywords: [ai-agents, governance, security]
+home: https://github.com/reinly3/reinly

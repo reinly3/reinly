@@ -1,6 +1,8 @@
 # Local Prometheus: scrapes the API container's /metrics (make stack-observability).
 global:
   scrape_interval: 15s
+rule_files:
+  - /etc/prometheus/alerts.yml  # task 18.18
 scrape_configs:
   - job_name: reinly-api
     metrics_path: /metrics

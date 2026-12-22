@@ -3098,8 +3098,8 @@ tasks:
   estimate_days: 5.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: PRNUM
 - id: '18.14'
   title: Rate limits and quotas per agent and per tenant
   phase: 18
@@ -3116,8 +3116,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: PRNUM
 - id: '18.16'
   title: Dependency updates and license audit
   phase: 18
@@ -3125,8 +3125,8 @@ tasks:
   estimate_days: 1.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: PRNUM
 - id: '18.17'
   title: Kubernetes manifests/Helm chart
   phase: 18
@@ -3134,8 +3134,8 @@ tasks:
   estimate_days: 3.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: PRNUM
 - id: '18.18'
   title: Observability dashboards and alerts for the platform
   phase: 18
@@ -3143,8 +3143,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: PRNUM
 - id: '18.19'
   title: Final regression test pass
   phase: 18
