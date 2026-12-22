@@ -25,6 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from reinly_server.actions.shell import normalised_commands
 from reinly_server.policies.matching import (
     LabelLookup,
     command_text,
@@ -225,6 +226,21 @@ class CompiledPolicySet:
             or agent.root_id in scope.get("teams", [])
         )
 
+    @staticmethod
+    def _command_matches(rule: dict[str, Any], patterns: list[str], params: dict[str, Any]) -> bool:
+        """Raw command text; deny and approval rules also see the normalised commands.
+
+        Agents write the command, so a deny pattern must not be dodged by ``/bin/rm``, a
+        newline, quotes or ``sh -c`` (actions/shell.py, ADR-0008). Allow rules match the
+        raw text only, so normalising can never widen what is allowed.
+        """
+        text = command_text(params)
+        if regex_matches(patterns, text):
+            return True
+        if rule["effect"] == "allow":
+            return False
+        return any(regex_matches(patterns, line) for line in normalised_commands(text))
+
     def _rule_matches(
         self,
         rule: dict[str, Any],
@@ -239,7 +255,7 @@ class CompiledPolicySet:
             return False
         if glob_matches(m.get("exclude_resources", []), action.resource):
             return False
-        if "commands" in m and not regex_matches(m["commands"], command_text(params)):
+        if "commands" in m and not self._command_matches(rule, m["commands"], params):
             return False
         if "sql" in m and not regex_matches(m["sql"], str(params.get("sql", ""))):
             return False

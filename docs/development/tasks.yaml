@@ -2990,8 +2990,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: PRNUM
 - id: '18.2'
   title: External or independent penetration test
   phase: 18
@@ -3017,8 +3017,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: PRNUM
 - id: '18.5'
   title: Secrets handling audit; key encryption at rest
   phase: 18
@@ -3026,8 +3026,8 @@ tasks:
   estimate_days: 2.0
   depends_on: []
   executor: ai
-  status: todo
-  pr: null
+  status: review
+  pr: PRNUM
 - id: '18.6'
   title: TLS everywhere; mTLS option between SDK and server
   phase: 18

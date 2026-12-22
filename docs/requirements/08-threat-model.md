@@ -1,6 +1,6 @@
 # 1.1.8 — Threat Model (Draft)
 
-Status: DRAFT v0.1. To be refined in Phase 2 (2.1.5 no-bypass design, 2.1.6 approval binding) and fully updated in 18.1.
+Status: DRAFT v0.1. **Superseded for status tracking by [`docs/security/threat-model.md`](../security/threat-model.md) (v1.0, task 18.1)**, which records what is built, the test that proves it and what is open for every threat below, and adds T-27 to T-34. The assets, boundaries and attackers here are still current.
 
 Method: assets and trust boundaries first, then threats grouped by attacker, using STRIDE categories and mapped to the **OWASP Top 10 for Agentic Applications (2026)** (ASI01–ASI10). Each threat links to the user stories and schedule tasks that mitigate it.
 

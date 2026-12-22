@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Security
+- Phase 18 (18.1, 18.4, 18.5): threat model v1.0 with mitigation tracking (`docs/security/threat-model.md`), a prompt-injection resilience suite (`backend/tests/integration/test_prompt_injection.py`) and a secrets handling audit (`docs/security/secrets-audit.md`, `test_secrets_hygiene.py`, `test_secret_settings.py`).
+- Policy deny and approval rules now also match normalised shell commands (ADR-0008, `actions/shell.py`), so `/bin/rm -rf /`, newline- or backtick-separated commands, quoted paths and `sh -c` wrappers no longer slip from "blocked" to "needs approval". The risk engine splits commands on newlines and backticks. The default pack's root-delete pattern accepts long options, `--recursive`, `$HOME/` and `/` anywhere among the targets.
+- Migrations no longer switch off the application's loggers when run in-process (`migrations/env.py`).
+
 ### Added
 - Phase 17 (TypeScript SDK core): `@reinly/sdk` for Node 20+ in `sdk-typescript/`. Same behaviour as the Python SDK (fail closed, idempotent retries, token exchange, circuit breaker, kill-switch watcher, gateway and advisory modes, `governed()`), with no runtime dependencies and a `MockReinlyServer` for tests. New CI job on Node 20/22/24.
 - Phase 17 (Python adapters): CrewAI, AutoGen, OpenAI Agents SDK and Anthropic tool-runner adapters, framework-free OpenAI function-calling and Anthropic tool-use dispatchers, and `reinly-mcp-proxy` (MCP proxy mode: every MCP tool call governed). `GovernanceHalt` stops runs in frameworks that swallow tool exceptions. Example projects for CrewAI and AutoGen; an `sdk-adapters` CI matrix tests each framework's minimum and latest release. Docs: `docs/sdk/adapters.md`.
