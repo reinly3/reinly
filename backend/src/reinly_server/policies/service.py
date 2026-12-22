@@ -103,6 +103,8 @@ class PolicyService(Service):
         super().__init__(session)
         self.audit = AuditService(session)
         self.events = EventService(session)
+        self._sets: dict[tuple[str, int], PolicySetVersion] = {}
+        self._labels: dict[str, Any] = {}
 
     # ================================================================ reading
 
@@ -110,9 +112,15 @@ class PolicyService(Service):
         psv_id = await self.session.scalar(
             select(Tenant.current_policy_set_version_id).where(Tenant.id == tenant_id)
         )
-        return await self.session.get(PolicySetVersion, psv_id) if psv_id else None
+        psv = await self.session.get(PolicySetVersion, psv_id) if psv_id else None
+        if psv is not None:
+            self._sets[(tenant_id, psv.version)] = psv
+        return psv
 
     async def set_by_number(self, tenant_id: str, version: int) -> PolicySetVersion:
+        known = self._sets.get((tenant_id, version))  # versions are immutable (18.8)
+        if known is not None:
+            return known
         psv = await self.session.scalar(
             select(PolicySetVersion).where(
                 PolicySetVersion.tenant_id == tenant_id, PolicySetVersion.version == version
@@ -489,6 +497,13 @@ class PolicyService(Service):
         return AgentContext(own.agent_id, own.roles, own.root_id, own.enforcement_mode, ancestors)
 
     async def label_lookup(self, tenant_id: str) -> Any:
+        """Resource -> (environment, sensitivity), read once per service instance.
+
+        A service lives for one request (one transaction), so the policy check and the risk
+        assessment of the same proposal see the same targets and labels (18.8).
+        """
+        if tenant_id in self._labels:
+            return self._labels[tenant_id]
         targets = (
             await self.session.scalars(select(Target).where(Target.tenant_id == tenant_id))
         ).all()
@@ -516,6 +531,7 @@ class PolicyService(Service):
                     break
             return environment, sensitivity
 
+        self._labels[tenant_id] = lookup
         return lookup
 
     async def evaluate(

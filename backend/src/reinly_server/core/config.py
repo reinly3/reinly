@@ -19,6 +19,8 @@ from typing import Any, Literal
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from reinly_server.core.tls import ClientAuth, tls_setting_problems, transport_problems
+
 Environment = Literal["local", "test", "dev", "staging", "production"]
 LogLevel = Literal["debug", "info", "warning", "error", "critical"]
 
@@ -44,6 +46,17 @@ class Settings(BaseSettings):
     service_name: str = "reinly-api"
     http_host: str = "127.0.0.1"
     http_port: int = Field(default=8000, ge=1, le=65535)
+
+    # TLS (task 18.6, core/tls.py). Serve HTTPS directly, optionally requiring client
+    # certificates from a private CA (mutual TLS), or state that a proxy terminates TLS.
+    tls_cert_file: str | None = None
+    tls_key_file: str | None = None
+    tls_client_ca_file: str | None = None
+    tls_client_auth: ClientAuth = "off"
+    tls_terminated_by_proxy: bool = False
+    # Outside local/test the database, Redis and gateway links must use TLS unless the
+    # operator says the internal network is private ("not_required").
+    internal_tls: Literal["required", "not_required"] = "required"
 
     database_url: SecretStr = SecretStr(DEFAULT_DATABASE_URL)
     db_pool_size: int = Field(default=10, ge=1, le=200)
@@ -72,6 +85,14 @@ class Settings(BaseSettings):
     audit_checkpoint_interval_s: int = Field(default=3600, ge=1, le=7 * 24 * 3600)
     audit_retention_days: int = Field(default=365, ge=30, le=3650)  # NFR-20, OQ-19
     audit_partitions_ahead: int = Field(default=3, ge=1, le=24)  # monthly partitions
+    # Privacy (18.7, docs/operations/privacy.md): finished actions keep their parameters,
+    # context and execution result this long, then only the hash, type, resource, decision
+    # and audit trail remain. None keeps them forever. Old login sessions (IP, user agent)
+    # are deleted after session_retention_days.
+    action_data_retention_days: int | None = Field(default=90, ge=1, le=3650)
+    session_retention_days: int = Field(default=30, ge=1, le=3650)
+    privacy_purge_interval_ms: int = Field(default=3_600_000, ge=1000)
+    privacy_purge_batch: int = Field(default=500, ge=1, le=10_000)
     outbox_relay_enabled: bool = True
     outbox_relay_interval_ms: int = Field(default=200, ge=20, le=60_000)
     # Approvals (Phase 9)
@@ -116,6 +137,9 @@ class Settings(BaseSettings):
     # Execution gateway (Phase 10): internal URL; unset = nothing executes in gateway mode
     gateway_url: str | None = None
     gateway_timeout_s: float = Field(default=30, gt=0, le=600)
+    gateway_ca_file: str | None = None  # private CA that signed the gateway's certificate
+    gateway_client_cert_file: str | None = None  # the API's certificate for gateway mTLS
+    gateway_client_key_file: str | None = None
     # Agent control stream (Phase 11, SSE)
     control_stream_block_ms: int = Field(default=15_000, ge=100, le=60_000)
     control_stream_max_s: int = Field(default=900, ge=1, le=3600)
@@ -129,6 +153,12 @@ class Settings(BaseSettings):
     # What to do if Redis can't be reached: "deny" (fail closed, the only choice outside
     # local/test) or "allow" (convenience for local development without Redis).
     rate_limit_on_redis_error: Literal["deny", "allow"] = "deny"
+    # Quotas on proposals (18.14, actions/quotas.py), on top of the per-client limit: per
+    # agent and per tenant per minute, and a cap on one agent's actions waiting for a human
+    # (approval flooding, threat T-09). 0 turns a quota off.
+    agent_actions_per_minute: int = Field(default=600, ge=0, le=1_000_000)
+    tenant_actions_per_minute: int = Field(default=6000, ge=0, le=10_000_000)
+    agent_max_pending_approvals: int = Field(default=50, ge=0, le=100_000)
 
     # Observability (3.2.5)
     metrics_enabled: bool = True
@@ -180,6 +210,14 @@ class Settings(BaseSettings):
             )
         if self.siem_http_url and self.siem_http_secret is None:
             problems.append("REINLY_SIEM_HTTP_SECRET is required with REINLY_SIEM_HTTP_URL")
+        problems += tls_setting_problems(
+            "REINLY_", self.tls_cert_file, self.tls_key_file, self.tls_client_ca_file,
+            self.tls_client_auth,
+        )  # fmt: skip
+        if bool(self.gateway_client_cert_file) != bool(self.gateway_client_key_file):
+            problems.append(
+                "REINLY_GATEWAY_CLIENT_CERT_FILE and REINLY_GATEWAY_CLIENT_KEY_FILE go together"
+            )
         if problems:
             raise ValueError("incomplete integration settings: " + "; ".join(problems))
         return self
@@ -221,6 +259,15 @@ class Settings(BaseSettings):
             problems.append("REINLY_SIEM_SYSLOG_PROTOCOL must be 'tls' outside local/test")
         if self.rate_limit_on_redis_error != "deny":
             problems.append("REINLY_RATE_LIMIT_ON_REDIS_ERROR must be 'deny' outside local/test")
+        problems += transport_problems(
+            "REINLY_",
+            serves_tls=bool(self.tls_cert_file),
+            terminated_by_proxy=self.tls_terminated_by_proxy,
+            internal_tls=self.internal_tls,
+            database_url=self.database_url.get_secret_value(),
+            redis_url=self.redis_url.get_secret_value(),
+            internal_urls={"GATEWAY_URL": self.gateway_url},
+        )
         if problems:
             raise ValueError(f"unsafe configuration for env={self.env!r}: " + "; ".join(problems))
         return self

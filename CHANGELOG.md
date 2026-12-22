@@ -4,13 +4,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
-### Fixed
-- Action status responses now include what a gateway action produced (`content`, `stdout`, `stderr`, `response_body`, `rows`, and `error_message` for gateway errors), as the API design specifies. Before, agents in gateway mode, and every framework adapter, got "succeeded" with no output. Found by the Phase 18 system test (18.19).
-
-### Added
-- Phase 18 (18.19): full test pass report (`docs/testing/phase-18-test-pass.md`), a team testing guide with step-by-step checks for every feature and a sign-off sheet (`docs/testing/team-testing-guide.md`), `scripts/system_check.py` (22 end-to-end checks against a running stack), and two manual-testing helpers: `scripts/try_action.py` (act as an agent) and `scripts/admin_tool.py`.
+### Performance
+- Phase 18 (18.8–18.12): a LOW proposal now runs 28 SQL statements instead of 32 (targets, labels, the policy set and the risk configuration are read once per request); decision time dropped about 22 % (mean) and 27 % (p95) in the same load test. New guards: a statement-count test and an index-coverage test for ten hot queries. A two-process scaling test, a backup and restore drill that verifies every tenant's audit chain on the copy (now in CI), and a chaos test that stops Redis, PostgreSQL and the API under load. Report: `docs/testing/phase-18-performance-resilience.md`.
 
 ### Security
+- Phase 18 (18.6): TLS everywhere. Outside local/test the API and gateway refuse to start while any link is plaintext (clients, database, Redis, gateway) unless the operator states that a proxy terminates TLS or that the internal network is private. Optional mutual TLS: `REINLY_TLS_CLIENT_AUTH=required` admits only clients with a certificate from your CA, and the same works between the API and the gateway. The Python SDK takes `ca_file`, `client_cert_file` and `client_key_file`; the TypeScript SDK takes a custom `fetch`. Docs: `docs/operations/tls.md`.
+- Phase 18 (18.7): data retention and privacy. Finished actions lose their parameters, context and results after 90 days (the hash, decision and audit trail stay; the database allows exactly this change, migration `0014`). Expired sessions are deleted after 30 days. New CLI to erase a dashboard user's personal data and to export what Reinly holds about a user. Docs: `docs/operations/privacy.md`.
+- Phase 18 (18.14): per-agent and per-tenant proposal quotas and a cap on one agent's pending approvals (429 with `Retry-After`; fail closed if Redis is down). Docs: `docs/operations/quotas.md`.
 - Phase 18 (18.1, 18.4, 18.5): threat model v1.0 with mitigation tracking (`docs/security/threat-model.md`), a prompt-injection resilience suite (`backend/tests/integration/test_prompt_injection.py`) and a secrets handling audit (`docs/security/secrets-audit.md`, `test_secrets_hygiene.py`, `test_secret_settings.py`).
 - Policy deny and approval rules now also match normalised shell commands (ADR-0008, `actions/shell.py`), so `/bin/rm -rf /`, newline- or backtick-separated commands, quoted paths and `sh -c` wrappers no longer slip from "blocked" to "needs approval". The risk engine splits commands on newlines and backticks. The default pack's root-delete pattern accepts long options, `--recursive`, `$HOME/` and `/` anywhere among the targets.
 - Migrations no longer switch off the application's loggers when run in-process (`migrations/env.py`).

@@ -48,6 +48,32 @@ Errors mirror the Python SDK:
 - `GovernanceUnavailable`, `AuthenticationError`, `InvalidAction` and `RateLimited`;
 - `ExecutionFailed`, `ExecutionTimeout` and `GatewayRejected`.
 
+## TLS and mutual TLS
+
+The SDK uses Node's built-in `fetch`, which trusts the system CA store. If your Reinly server uses a private CA, or requires client certificates (mutual TLS, `REINLY_TLS_CLIENT_AUTH=required` on the server), pass a `fetch` that carries those TLS options. Node's `fetch` is built on [undici](https://github.com/nodejs/undici); install it in your own project and give the SDK a dispatcher:
+
+```ts
+import { readFileSync } from "node:fs";
+import { Agent, fetch as undiciFetch } from "undici";
+import { Reinly } from "@reinly/sdk";
+
+const dispatcher = new Agent({
+  connect: {
+    ca: readFileSync("/etc/reinly/ca.pem"),
+    cert: readFileSync("/etc/reinly/agent.pem"),
+    key: readFileSync("/etc/reinly/agent.key"),
+  },
+});
+
+const reinly = new Reinly({
+  baseUrl: "https://reinly.internal",
+  apiKey: process.env.REINLY_API_KEY!,
+  fetch: ((url, init) => undiciFetch(url, { ...init, dispatcher })) as typeof fetch,
+});
+```
+
+The SDK itself stays free of runtime dependencies. A failed handshake (no certificate, or a certificate from another CA) is reported as `GovernanceUnavailable`, and the governed call is not made.
+
 ## Testing your agent
 
 `@reinly/sdk/testing` has `MockReinlyServer`, a fake of the agent API. Use it to approve, reject, suspend, stop everything or inject failures in your tests:
