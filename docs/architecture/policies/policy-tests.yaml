@@ -29,6 +29,25 @@ cases:
     expect: deny
     rule: deny-destructive-root
 
+  - name: long options before the target don't dodge the root-delete deny
+    action: { type: terminal_exec, target: { kind: terminal, sandbox: default }, parameters: { shell: "rm -rf --no-preserve-root /" } }
+    expect: deny
+    rule: deny-destructive-root
+
+  - name: root among several targets is denied
+    action: { type: terminal_exec, target: { kind: terminal, sandbox: default }, parameters: { shell: "rm -rf build / tmp" } }
+    expect: deny
+    rule: deny-destructive-root
+
+  - name: rm --recursive $HOME/ is denied
+    action: { type: terminal_exec, target: { kind: terminal, sandbox: default }, parameters: { shell: "rm --recursive --force $HOME/" } }
+    expect: deny
+    rule: deny-destructive-root
+
+  - name: a later command listing / is not a root delete
+    action: { type: terminal_exec, target: { kind: terminal, sandbox: default }, parameters: { shell: "rm -r build; ls /" } }
+    expect: allow
+
   - name: rm -rf of a workspace directory is allowed by policy (risk makes it HIGH)
     action: { type: terminal_exec, target: { kind: terminal, sandbox: default }, parameters: { shell: "rm -rf build/tmp" } }
     expect: allow

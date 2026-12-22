@@ -14,7 +14,10 @@ from reinly_server.models import Base
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # Keep loggers that already exist: when migrations run in-process (the test suite, or a
+    # tool that migrates before serving), the default would silently switch off every
+    # application logger, security warnings included.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

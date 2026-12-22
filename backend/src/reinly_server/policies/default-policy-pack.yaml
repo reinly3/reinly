@@ -77,7 +77,7 @@ spec:
       actions: [terminal_exec]
       match:
         commands:
-          - '(^|[;&|]\s*)(sudo\s+)?rm\s+(-[A-Za-z]*\s+)*-[A-Za-z]*[rR][A-Za-z]*(\s+-[A-Za-z]+)*\s+(/|/\*|~|~/|\$HOME)(\s|$)'
+          - '(^|[;&|]\s*)(sudo\s+)?rm\s+([^\s;&|]+\s+)*?(-[A-Za-z]*[rR][A-Za-z]*|--recursive)(\s+[^\s;&|]+)*?\s+(/|/\*|~|~/|\$HOME|\$HOME/)(\s|$|[;&|])'
       message: Deleting the filesystem root or home directory is never allowed.
 
     - id: deny-remote-script-to-shell

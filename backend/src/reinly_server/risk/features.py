@@ -15,11 +15,12 @@ from __future__ import annotations
 import ipaddress
 import posixpath
 import re
-import shlex
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
+
+from reinly_server.actions.shell import SHELLS, command_word, split_commands
 
 FeatureValue = bool | int | float | str
 
@@ -99,11 +100,6 @@ def extract_target(ctx: RiskContext) -> Features:
 
 # ====================================================================== command (7.1.5)
 
-SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh", "fish", "python", "python3", "node",
-                    "perl", "ruby", "php", "pwsh", "powershell"})  # fmt: skip
-PRIVILEGE = frozenset({"sudo", "su", "doas", "pkexec", "runas"})
-WRAPPERS = frozenset({"env", "nohup", "time", "command", "exec", "nice", "ionice", "stdbuf",
-                      "timeout", "xargs", "watch"})  # fmt: skip
 NETWORK = frozenset({"curl", "wget", "nc", "ncat", "netcat", "scp", "ssh", "sftp", "ftp",
                      "telnet", "rsync", "socat"})  # fmt: skip
 SYSTEM_CONTROL = frozenset({"kill", "pkill", "killall", "shutdown", "reboot", "halt", "poweroff",
@@ -117,7 +113,6 @@ INSTALLERS = {
     "uv": {"add", "pip"}, "poetry": {"add"}, "conda": {"install"},
 }  # fmt: skip
 REMOTE_SUBSTITUTION = re.compile(r"(\$\(|`)\s*(curl|wget|fetch|nc)\b")
-CONTROL_OPS = frozenset({"|", "||", "&&", ";", "&", "|&", "\n"})
 OBFUSCATION = [
     (re.compile(r"\bbase64\s+(-d|--decode|-D)\b"), "base64 decode"),
     (re.compile(r"\bxxd\s+-r\b"), "xxd -r"),
@@ -129,57 +124,12 @@ OBFUSCATION = [
 ]
 
 
-def _split_commands(text: str) -> tuple[list[list[str]], list[str], bool]:
-    """Split a shell string into simple commands; also returns operators and parse success."""
-    try:
-        lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|<>()")
-        lexer.whitespace_split = True
-        tokens = list(lexer)
-    except ValueError:  # unbalanced quotes: fall back to whitespace splitting
-        return [text.split()], [], False
-    commands: list[list[str]] = [[]]
-    operators: list[str] = []
-    for token in tokens:
-        if token in CONTROL_OPS or token in ("(", ")"):
-            operators.append(token)
-            commands.append([])
-        else:
-            commands[-1].append(token)
-    return [c for c in commands if c], operators, True
-
-
-def _command_word(words: list[str]) -> tuple[str, list[str], bool]:
-    """(program basename, its arguments, privileged?) skipping env vars and wrappers."""
-    privileged = False
-    i = 0
-    while i < len(words):
-        word = posixpath.basename(words[i])
-        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[i]):
-            i += 1
-            continue
-        if word in PRIVILEGE:
-            privileged = True
-            i += 1
-            while i < len(words) and words[i].startswith("-"):
-                i += 1  # sudo -u root ...
-                if i < len(words) and words[i - 1] in ("-u", "-g"):
-                    i += 1
-            continue
-        if word in WRAPPERS:
-            i += 1
-            while i < len(words) and words[i].startswith("-"):
-                i += 1
-            continue
-        return word, words[i + 1 :], privileged
-    return "", [], privileged
-
-
 def _short_flags(args: list[str]) -> set[str]:
     return {c for a in args if a.startswith("-") and not a.startswith("--") for c in a[1:]}
 
 
 def _analyse(words: list[str], out: Features, position: int, depth: int = 0) -> None:
-    program, args, privileged = _command_word(words)
+    program, args, privileged = command_word(words)
     if privileged:
         out["cmd.has_privilege"] = Feature(True, f"privilege escalation in command {position + 1}")
     if not program:
@@ -217,7 +167,7 @@ def _analyse(words: list[str], out: Features, position: int, depth: int = 0) -> 
 
 def _shell_features(text: str, depth: int = 0) -> Features:
     out: Features = {}
-    commands, operators, parsed = _split_commands(text)
+    commands, operators, parsed = split_commands(text)
     if not parsed:
         out["cmd.obfuscation"] = Feature(True, "command can't be parsed (unbalanced quotes)")
     for position, words in enumerate(commands):
@@ -225,7 +175,7 @@ def _shell_features(text: str, depth: int = 0) -> Features:
     # Pipes into an interpreter: the command after a "|".
     for index, op in enumerate(operators):
         if op in ("|", "|&") and index + 1 < len(commands):
-            program, args, _ = _command_word(commands[index + 1])
+            program, args, _ = command_word(commands[index + 1])
             if program in SHELLS and "-c" not in args:
                 out["cmd.pipe_to_shell"] = Feature(True, f"pipe into {program}")
     tokens = [t for c in commands for t in c]
