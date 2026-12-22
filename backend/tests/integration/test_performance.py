@@ -20,10 +20,15 @@ from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from reinly_server.core.config import Settings
+
 from .auth_helpers import api_client, bearer, login, make_world, run_db, settings_for_test
 from .test_decisions import Setup, agent, read
 
-MAX_STATEMENTS_PER_LOW_PROPOSAL = 28
+# 28 on the decision path itself. The pending-approval quota (task 18.14), where present,
+# adds exactly one indexed count before the proposal is logged.
+QUOTA_STATEMENTS = 1 if "agent_max_pending_approvals" in Settings.model_fields else 0
+MAX_STATEMENTS_PER_LOW_PROPOSAL = 28 + QUOTA_STATEMENTS
 
 
 @pytest.fixture
