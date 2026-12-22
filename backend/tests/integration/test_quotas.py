@@ -10,10 +10,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from redis.exceptions import ConnectionError as RedisConnectionError
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from reinly_server.core import rate_limit
 
-from .auth_helpers import World, api_client, assert_problem, bearer, login, make_world
+from .auth_helpers import World, api_client, assert_problem, bearer, login, make_world, run_db
 from .auth_helpers import settings_for_test as make_settings
 from .test_decisions import read, set_base
 
@@ -136,3 +138,17 @@ def test_per_minute_quotas_follow_the_rate_limit_switch(make: Any) -> None:
     set_base(s, 40)
     assert propose(s, headers).json()["status"] == "pending_approval"
     assert_problem(propose(s, headers), 429, "RATE_LIMITED")  # the pending cap still applies
+
+
+def test_the_pending_count_has_its_own_index() -> None:
+    async def plan(session: AsyncSession) -> str:
+        await session.execute(text("SET LOCAL enable_seqscan = off"))
+        rows = await session.execute(
+            text(
+                "EXPLAIN SELECT count(*) FROM reinly.actions "
+                "WHERE agent_id = 'agt_x' AND status = 'pending_approval'"
+            )
+        )
+        return "\n".join(r[0] for r in rows)
+
+    assert "ix_actions_agent_pending" in run_db(plan)

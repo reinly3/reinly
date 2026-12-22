@@ -8,6 +8,8 @@
   in an unfinished action, can change. The action hash is kept, so approvals and audit
   entries still identify exactly what was decided.
 * ``users.erased_at``: when a user's personal data was erased.
+* ``ix_actions_agent_pending``: the per-agent pending-approval count behind the quota
+  (task 18.14) reads only the agent's waiting actions.
 
 Revision ID: 0014
 Revises: 0013
@@ -82,9 +84,12 @@ UPGRADE = [
     "WHERE completed_at IS NOT NULL AND parameters_purged_at IS NULL",
     GUARD_WITH_PURGE,
     "ALTER TABLE reinly.users ADD COLUMN erased_at timestamptz",
+    "CREATE INDEX ix_actions_agent_pending ON reinly.actions (agent_id) "
+    "WHERE status = 'pending_approval'",
 ]
 
 DOWNGRADE = [
+    "DROP INDEX reinly.ix_actions_agent_pending",
     "ALTER TABLE reinly.users DROP COLUMN erased_at",
     GUARD_ORIGINAL,
     "DROP INDEX reinly.ix_actions_retention",

@@ -248,6 +248,7 @@ CREATE INDEX actions_open_idx        ON reinly.actions (status, updated_at)
 CREATE INDEX actions_session_idx     ON reinly.actions (session_id) WHERE session_id IS NOT NULL;
 CREATE INDEX ix_actions_retention    ON reinly.actions (completed_at)
   WHERE completed_at IS NOT NULL AND parameters_purged_at IS NULL;
+CREATE INDEX ix_actions_agent_pending ON reinly.actions (agent_id) WHERE status = 'pending_approval';  -- quota (18.14)
 
 -- Legal status transitions (5.1.8), enforced in the database as a second line of defence.
 CREATE TABLE reinly.action_status_transitions (
