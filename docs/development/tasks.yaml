@@ -3054,7 +3054,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 97
 - id: '18.9'
   title: Load test to target (e.g. 500 decisions/sec) and soak test 24h
   phase: 18
@@ -3063,7 +3063,7 @@ tasks:
   depends_on: []
   executor: ai
   status: blocked
-  pr: PRNUM
+  pr: 97
 - id: '18.10'
   title: Horizontal scaling validation (multiple API instances, shared Redis)
   phase: 18
@@ -3072,7 +3072,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 97
 - id: '18.11'
   title: High availability and backup/restore drill
   phase: 18
@@ -3081,7 +3081,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 97
 - id: '18.12'
   title: 'Chaos tests: kill services during operations'
   phase: 18
@@ -3090,7 +3090,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 97
 - id: '18.13'
   title: Multi-tenant isolation design and implementation (orgs/workspaces)
   phase: 18
