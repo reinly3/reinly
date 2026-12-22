@@ -191,6 +191,7 @@ async def propose_action(
     body: ProposeActionRequest,
     service: Actions,
     container: ContainerDep,
+    request: Request,
 ) -> JSONResponse:
     _, agent = caller
     await check_quotas(container.settings, container.redis, service.session, agent)  # 18.14

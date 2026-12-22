@@ -47,6 +47,7 @@ class Container:
     _checkpoint_signer: CheckpointSigner | None = field(default=None, init=False, repr=False)
     _execution_signer: ExecutionTokenSigner | None = field(default=None, init=False, repr=False)
     gateway_client: Any = None  # httpx.AsyncClient override for tests
+    metrics: Any = None  # core.metrics.Metrics of the app, set at start-up (18.18)
     _gateway_verify: Any = field(default=None, init=False, repr=False)  # ssl context or True
     integrations_http: Any = None  # httpx.AsyncClient for the IdP and Slack (tests replace it)
     _oidc: Any = field(default=None, init=False, repr=False)
