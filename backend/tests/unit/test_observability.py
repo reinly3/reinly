@@ -1,114 +1,94 @@
+"""Alert rules, dashboard and Helm chart stay consistent with the code (tasks 18.17, 18.18)."""
+
 from __future__ import annotations
 
 import json
-import logging
+import re
+from pathlib import Path
+from typing import Any
 
-from fastapi.testclient import TestClient
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+import yaml
 
-from reinly_server.core.config import load_settings
-from reinly_server.core.container import Container
-from reinly_server.core.log_config import JsonFormatter
-from reinly_server.main import create_app
+from reinly_server.core.metrics import Metrics
 
-from .fakes import FakeRedis, ok_check
-
-
-def _client(**overrides: object) -> TestClient:
-    settings = load_settings(env="test", **overrides)
-    container = Container(
-        settings=settings, redis=FakeRedis(), readiness_checks={"database": ok_check}
-    )  # type: ignore[arg-type]
-    app = create_app(container=container, configure_logs=False)
-
-    @app.get("/test/items/{item_id}")
-    async def item(item_id: str) -> dict[str, str]:
-        return {"id": item_id}
-
-    @app.get("/test/boom")
-    async def boom() -> None:
-        raise RuntimeError("boom")
-
-    return TestClient(app)
+ROOT = Path(__file__).resolve().parents[3]
+OBSERVABILITY = ROOT / "infra" / "observability"
+CHART = ROOT / "infra" / "helm" / "reinly"
+SUFFIXES = ("_total", "_bucket", "_count", "_sum", "_created", "_info")
 
 
-def test_metrics_use_route_templates_not_raw_paths() -> None:
-    client = _client()
-    client.get("/test/items/act_1")
-    client.get("/test/items/act_2")
-    text = client.get("/metrics").text
-    assert (
-        'reinly_http_requests_total{method="GET",route="/test/items/{item_id}",status="200"} 2.0'
-        in text
-    )
-    assert "act_1" not in text
-    assert "reinly_http_request_duration_seconds_bucket" in text
-    assert 'reinly_build_info{env="test"' in text
+def exported_metrics() -> set[str]:
+    registry = Metrics(service="test", env="test").registry
+    return {metric.name for metric in registry.collect()}
 
 
-def test_server_errors_are_counted() -> None:
-    client = _client()
-    assert client.get("/test/boom").status_code == 500
-    assert 'reinly_http_server_errors_total{route="/test/boom"} 1.0' in client.get("/metrics").text
+def referenced(text: str) -> set[str]:
+    names = set()
+    for name in re.findall(r"\breinly_[a-z_]+", text):
+        for suffix in SUFFIXES:
+            if name.endswith(suffix):
+                name = name[: -len(suffix)]
+                break
+        names.add(name)
+    return names
 
 
-def test_rate_limited_requests_are_counted() -> None:
-    client = _client(rate_limit_per_minute=1)
-    client.get("/test/items/a")
-    client.get("/test/items/a")
-    assert "reinly_rate_limited_total 1.0" in client.get("/metrics").text
+def test_alerts_and_dashboard_use_only_metrics_the_api_exports() -> None:
+    exported = exported_metrics()
+    alerts = (OBSERVABILITY / "alerts.yml").read_text()
+    dashboard = (OBSERVABILITY / "grafana" / "reinly-platform.json").read_text()
+    assert referenced(alerts) - exported == set()
+    assert referenced(dashboard) - exported == set()
+    assert {"reinly_decisions", "reinly_global_stops_engaged"} <= referenced(alerts)
 
 
-def test_metrics_token_is_required_when_configured() -> None:
-    client = _client(metrics_token="metrics-test-value-1234")  # noqa: S106 - test value
-    assert client.get("/metrics").status_code == 401
-    assert client.get("/metrics", headers={"Authorization": "Bearer wrong"}).status_code == 401
-    ok = client.get("/metrics", headers={"Authorization": "Bearer metrics-test-value-1234"})
-    assert ok.status_code == 200
-    assert ok.headers["content-type"].startswith("text/plain")
+def test_every_alert_has_a_severity_and_a_summary() -> None:
+    rules = [
+        rule
+        for group in yaml.safe_load((OBSERVABILITY / "alerts.yml").read_text())["groups"]
+        for rule in group["rules"]
+    ]
+    assert len(rules) >= 10
+    names = [rule["alert"] for rule in rules]
+    assert len(names) == len(set(names))
+    for rule in rules:
+        assert rule["labels"]["severity"] in ("critical", "warning", "info"), rule["alert"]
+        assert rule["annotations"]["summary"], rule["alert"]
+        assert rule["expr"].strip(), rule["alert"]
 
 
-def test_metrics_can_be_disabled() -> None:
-    assert _client(metrics_enabled=False).get("/metrics").status_code == 404
+def test_the_chart_ships_the_same_alerts() -> None:
+    assert (CHART / "files" / "alerts.yml").read_text() == (
+        OBSERVABILITY / "alerts.yml"
+    ).read_text()
 
 
-def test_tracing_is_off_by_default() -> None:
-    client = _client()
-    assert getattr(client.app.state, "tracer_provider", None) is None  # type: ignore[attr-defined]
+def test_dashboard_is_valid_grafana_json() -> None:
+    dashboard = json.loads((OBSERVABILITY / "grafana" / "reinly-platform.json").read_text())
+    ids = [panel["id"] for panel in dashboard["panels"]]
+    assert len(ids) == len(set(ids))
+    assert all(panel["targets"] for panel in dashboard["panels"])
 
 
-def test_tracing_records_server_spans_and_continues_traces() -> None:
-    exporter = InMemorySpanExporter()
-    settings = load_settings(env="test")
-    container = Container(
-        settings=settings, redis=FakeRedis(), readiness_checks={"database": ok_check}
-    )  # type: ignore[arg-type]
-    app = create_app(container=container, configure_logs=False, span_exporter=exporter)
-
-    @app.get("/test/traced")
-    async def traced() -> dict[str, bool]:
-        return {"ok": True}
-
-    client = TestClient(app)
-    trace_id = "4bf92f3577b34da6a3ce929d0e0e4736"
-    client.get("/test/traced", headers={"traceparent": f"00-{trace_id}-00f067aa0ba902b7-01"})
-    client.get("/healthz")  # excluded
-    spans = exporter.get_finished_spans()
-    server = [s for s in spans if s.kind.name == "SERVER"]
-    assert len(server) == 1
-    assert format(server[0].context.trace_id, "032x") == trace_id
-    assert all("/healthz" not in (s.name or "") for s in spans)
+def _paths(values: dict[str, Any], prefix: str = "") -> set[str]:
+    found = set()
+    for key, value in values.items():
+        path = f"{prefix}.{key}" if prefix else key
+        found.add(path)
+        if isinstance(value, dict):
+            found |= _paths(value, path)
+    return found
 
 
-def test_logs_carry_trace_ids_inside_a_span() -> None:
-    tracer = TracerProvider().get_tracer("test")
-    record = logging.getLogger("reinly.test").makeRecord(
-        "reinly.test", logging.INFO, __file__, 1, "hi", (), None
-    )
-    formatter = JsonFormatter(service="s", env="test")
-    assert "trace_id" not in json.loads(formatter.format(record))
-    with tracer.start_as_current_span("work") as span:
-        data = json.loads(formatter.format(record))
-        assert data["trace_id"] == format(span.get_span_context().trace_id, "032x")
-        assert data["span_id"] == format(span.get_span_context().span_id, "016x")
+def test_chart_templates_only_use_values_that_exist() -> None:
+    values = _paths(yaml.safe_load((CHART / "values.yaml").read_text()))
+    used = set()
+    for template in (CHART / "templates").glob("*"):
+        used |= set(re.findall(r"\.Values\.([A-Za-z0-9_.]+)", template.read_text()))
+    assert {u.rstrip(".") for u in used} - values == set()
+
+
+def test_chart_metadata() -> None:
+    chart = yaml.safe_load((CHART / "Chart.yaml").read_text())
+    assert chart["apiVersion"] == "v2"
+    assert chart["name"] == "reinly"

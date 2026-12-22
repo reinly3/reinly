@@ -61,7 +61,7 @@ The tests column names test functions. Unless a path is given, they live in `bac
 | T-20 | Governance made unavailable so agents run unchecked | **Mitigated** | Fail closed in SDK, API and gateway | `test_failure_injection.py` (all), `test_unreachable_gateway_fails_closed`, `test_execute_without_a_gateway_fails_closed_and_keeps_the_approval` | Chaos tests under load (18.12) |
 | T-21 | Secrets leak through logs, audit or dashboard | **Mitigated** | Redaction by key and by pattern; `SecretStr` settings; vault; **retention removes action parameters and results after 90 days** (18.7); **TLS required on every link outside local** (18.6) | `test_secrets_hygiene.py`, `tests/unit/test_secret_settings.py`, `tests/unit/test_redaction.py`, `test_privacy.py`, `tests/unit/test_tls.py` | Secrets audit F-2, F-3, F-5 (`docs/security/secrets-audit.md`); gateway journal retention |
 | T-22 | Sandbox escape from the terminal executor | **Partial** | Container sandbox, non-root, no network, limits | Gateway executor tests | Pen test 10.3.4 / 18.2 (human) |
-| T-23 | Compromised dependency, adapter or MCP server | **Partial** | CI dependency and container scanning; MCP tools governed as actions; the MCP proxy strips `REINLY_*` from the upstream's environment | `sdk-python/tests/frameworks/test_mcp_proxy.py::test_upstream_does_not_get_the_reinly_key` | License and dependency audit (18.16); SBOM per release |
+| T-23 | Compromised dependency, adapter or MCP server | **Partial** | CI dependency and container scanning; **license audit in CI** (18.16); MCP tools governed as actions; the MCP proxy strips `REINLY_*` from the upstream's environment | `sdk-python/tests/frameworks/test_mcp_proxy.py::test_upstream_does_not_get_the_reinly_key` | Dependabot security alerts are disabled (repository setting); no lock file for the image (`dependency-audit.md` D-1, D-2); SBOM per release |
 | T-24 | Dashboard attacks (XSS, CSRF, session theft) | **Partial** | React escaping, no `dangerouslySetInnerHTML`; tokens in memory only and bearer auth, so no CSRF surface | `dashboard/src/auth/session.test.ts`, `dashboard/src/test/flows.test.tsx` | Content-Security-Policy header in the reference deployment; OWASP review 14.5 (human) |
 | T-25 | Cascading failures across agents | **Partial** | Per-client rate limits; **per-agent and per-tenant proposal quotas** (18.14), fail closed if Redis is down; suspension cascades to children | `test_suspension_cascades_and_shows_in_the_state`, `test_quotas.py` | Chaos tests (18.12) |
 | T-26 | Rogue agent that behaves until it doesn't | **Partial** | Every action governed; anomaly detection; kill switch | `test_analytics.py`, `test_kill_switch.py` | — |
@@ -106,9 +106,9 @@ Unchanged from the draft: attacks on the LLM provider, detecting prompt injectio
 | Calibrate risk thresholds | T-09 | 7.2.8 | Human |
 | Per-agent certificate binding | T-13 | follow-up to 18.6 | AI, needs an ADR |
 | Chaos tests | T-20 | 18.12 | AI |
-| Dependency and license audit, SBOM | T-23 | 18.16 | AI |
+| Enable Dependabot alerts; lock file for the image; SBOM | T-23 | follow-up to 18.16 | Human (setting), AI |
 | Signing-key ring and KEK rotation | T-18, T-21 | follow-up (secrets audit F-2, F-3) | AI, needs an ADR |
 | SDK credential-env warning | T-02 | 19.7 | AI |
 | SQL and HTTP normalisation like ADR-0008 | T-05 | follow-up | AI |
 | Default alert rule for policy changes | T-17 | follow-up | AI |
-| CSP header in the reference deployment | T-24 | 18.17 | AI |
+| CSP header where the dashboard is served (the Helm chart doesn't serve it) | T-24 | follow-up | AI |

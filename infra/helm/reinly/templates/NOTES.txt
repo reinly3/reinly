@@ -1,0 +1,13 @@
+Reinly {{ .Chart.AppVersion }} is installed as "{{ .Release.Name }}".
+
+- API: service {{ include "reinly.fullname" . }}-api, port {{ .Values.api.service.port }}
+{{- if .Values.gateway.enabled }}
+- Gateway: service {{ include "reinly.fullname" . }}-gateway (reachable from the API only)
+{{- end }}
+
+Create the first SuperAdmin:
+  kubectl exec deploy/{{ include "reinly.fullname" . }}-api -- python -m reinly_server.seed
+  kubectl exec deploy/{{ include "reinly.fullname" . }}-api -- \
+    python -m reinly_server.auth.cli create-user --email you@example.com --role superadmin --name "You"
+
+Production checks: the API refuses to start while a link is plaintext (docs/operations/tls.md).

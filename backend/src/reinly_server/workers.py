@@ -12,6 +12,9 @@
   (including usage the gateway recorded) and sends new budget alerts to the same webhook.
 * **Integrations** (17.9, 17.10): posts pending approvals to Slack and updates them once
   decided; exports sealed audit entries to the SIEM (HTTPS JSON and/or syslog).
+* **Metrics snapshot** (18.18): every 15 s, refreshes the governance gauges on ``/metrics``
+  (pending approvals and their age, unsealed audit rows, outbox backlog, engaged global
+  stops).
 * **Analytics** (16.5, 16.6, 16.10): evaluates alert rules, sends fired alerts and last week's
   summary report to the webhook, and refreshes the daily risk rollup.
 * **Privacy retention** (18.7): removes parameters, context and results of finished actions
@@ -27,7 +30,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import time
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -50,6 +55,7 @@ logger = logging.getLogger("reinly.workers")
 
 PARTITION_CHECK_S = 6 * 3600
 MAX_BACKOFF_S = 30.0
+METRICS_SNAPSHOT_S = 15.0
 
 
 async def _loop(name: str, interval_s: float, step: Callable[[], Awaitable[object]]) -> None:
@@ -187,6 +193,14 @@ class Workers:
 
             self._spawn("siem-export", settings.siem_export_interval_ms / 1000, siem)
         self._spawn("analytics-rollup", settings.analytics_refresh_interval_ms / 1000, rollups)
+        if container.metrics is not None and settings.metrics_enabled:
+            metrics = container.metrics
+
+            async def snapshot() -> object:
+                await snapshot_metrics(factory, metrics)
+                return None
+
+            self._spawn("metrics-snapshot", METRICS_SNAPSHOT_S, snapshot)
 
         async def privacy() -> object:
             return await purge_private_data(factory, settings)

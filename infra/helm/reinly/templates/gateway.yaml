@@ -1,0 +1,98 @@
+{{- if .Values.gateway.enabled }}
+{{- $name := include "reinly.fullname" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-gateway
+  labels:
+    {{- include "reinly.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  replicas: {{ .Values.gateway.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: gateway
+  template:
+    metadata:
+      labels:
+        {{- include "reinly.labels" . | nindent 8 }}
+        app.kubernetes.io/component: gateway
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: gateway
+          image: {{ include "reinly.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "reinly_gateway"]
+          ports:
+            - name: http
+              containerPort: 8100
+          env:
+            - name: REINLY_GATEWAY_ENV
+              value: {{ .Values.env | quote }}
+            - name: REINLY_GATEWAY_HTTP_HOST
+              value: "0.0.0.0"
+            - name: REINLY_GATEWAY_TLS_TERMINATED_BY_PROXY
+              value: {{ .Values.gateway.tlsTerminatedByProxy | quote }}
+            - name: REINLY_GATEWAY_INTERNAL_TLS
+              value: {{ .Values.gateway.internalTls | quote }}
+            - name: REINLY_GATEWAY_JWKS_URL
+              value: {{ printf "%s://%s-api:%v/internal/v1/jwks" (ternary "https" "http" (eq .Values.gateway.internalTls "required")) $name .Values.api.service.port | quote }}
+            {{- range $key, $value := .Values.gateway.extraEnv }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ required "gateway.existingSecret is required" .Values.gateway.existingSecret }}
+          readinessProbe:
+            httpGet: { path: /internal/v1/health, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /internal/v1/health, port: http }
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.gateway.resources | nindent 12 }}
+          {{- include "reinly.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-gateway
+  labels:
+    {{- include "reinly.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: gateway
+  ports:
+    - name: http
+      port: {{ .Values.gateway.service.port }}
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}-gateway
+  labels:
+    {{- include "reinly.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.gateway.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: gateway
+{{- end }}

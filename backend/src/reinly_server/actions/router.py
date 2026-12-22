@@ -184,6 +184,13 @@ async def propose_action(
     _, agent = caller
     await check_quotas(container.settings, container.redis, service.session, agent)  # 18.14
     action, decision = await service.propose(agent, body)
+    metrics = getattr(request.app.state, "metrics", None)
+    if metrics is not None:  # 18.18: decisions by outcome, category and resulting status
+        metrics.decisions.labels(
+            decision.outcome if decision else "none",
+            decision.category if decision else "none",
+            action.status,
+        ).inc()
     return _json(await status_out(service, action, decision), http_status_for(action))
 
 
