@@ -103,6 +103,34 @@ async def purge_private_data(factory: async_sessionmaker[AsyncSession], settings
     return purged
 
 
+SNAPSHOT_SQL = text(
+    """
+    SELECT
+      (SELECT count(*) FROM reinly.approvals WHERE status = 'pending') AS pending,
+      (SELECT coalesce(extract(epoch FROM now() - min(created_at)), 0)
+         FROM reinly.approvals WHERE status = 'pending') AS oldest_pending_s,
+      (SELECT count(*) FROM reinly.audit_log WHERE hash IS NULL) AS unsealed,
+      (SELECT count(*) FROM reinly.outbox_events WHERE published_at IS NULL) AS outbox,
+      (SELECT count(*) FROM (
+         SELECT DISTINCT ON (tenant_id) engaged FROM reinly.kill_switch_state
+         WHERE agent_id IS NULL ORDER BY tenant_id, changed_at DESC) latest
+       WHERE engaged) AS global_stops
+    """
+)
+
+
+async def snapshot_metrics(factory: async_sessionmaker[AsyncSession], metrics: Any) -> None:
+    """Governance gauges for /metrics and the alert rules (18.18). Read-only, indexed."""
+    async with factory() as session:
+        row = (await session.execute(SNAPSHOT_SQL)).one()
+    metrics.pending_approvals.set(row.pending)
+    metrics.oldest_pending_approval.set(float(row.oldest_pending_s))
+    metrics.audit_unsealed.set(row.unsealed)
+    metrics.outbox_backlog.set(row.outbox)
+    metrics.global_stops.set(row.global_stops)
+    metrics.snapshot_time.set(time.time())
+
+
 async def refresh_analytics(factory: async_sessionmaker[AsyncSession]) -> bool:
     async with factory() as session, session.begin():
         await refresh_rollups(session)
