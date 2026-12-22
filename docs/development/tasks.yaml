@@ -3099,7 +3099,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 98
 - id: '18.14'
   title: Rate limits and quotas per agent and per tenant
   phase: 18
@@ -3117,7 +3117,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 98
 - id: '18.16'
   title: Dependency updates and license audit
   phase: 18
@@ -3126,7 +3126,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 98
 - id: '18.17'
   title: Kubernetes manifests/Helm chart
   phase: 18
@@ -3135,7 +3135,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 98
 - id: '18.18'
   title: Observability dashboards and alerts for the platform
   phase: 18
@@ -3144,7 +3144,7 @@ tasks:
   depends_on: []
   executor: ai
   status: review
-  pr: PRNUM
+  pr: 98
 - id: '18.19'
   title: Final regression test pass
   phase: 18
