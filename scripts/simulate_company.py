@@ -33,6 +33,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+if sys.version_info < (3, 11):  # noqa: UP036 - say it plainly instead of an ImportError
+    raise SystemExit(
+        f"This needs Python 3.11 or newer; you have {sys.version.split()[0]}. "
+        "See docs/demo/virtual-company.md."
+    )
+
 # The SDK has no dependencies, so the checkout is enough: no install step for a demo.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk-python" / "src"))
 

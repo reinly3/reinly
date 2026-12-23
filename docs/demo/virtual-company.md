@@ -27,6 +27,14 @@ python scripts/simulate_company.py
 3. For the refund, sign in as the approver in a private window. Whoever starts the simulation owns the agents, and an owner can't approve their own agent's flagged action.
 4. Read the summary at the end, then open Live activity, Risk monitoring, Costs and the Audit log.
 
+**Older Python on Windows?** Install a newer one next to it and name it when you run the script:
+
+```powershell
+winget install -e --id Python.Python.3.12
+py -3.12 -m pip install httpx
+py -3.12 scripts/simulate_company.py
+```
+
 | Option | Does |
 |---|---|
 | `--pace 8` | Seconds between steps (4). Slower is easier to present |
