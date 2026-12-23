@@ -13,6 +13,9 @@ test("an approver approves a waiting action and the agent sees it", async ({ pag
   await page.getByRole("link", { name: /Pending approvals/ }).click();
   await (await approvalRow(page, agent.name)).click();
   const drawer = page.getByRole("dialog", { name: "Approval request" });
+  await expect(drawer.getByText(`${agent.name} wants to run a command`)).toBeVisible();
+  await expect(drawer.getByText("pytest -q", { exact: true })).toBeVisible();
+  await drawer.getByRole("button", { name: "Show technical details" }).click();
   await expect(drawer.getByText("Exact payload (what will run)")).toBeVisible();
   await expect(drawer.getByText('"pytest"')).toBeVisible();
   await expect(drawer.getByText("Agent's own explanation (untrusted)")).toBeVisible();

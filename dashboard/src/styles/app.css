@@ -229,3 +229,20 @@ details.more summary { cursor: pointer; font-size: var(--text-sm); color: var(--
 .template-list button { text-align: left; padding: var(--space-3); display: grid; gap: 2px; align-content: start; }
 .template-list button span { font-size: var(--text-sm); }
 .template-list button[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary-subtle); }
+
+/* ---------- approval request in plain words (13.5.5) ---------- */
+.ask { font-size: var(--text-xl); line-height: 1.35; margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.ask-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0 0 var(--space-4); color: var(--color-text-muted); font-size: var(--text-sm); }
+.warnings { list-style: none; }
+#tech-details { margin: var(--space-3) 0 var(--space-4); }
+.warnings li + li { margin-top: var(--space-1); }
+dl.kv.facts { display: block; font-size: var(--text-md); }
+dl.kv.facts > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
+dl.kv.facts dt, dl.kv.facts dd { overflow-wrap: anywhere; }
+dl.kv.facts pre.payload { margin: 0; max-height: 260px; overflow-y: auto; }
+.sent { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 0 var(--space-4); margin-bottom: var(--space-4); }
+.sent > p { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
+.sent dl.kv.facts { margin-bottom: 0; }
+.reasons { margin: 0 0 var(--space-4); padding-left: var(--space-5); }
+.reasons li { margin-bottom: var(--space-1); }
+@media (max-width: 600px) { dl.kv.facts > div { grid-template-columns: 1fr; gap: 2px; } }

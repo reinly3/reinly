@@ -63,6 +63,7 @@ Task 13.6.6 made both kinds of document usable without knowing the policy langua
 
 ## 5. Security rules in the code
 
+- The approval page describes a request in plain words (`lib/describeAction.ts`, ADR-0009). The words come only from the stored payload; fields without wording are listed, hidden characters are shown, and a request that can't be fully explained opens the exact payload with a warning.
 - Agent text is rendered as text, never HTML (ESLint bans `dangerouslySetInnerHTML`), and is boxed as "Agent's own explanation (untrusted)".
 - ESLint bans `localStorage`. Nothing sensitive is written to browser storage.
 - Mutations are never retried automatically (a vote or a stop must not be sent twice); queries are retried only on network errors and 5xx.

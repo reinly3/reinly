@@ -26,7 +26,7 @@ Status: DRAFT for the clickable prototype review (2.3.3, a human task) and desig
 
 1. **The emergency stop lives in the top bar on every page**, next to the global state ("All agents running" / "All agents stopped"). It's never buried in a settings page. Per-agent suspend is on each agent row and in the agent drawer.
 2. **Pending approvals is the second menu item, with a live count.** The overview also opens with the approvals waiting for you, because a waiting agent is the most time-sensitive thing on the screen.
-3. **Approvals show the exact payload first.** The agent's own explanation sits below it in a dashed "untrusted" box, so the reviewer reads what will run before reading what the agent claims (T-08, T-10).
+3. **Approvals say in plain words what will run, worked out by Reinly from the exact payload** ([ADR-0009](../architecture/adr/0009-plain-language-approvals.md), proposed; until 13.5.5 the page showed the raw payload first). The payload and its hash are one click away, and open by themselves when Reinly can't explain a request. The agent's own explanation comes after, in a dashed "untrusted" box, so the reviewer reads what will run before reading what the agent claims (T-08, T-10).
 4. **Flagged (HIGH) approvals need the first 8 characters of the action hash typed in.** This slows the approver down on purpose (approval fatigue, T-09), and the Approve button stays disabled until the reason and confirmation are both filled in.
 5. **The decision path** (seven dots) is shown on every action, so an approver or auditor can see at a glance whether something was blocked by policy, is waiting for a human, or failed in execution.
 6. **Advisory agents are labelled "not tamper-proof"** wherever their mode is shown (ADR-0005).

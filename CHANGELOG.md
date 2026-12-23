@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Dashboard: the approval page says in plain words what the agent wants, the exact figures, whether it can be undone and why a person is asked. The exact payload, hash and score move under "Show technical details" (13.5.5, ADR-0009 proposed).
 - `scripts/simulate_company.py`: a virtual company of five scripted agents working at the same time, with real policies, risk scores and human approval, pretend outside systems and made-up token prices. For demos and hands-on testing. Guide: `docs/demo/virtual-company.md` (14.17).
 - Dashboard: separate **New role** and **New policy** buttons, a form for roles, plain-language labels, templates and a plain-English summary before saving. YAML stays available for experts (13.6.6).
 
