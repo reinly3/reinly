@@ -4,7 +4,7 @@ Status: IN PLACE for phases 1–2; later phases are synced as the team reaches t
 
 ## Source of truth: `tasks.yaml`
 
-[`tasks.yaml`](tasks.yaml) holds all 365 tasks from the detailed project schedule, with ID, title, phase, milestone, estimate, dependencies, executor and status. It is checked in CI (`scripts/tasks_progress.py` validates IDs, statuses and dependencies).
+[`tasks.yaml`](tasks.yaml) holds all 365 tasks from the detailed project schedule, plus tasks the team adds later (such as 13.6.6), with ID, title, phase, milestone, estimate, dependencies, executor and status. It is checked in CI (`scripts/tasks_progress.py` validates IDs, statuses and dependencies).
 
 Why a file and not only GitHub Issues: status changes are reviewed in the same PR as the work, the history is in git, and AI agents can read it to pick the next ready task.
 

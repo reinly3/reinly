@@ -2416,6 +2416,17 @@ tasks:
   executor: ai
   status: done
   pr: 86
+- id: 13.6.6
+  title: Plain-language forms and templates for roles and policies, with YAML for experts
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on:
+  - 13.6.2
+  - 13.6.3
+  executor: ai
+  status: review
+  pr: 109
 - id: 13.7.1
   title: Suspend/resume agent button with confirmation
   phase: 13

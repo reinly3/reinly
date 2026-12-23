@@ -4,8 +4,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- Dashboard: separate **New role** and **New policy** buttons, a form for roles, plain-language labels, templates and a plain-English summary before saving. YAML stays available for experts (13.6.6).
+
 ### Fixed
 
+- Dashboard: refused forms now show the server's reason (the page read `msg`, the API sends `message`), descriptions and messages keep their spaces while typing, lists accept new lines, and a name that is already taken is no longer reported as an edit conflict (13.6.6).
 - Restored code lost when #96, #97 and #98 were merged: the governance metrics snapshot (18.18) and the decision counter's request input. Without it `main` failed lint, type checks and tests (18.19, #107).
 
 ### Performance

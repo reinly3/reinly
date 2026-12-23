@@ -54,6 +54,13 @@ Part 2 adds:
 
 The policy form only opens documents it can represent completely (Policy documents whose rules match on resources, optionally scoped by role). Anything else stays in YAML mode, so the form never drops part of a policy.
 
+Task 13.6.6 made both kinds of document usable without knowing the policy language:
+
+- **New role** and **New policy** are separate buttons. Roles have their own form, with the same rule: a role the form can't show completely (labels, a bare `**`, a verb with no meaning for its resource) stays in YAML.
+- The forms use plain words (`lib/resources.ts`). `reports/` stands for `file:workspace:reports/**`; a pattern that wouldn't translate back exactly is shown unchanged.
+- Templates (`lib/policyTemplates.ts`) fill in the form, and a summary says in plain English what the document does before it is saved.
+- **YAML** mode is the same document for people who know the language. The server validates every save, whichever mode was used.
+
 ## 5. Security rules in the code
 
 - Agent text is rendered as text, never HTML (ESLint bans `dangerouslySetInnerHTML`), and is boxed as "Agent's own explanation (untrusted)".

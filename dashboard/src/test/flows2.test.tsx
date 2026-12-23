@@ -206,11 +206,12 @@ describe("policy editor", () => {
     renderWith(<AppRoutes />, { path: "/policies/new" });
     expect(await screen.findByRole("heading", { name: "New policy" })).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Name"), "no-prod-deletes");
-    await userEvent.click(screen.getByRole("checkbox", { name: "file_delete" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Delete files file_delete" }));
     await userEvent.type(screen.getByLabelText(/What changed/), "first version");
     await userEvent.click(screen.getByRole("button", { name: "Create policy" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path === "/v1/policies")).toBe(true));
     expect((calls.find((c) => c.path === "/v1/policies" && c.method === "POST")?.body as { source_yaml: string }).source_yaml).toContain("name: no-prod-deletes");
+    expect((calls.find((c) => c.path === "/v1/policies" && c.method === "POST")?.body as { source_yaml: string }).source_yaml).toContain("- file_delete");
   });
 });
 

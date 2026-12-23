@@ -29,9 +29,14 @@ export function PoliciesPage() {
           </p>
         </div>
         {can.manageAgents(user.role) && (
-          <Link className="btn btn-primary" to="/policies/new" style={{ textDecoration: "none" }}>
-            New policy
-          </Link>
+          <div className="actions-row" style={{ marginTop: 0 }}>
+            <Link className="btn btn-primary" to="/policies/new?kind=role" style={{ textDecoration: "none" }}>
+              New role
+            </Link>
+            <Link className="btn btn-primary" to="/policies/new" style={{ textDecoration: "none" }}>
+              New policy
+            </Link>
+          </div>
         )}
       </div>
       <QueryView query={policies} isEmpty={(d) => d.length === 0} empty="No policies yet.">
