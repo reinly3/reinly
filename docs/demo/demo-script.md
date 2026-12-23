@@ -41,6 +41,10 @@ A 15-minute walkthrough of the MVP for the internal demo (14.8) and pilot users 
 - **"How fast is it?"** About 12 ms decision time and about 40 ms round trip at light load on a laptop-class machine. Throughput tuning is open (D3 in the test report).
 - **"Which frameworks?"** Any Python agent via the SDK; LangChain has an adapter today. More adapters come in Phase 17.
 
+## Showing several agents at work
+
+`scripts/simulate_company.py` runs five virtual agents at the same time and waits for you to approve what they ask. See [virtual-company.md](virtual-company.md).
+
 ## After the demo
 
 Run `docker compose down -v` to throw the demo data away, or keep it for the next session.

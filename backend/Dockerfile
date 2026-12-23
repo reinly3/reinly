@@ -38,6 +38,10 @@ WORKDIR /app
 COPY --chown=reinly:reinly alembic.ini ./
 COPY --chown=reinly:reinly migrations ./migrations
 
+# The gateway's workspace: a new named volume mounted here takes this owner, so the
+# non-root gateway can write to it (compose.yaml).
+RUN mkdir -p /srv/reinly/workspace && chown -R reinly:reinly /srv/reinly
+
 USER 10001:10001
 EXPOSE 8000
 

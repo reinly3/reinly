@@ -2634,6 +2634,15 @@ tasks:
   executor: ai
   status: todo
   pr: null
+- id: '14.17'
+  title: 'Virtual company simulation: several governed agents with real human approval and made-up costs'
+  phase: 14
+  milestone: M4
+  estimate_days: 1.5
+  depends_on: []
+  executor: ai
+  status: review
+  pr: 110
 - id: '15.1'
   title: Cost and usage tables (tokens in/out, model, provider, cost, agent, action link)
   phase: 15
