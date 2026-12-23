@@ -5,6 +5,7 @@ import { DecisionPath, PathLegend } from "../components/DecisionPath";
 import { RiskBadge, type Category } from "../components/RiskBadge";
 import { Empty, ErrorState, Loading, QueryView } from "../components/States";
 import { StatusText } from "../components/StatusText";
+import { ACTION_LABELS } from "../lib/resources";
 import { formatPercent, formatTime, formatUsd, relative } from "../lib/format";
 
 export function Ledger() {
@@ -117,7 +118,7 @@ export function OverviewPage() {
                           <td>{a.agent_name}</td>
                           <td>
                             <Link to={`/approvals/${a.approval_id}`} onClick={(e) => e.stopPropagation()}>
-                              <code>{a.type}</code>
+                              {ACTION_LABELS[a.type] ?? a.type}
                             </Link>{" "}
                             <span className="mono muted">{a.resource}</span>
                           </td>

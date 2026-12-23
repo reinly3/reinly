@@ -2371,6 +2371,16 @@ tasks:
   executor: ai
   status: done
   pr: 86
+- id: 13.5.5
+  title: Plain-language approval page, with the exact payload one click away
+  phase: 13
+  milestone: M4
+  estimate_days: 2.0
+  depends_on:
+  - 13.5.2
+  executor: ai
+  status: review
+  pr: null
 - id: 13.6.1
   title: Policy list and detail view
   phase: 13
