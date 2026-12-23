@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { go, signIn } from "./helpers";
 
 /** Accessibility pass (13.7.7): no serious or critical axe violations on the main screens. */
-const PAGES = ["/", "/approvals", "/activity", "/agents", "/policies", "/policies/new", "/risk", "/insights", "/alerts", "/audit", "/costs"];
+const PAGES = ["/", "/approvals", "/activity", "/agents", "/policies", "/policies/new", "/policies/new?kind=role", "/risk", "/insights", "/alerts", "/audit", "/costs"];
 
 test("main screens have no serious accessibility violations", async ({ page }) => {
   await signIn(page, "ADMIN");

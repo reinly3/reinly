@@ -8,6 +8,8 @@
  */
 import { parseAllDocuments, stringify } from "yaml";
 
+import { ACTION_LABELS, fromPattern, joinWords, lowerFirst, NAME, RESOURCE } from "./resources";
+
 export type Effect = "deny" | "require_approval" | "allow";
 
 export interface FormRule {
@@ -68,17 +70,17 @@ export function emptyPolicy(): FormPolicy {
 }
 
 type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
-const strings = (v: unknown): string[] | null =>
+export const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+export const strings = (v: unknown): string[] | null =>
   v === undefined ? [] : Array.isArray(v) && v.every((x) => typeof x === "string") ? (v as string[]) : null;
 
-function only(obj: Obj, allowed: string[]): string | null {
+export function only(obj: Obj, allowed: string[]): string | null {
   const extra = Object.keys(obj).filter((k) => !allowed.includes(k));
   return extra.length ? extra.join(", ") : null;
 }
 
-/** Parse YAML into the form, or say why the form can't show it. */
-export function fromYaml(source: string): { form: FormPolicy } | { unsupported: string } {
+/** Read a source that must hold exactly one YAML mapping. */
+export function readDocument(source: string): { root: Obj } | { unsupported: string } {
   let docs;
   try {
     docs = parseAllDocuments(source);
@@ -89,7 +91,15 @@ export function fromYaml(source: string): { form: FormPolicy } | { unsupported: 
   const doc = docs[0];
   if (!doc || doc.errors.length) return { unsupported: `The YAML doesn't parse: ${doc?.errors[0]?.message ?? "empty"}` };
   const root: unknown = doc.toJS();
-  if (!isObj(root) || root.kind !== "Policy") return { unsupported: "The form edits Policy documents; Roles stay in YAML." };
+  return isObj(root) ? { root } : { unsupported: "The document must be a set of fields." };
+}
+
+/** Parse YAML into the form, or say why the form can't show it. */
+export function fromYaml(source: string): { form: FormPolicy } | { unsupported: string } {
+  const read = readDocument(source);
+  if ("unsupported" in read) return read;
+  const { root } = read;
+  if (root.kind !== "Policy") return { unsupported: "The form edits Policy documents; Roles stay in YAML." };
   const meta = isObj(root.metadata) ? root.metadata : {};
   const spec = isObj(root.spec) ? root.spec : {};
   if (only(meta, ["name", "description"])) return { unsupported: `The form can't show metadata: ${only(meta, ["name", "description"])}.` };
@@ -143,11 +153,15 @@ export function fromYaml(source: string): { form: FormPolicy } | { unsupported: 
   };
 }
 
-/** Build the YAML document the API stores. Defaults are left out to keep it short. */
+/**
+ * Build the YAML document the API stores. Defaults are left out to keep it short. Text is kept
+ * exactly as typed: the form is read back from this YAML on every key press, so trimming here
+ * would swallow the space between two words.
+ */
 export function toYaml(form: FormPolicy): string {
   const rules = form.rules.map((r) => {
     const rule: Obj = { id: r.id.trim() };
-    if (r.description.trim()) rule.description = r.description.trim();
+    if (r.description.trim()) rule.description = r.description;
     rule.effect = r.effect;
     rule.actions = r.actions.length ? r.actions : ["*"];
     const resources = r.resources.map((x) => x.trim()).filter(Boolean);
@@ -166,36 +180,62 @@ export function toYaml(form: FormPolicy): string {
       if (r.forbidOwner) approval.forbid_owner_approval = true;
       if (Object.keys(approval).length) rule.approval = approval;
     }
-    if (r.message.trim()) rule.message = r.message.trim();
+    if (r.message.trim()) rule.message = r.message;
     return rule;
   });
   const spec: Obj = { priority: form.priority };
   if (form.enforcement === "dry_run") spec.enforcement = "dry_run";
   if (form.roles.length) spec.scope = { roles: form.roles };
   spec.rules = rules;
-  const metadata: Obj = { name: form.name.trim() };
-  if (form.description.trim()) metadata.description = form.description.trim();
+  const metadata: Obj = { name: form.name };
+  if (form.description.trim()) metadata.description = form.description;
   return stringify({ apiVersion: "reinly.dev/v1", kind: "Policy", metadata, spec }, { lineWidth: 0 });
 }
 
 /** Checks the server would also make, so the form can point at the field (the server decides). */
 export function formProblems(form: FormPolicy): string[] {
-  const name = /^[a-z0-9][a-z0-9-]{0,62}$/;
   const problems: string[] = [];
-  if (!name.test(form.name)) problems.push("Name: lowercase letters, digits and dashes, starting with a letter or digit.");
+  if (!NAME.test(form.name)) problems.push("Name: lowercase letters, digits and dashes, starting with a letter or digit.");
   if (!form.rules.length) problems.push("Add at least one rule.");
   const ids = new Set<string>();
   form.rules.forEach((r, i) => {
     const label = `Rule ${i + 1}`;
-    if (!name.test(r.id)) problems.push(`${label}: the ID must be lowercase letters, digits and dashes.`);
+    if (!NAME.test(r.id)) problems.push(`${label}: the ID must be lowercase letters, digits and dashes.`);
     if (ids.has(r.id)) problems.push(`${label}: the ID ${r.id} is used twice.`);
     ids.add(r.id);
     if (!r.actions.length) problems.push(`${label}: pick at least one action type.`);
     for (const res of [...r.resources, ...r.exclude].map((x) => x.trim()).filter(Boolean)) {
-      if (!/^(file:[^:]+:.+|terminal:.+|database:.+|http:https?:\/\/.+|http:\*\*|git:[^:]+(:.+)?|other:.+|\*\*)$/.test(res)) {
+      if (!RESOURCE.test(res)) {
         problems.push(`${label}: "${res}" isn't a resource pattern (e.g. file:workspace:secrets/**).`);
       }
     }
+    if (r.effect === "require_approval" && !(r.ttlMinutes >= 1 && r.ttlMinutes <= 1440)) {
+      problems.push(`${label}: the request must expire after 1 to 1440 minutes.`);
+    }
   });
   return problems;
+}
+
+/** The next free "rule-N", so adding a rule after removing one never repeats an ID. */
+export function nextRule(rules: FormRule[]): FormRule {
+  let n = rules.length + 1;
+  while (rules.some((r) => r.id === `rule-${n}`)) n += 1;
+  return emptyRule(n);
+}
+
+/** One rule in plain English, for the summary shown before saving. */
+export function describeRule(rule: FormRule, roles: string[]): string {
+  if (!rule.actions.length) return "Tick what this rule is about.";
+  const who = roles.length ? `an agent with the role ${joinWords(roles, "or")}` : "any agent";
+  const what = joinWords(rule.actions.map((a) => lowerFirst(ACTION_LABELS[a] ?? a)), "or");
+  const places = (list: string[]) => list.map((r) => fromPattern(r)).join(", ");
+  const where = rule.resources.length ? ` (only: ${places(rule.resources)})` : "";
+  const except = rule.exclude.length ? ` (except: ${places(rule.exclude)})` : "";
+  const people = rule.minApprovers === 1 ? "a person must approve it" : `${rule.minApprovers} people must approve it`;
+  const then = {
+    deny: "it is blocked",
+    allow: "it is allowed, even if the agent's roles don't include it",
+    require_approval: `${people} within ${rule.ttlMinutes} minutes, or it doesn't run`,
+  }[rule.effect];
+  return `When ${who} tries to ${what}${where}${except}, ${then}.`;
 }

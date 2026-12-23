@@ -5,7 +5,7 @@ export interface Problem {
   status?: number;
   detail?: string;
   code?: string;
-  errors?: { loc?: (string | number)[]; msg?: string }[];
+  errors?: { pointer?: string; message?: string }[];
 }
 
 export class ApiError extends Error {
@@ -35,7 +35,7 @@ export function describeError(error: unknown): string {
       case "GOVERNANCE_UNAVAILABLE":
         return "Reinly is degraded right now, so this was refused. Try again shortly.";
       case "VALIDATION_ERROR": {
-        const first = error.problem.errors?.[0]?.msg;
+        const first = error.problem.errors?.[0]?.message;
         return first ? `Check the form: ${first}` : error.message;
       }
       default:

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { ApiError, describeError } from "../api/problem";
 import {
   useAgents,
+  usePolicies,
   usePolicy,
   usePolicyVersions,
   useRollbackPolicy,
@@ -15,40 +16,45 @@ import {
 import { can } from "../auth/session";
 import { useUser } from "../auth/SessionProvider";
 import { Modal } from "../components/Overlay";
+import { PolicyForm } from "../components/PolicyForm";
 import { RiskBadge } from "../components/RiskBadge";
 import { RiskExplanation } from "../components/RiskExplanation";
+import { RoleForm } from "../components/RoleForm";
 import { QueryView } from "../components/States";
 import { useToast } from "../components/Toast";
 import { template } from "../lib/actionTemplates";
 import { formatDateTime } from "../lib/format";
-import {
-  ACTION_TYPES,
-  emptyPolicy,
-  emptyRule,
-  formProblems,
-  fromYaml,
-  toYaml,
-  type FormPolicy,
-  type FormRule,
-} from "../lib/policyForm";
+import { ACTION_TYPES, formProblems, fromYaml, toYaml } from "../lib/policyForm";
+import { BLANK, TEMPLATES, type Template } from "../lib/policyTemplates";
+import { roleFromYaml, roleProblems, roleToYaml } from "../lib/roleForm";
 
 type Tab = "edit" | "versions" | "test";
+type DocKind = "Role" | "Policy";
+
+/** The kind the YAML says it is, so pasting a role into a new policy just works. */
+function kindIn(yaml: string, fallback: DocKind): DocKind {
+  const found = /^kind:\s*["']?(Role|Policy)\b/m.exec(yaml)?.[1];
+  return found === "Role" || found === "Policy" ? found : fallback;
+}
 
 /** /policies/new and /policies/:policyId — editor, version history and simulator (13.6.2–13.6.5). */
 export function PolicyEditorPage() {
   const { policyId } = useParams();
   const policy = usePolicy(policyId);
-  if (!policyId) return <PolicyWorkspace doc={null} />;
+  const [params] = useSearchParams();
+  const start: DocKind = params.get("kind") === "role" ? "Role" : "Policy";
+  if (!policyId) return <PolicyWorkspace key={start} doc={null} start={start} />;
   return <QueryView query={policy}>{(doc) => <PolicyWorkspace key={`${doc.policy_id}-${doc.version}`} doc={doc} />}</QueryView>;
 }
 
-function PolicyWorkspace({ doc }: { doc: Schemas["PolicyDocument"] | null }) {
+function PolicyWorkspace({ doc, start = "Policy" }: { doc: Schemas["PolicyDocument"] | null; start?: DocKind }) {
   const user = useUser();
   const editable = can.manageAgents(user.role); // superadmin only (x-roles on PUT/POST)
   const [tab, setTab] = useState<Tab>("edit");
-  const initial = doc?.source_yaml ?? toYaml(emptyPolicy());
+  const initial = doc?.source_yaml ?? BLANK[start];
   const [yaml, setYaml] = useState(initial);
   const dirty = yaml !== initial;
+  const kind = doc ? (doc.kind as DocKind) : kindIn(yaml, start);
 
   useEffect(() => {
     if (!dirty) return;
@@ -64,7 +70,7 @@ function PolicyWorkspace({ doc }: { doc: Schemas["PolicyDocument"] | null }) {
       </p>
       <div className="page-head">
         <h1>
-          {doc ? doc.name : "New policy"}{" "}
+          {doc ? doc.name : `New ${kind.toLowerCase()}`}{" "}
           {doc && <span className="mono muted" style={{ fontSize: "var(--text-md)" }}>v{doc.version}</span>}
         </h1>
         {dirty && <span className="status pending_approval">Unsaved changes</span>}
@@ -92,7 +98,7 @@ function PolicyWorkspace({ doc }: { doc: Schemas["PolicyDocument"] | null }) {
         ))}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === "edit" && <Editor doc={doc} yaml={yaml} setYaml={setYaml} editable={editable} />}
+        {tab === "edit" && <Editor doc={doc} kind={kind} yaml={yaml} setYaml={setYaml} editable={editable} />}
         {tab === "versions" && doc && <Versions doc={doc} editable={editable} dirty={dirty} />}
         {tab === "test" && <Simulator draft={dirty ? yaml : null} />}
       </div>
@@ -104,11 +110,13 @@ function PolicyWorkspace({ doc }: { doc: Schemas["PolicyDocument"] | null }) {
 
 function Editor({
   doc,
+  kind,
   yaml,
   setYaml,
   editable,
 }: {
   doc: Schemas["PolicyDocument"] | null;
+  kind: DocKind;
   yaml: string;
   setYaml: (v: string) => void;
   editable: boolean;
@@ -116,13 +124,24 @@ function Editor({
   const user = useUser();
   const navigate = useNavigate();
   const toast = useToast();
-  const parsed = fromYaml(yaml);
+  const all = usePolicies();
+  const [picks, setPicks] = useState(0); // a template starts the form afresh
+  const word = kind.toLowerCase();
+  const role = kind === "Role" ? roleFromYaml(yaml) : null;
+  const policy = kind === "Policy" ? fromYaml(yaml) : null;
+  const parsed = role ?? policy ?? { unsupported: "" };
   const formable = "form" in parsed;
   const [mode, setMode] = useState<"form" | "yaml">(formable && editable ? "form" : "yaml");
   const [note, setNote] = useState("");
   const validate = useValidatePolicy();
   const save = useSavePolicy(doc?.policy_id);
-  const problems = mode === "form" && formable ? formProblems(parsed.form) : [];
+  const showForm = mode === "form" && formable && editable;
+  const problems: string[] = [];
+  if (showForm && role && "form" in role) problems.push(...roleProblems(role.form));
+  if (showForm && policy && "form" in policy) problems.push(...formProblems(policy.form));
+  if (!doc && formable && (all.data ?? []).some((p) => p.kind === kind && p.name === parsed.form.name)) {
+    problems.push(`A ${word} called ${parsed.form.name} already exists. Choose another name.`);
+  }
   const nextVersion = (doc?.version ?? 0) + 1;
 
   const onSave = (e: React.FormEvent) => {
@@ -131,7 +150,7 @@ function Editor({
       { source_yaml: yaml, change_note: note.trim(), version: doc?.version },
       {
         onSuccess: (saved) => {
-          toast(doc ? `Saved version ${saved.version}` : "Created");
+          toast(doc ? `Saved version ${saved.version}` : kind === "Role" ? "Role created. Give it to an agent on the agent's page." : "Policy created");
           setNote("");
           navigate(`/policies/${saved.policy_id}`, { replace: true });
         },
@@ -141,10 +160,27 @@ function Editor({
 
   const saveErrors =
     save.error instanceof ApiError && Array.isArray(save.error.problem.errors) ? save.error.problem.errors : [];
-  const conflict = save.error instanceof ApiError && save.error.status === 409;
+  const conflict = doc !== null && save.error instanceof ApiError && save.error.status === 409;
 
   return (
     <div className="panel">
+      {editable && (
+        <p className="muted">
+          {kind === "Role"
+            ? "A role says what an agent is allowed to do. Create it here, then give it to an agent."
+            : "A policy adds limits on top of roles: block something, or ask a person first."}
+        </p>
+      )}
+      {editable && !doc && (
+        <TemplatePicker
+          kind={kind}
+          yaml={yaml}
+          onPick={(next) => {
+            setYaml(next);
+            setPicks(picks + 1);
+          }}
+        />
+      )}
       {editable && (
         <div className="segmented" role="group" aria-label="Editor mode">
           <button type="button" aria-pressed={mode === "form"} disabled={!formable} onClick={() => setMode("form")}>
@@ -157,11 +193,15 @@ function Editor({
       )}
       {editable && !formable && <p className="hint">{parsed.unsupported} The form is off for this document.</p>}
 
-      {mode === "form" && formable && editable ? (
-        <PolicyForm form={parsed.form} onChange={(f) => setYaml(toYaml(f))} />
+      {editable && mode === "yaml" && <p className="hint">For people who know the policy language. The form and the YAML are the same document.</p>}
+
+      {showForm && role && "form" in role ? (
+        <RoleForm key={picks} form={role.form} onChange={(f) => setYaml(roleToYaml(f))} />
+      ) : showForm && policy && "form" in policy ? (
+        <PolicyForm key={picks} form={policy.form} onChange={(f) => setYaml(toYaml(f))} />
       ) : (
         <div className="field">
-          <label htmlFor="policy-yaml">{editable ? "Policy YAML" : "Policy source (read-only for your role)"}</label>
+          <label htmlFor="policy-yaml">{editable ? `${kind} YAML` : `${kind} source (read-only for your role)`}</label>
           <textarea
             id="policy-yaml"
             rows={24}
@@ -184,18 +224,21 @@ function Editor({
       {(can.approve(user.role) || editable) && (
         <div className="actions-row" style={{ justifyContent: "flex-start" }}>
           <button type="button" onClick={() => validate.mutate(yaml)} disabled={validate.isPending}>
-            Check this policy
+            Check this {word}
           </button>
         </div>
       )}
       {validate.error && <p className="err" role="alert">{describeError(validate.error)}</p>}
-      {validate.data && <ValidationResult result={validate.data} />}
+      {validate.data && <ValidationResult result={validate.data} word={word} />}
 
       {editable && (
         <form onSubmit={onSave} style={{ marginTop: "var(--space-4)" }}>
           <div className="field">
             <label htmlFor="change-note">What changed and why (recorded with the version)</label>
-            <input id="change-note" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
+            <input id="change-note" value={note} maxLength={1000} aria-describedby="change-note-hint" onChange={(e) => setNote(e.target.value)} />
+            <div className="hint" id="change-note-hint">
+              A few words are enough. You need this before you can save.
+            </div>
           </div>
           {conflict && (
             <p className="err" role="alert">
@@ -204,19 +247,23 @@ function Editor({
           )}
           {save.error && !conflict && (
             <div className="err" role="alert">
-              {describeError(save.error)}
-              {saveErrors.length > 0 && (
-                <ul>
-                  {saveErrors.map((er, i) => (
-                    <li key={i}>{er.msg}</li>
-                  ))}
-                </ul>
+              {saveErrors.length > 0 ? (
+                <>
+                  Reinly didn't accept this {word}:
+                  <ul>
+                    {saveErrors.map((er, i) => (
+                      <li key={i}>{er.message}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                describeError(save.error)
               )}
             </div>
           )}
           <div className="actions-row">
             <button type="submit" className="btn-primary" disabled={note.trim().length < 3 || problems.length > 0 || save.isPending}>
-              {doc ? `Save version ${nextVersion}` : "Create policy"}
+              {doc ? `Save version ${nextVersion}` : `Create ${word}`}
             </button>
           </div>
         </form>
@@ -225,13 +272,47 @@ function Editor({
   );
 }
 
-function ValidationResult({ result }: { result: Schemas["PolicyValidationResult"] }) {
+/** Ready-made starting points. Asks before replacing something the person has filled in. */
+function TemplatePicker({ kind, yaml, onPick }: { kind: DocKind; yaml: string; onPick: (yaml: string) => void }) {
+  const [waiting, setWaiting] = useState<Template | null>(null);
+  const untouched = yaml === BLANK[kind] || TEMPLATES[kind].some((t) => t.yaml === yaml);
+  const pick = (t: Template) => {
+    onPick(t.yaml);
+    setWaiting(null);
+  };
+  return (
+    <div className="templates" role="group" aria-label="Start from a template">
+      <p>Start from a template, or fill in the form yourself.</p>
+      <div className="template-list">
+        {TEMPLATES[kind].map((t) => (
+          <button key={t.title} type="button" aria-pressed={yaml === t.yaml} onClick={() => (untouched ? pick(t) : setWaiting(t))}>
+            <strong>{t.title}</strong>
+            <span className="muted">{t.blurb}</span>
+          </button>
+        ))}
+      </div>
+      {waiting && (
+        <div className="flag-banner" role="alert">
+          <p>This replaces what you've filled in with “{waiting.title}”.</p>
+          <button type="button" onClick={() => pick(waiting)}>
+            Replace it
+          </button>{" "}
+          <button type="button" onClick={() => setWaiting(null)}>
+            Keep mine
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ValidationResult({ result, word }: { result: Schemas["PolicyValidationResult"]; word: string }) {
   return (
     <div role="status" style={{ marginTop: "var(--space-3)" }}>
       {result.valid ? (
-        <div className="ok-banner">The policy is valid.</div>
+        <div className="ok-banner">The {word} is valid.</div>
       ) : (
-        <div className="flag-banner">The policy has errors and can't be saved.</div>
+        <div className="flag-banner">The {word} has errors and can't be saved.</div>
       )}
       {result.errors.length > 0 && (
         <ul className="err">
@@ -254,160 +335,6 @@ function ValidationResult({ result }: { result: Schemas["PolicyValidationResult"
           </ul>
         </>
       )}
-    </div>
-  );
-}
-
-function lines(v: string): string[] {
-  return v.split("\n").map((x) => x.trim()).filter(Boolean);
-}
-
-/** Restricted resources and approval requirements, as a form (13.6.3). */
-function PolicyForm({ form, onChange }: { form: FormPolicy; onChange: (f: FormPolicy) => void }) {
-  const set = (patch: Partial<FormPolicy>) => onChange({ ...form, ...patch });
-  const setRule = (i: number, patch: Partial<FormRule>) =>
-    set({ rules: form.rules.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
-  return (
-    <div>
-      <div className="grid-2">
-        <div className="field">
-          <label htmlFor="pf-name">Name</label>
-          <input id="pf-name" value={form.name} onChange={(e) => set({ name: e.target.value })} />
-        </div>
-        <div className="field">
-          <label htmlFor="pf-roles">Applies to roles</label>
-          <input
-            id="pf-roles"
-            value={form.roles.join(", ")}
-            placeholder="Everyone"
-            onChange={(e) => set({ roles: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })}
-          />
-          <div className="hint">Comma-separated. Leave empty for every agent.</div>
-        </div>
-      </div>
-      <div className="field">
-        <label htmlFor="pf-desc">Description</label>
-        <input id="pf-desc" value={form.description} onChange={(e) => set({ description: e.target.value })} />
-      </div>
-      <div className="grid-2">
-        <div className="field">
-          <label htmlFor="pf-enf">Enforcement</label>
-          <select id="pf-enf" value={form.enforcement} onChange={(e) => set({ enforcement: e.target.value as FormPolicy["enforcement"] })}>
-            <option value="enforce">Enforced</option>
-            <option value="dry_run">Dry run: record matches, don't block</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="pf-prio">Priority</label>
-          <input
-            id="pf-prio"
-            type="number"
-            min={0}
-            max={10000}
-            value={form.priority}
-            onChange={(e) => set({ priority: Number(e.target.value) })}
-          />
-          <div className="hint">Higher runs first. A deny always wins over an allow.</div>
-        </div>
-      </div>
-
-      {form.rules.map((rule, i) => (
-        <fieldset key={i} className="rule">
-          <legend>Rule {i + 1}</legend>
-          <div className="grid-2">
-            <div className="field">
-              <label htmlFor={`r${i}-id`}>Rule ID</label>
-              <input id={`r${i}-id`} value={rule.id} onChange={(e) => setRule(i, { id: e.target.value })} />
-            </div>
-            <div className="field">
-              <label htmlFor={`r${i}-effect`}>What happens</label>
-              <select id={`r${i}-effect`} value={rule.effect} onChange={(e) => setRule(i, { effect: e.target.value as FormRule["effect"] })}>
-                <option value="require_approval">Needs approval</option>
-                <option value="deny">Blocked (restricted)</option>
-                <option value="allow">Allowed</option>
-              </select>
-            </div>
-          </div>
-          <fieldset className="checks">
-            <legend>Action types</legend>
-            {ACTION_TYPES.map((t) => (
-              <label key={t}>
-                <input
-                  type="checkbox"
-                  checked={rule.actions.includes(t)}
-                  onChange={(e) =>
-                    setRule(i, { actions: e.target.checked ? [...rule.actions, t] : rule.actions.filter((a) => a !== t) })
-                  }
-                />{" "}
-                <code>{t}</code>
-              </label>
-            ))}
-          </fieldset>
-          <div className="grid-2">
-            <div className="field">
-              <label htmlFor={`r${i}-res`}>Resources (one pattern per line)</label>
-              <textarea
-                id={`r${i}-res`}
-                rows={3}
-                value={rule.resources.join("\n")}
-                placeholder="file:workspace:billing/**"
-                onChange={(e) => setRule(i, { resources: lines(e.target.value) })}
-              />
-              <div className="hint">Empty matches every resource of these types.</div>
-            </div>
-            <div className="field">
-              <label htmlFor={`r${i}-exc`}>Except (one pattern per line)</label>
-              <textarea
-                id={`r${i}-exc`}
-                rows={3}
-                value={rule.exclude.join("\n")}
-                onChange={(e) => setRule(i, { exclude: lines(e.target.value) })}
-              />
-            </div>
-          </div>
-          {rule.effect === "require_approval" && (
-            <div className="grid-4">
-              <label className="inline">
-                <input type="checkbox" checked={rule.flagged} onChange={(e) => setRule(i, { flagged: e.target.checked })} /> Flagged (typed hash)
-              </label>
-              <label className="inline">
-                <input type="checkbox" checked={rule.forbidOwner} onChange={(e) => setRule(i, { forbidOwner: e.target.checked })} /> Owner can't approve
-              </label>
-              <div className="field">
-                <label htmlFor={`r${i}-min`}>Approvers needed</label>
-                <select id={`r${i}-min`} value={rule.minApprovers} onChange={(e) => setRule(i, { minApprovers: Number(e.target.value) })}>
-                  <option value={1}>1</option>
-                  <option value={2}>2</option>
-                  <option value={3}>3</option>
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor={`r${i}-ttl`}>Expires after (minutes)</label>
-                <input
-                  id={`r${i}-ttl`}
-                  type="number"
-                  min={1}
-                  max={1440}
-                  value={rule.ttlMinutes}
-                  onChange={(e) => setRule(i, { ttlMinutes: Number(e.target.value) })}
-                />
-              </div>
-            </div>
-          )}
-          <div className="field">
-            <label htmlFor={`r${i}-msg`}>Message to the agent</label>
-            <input id={`r${i}-msg`} value={rule.message} onChange={(e) => setRule(i, { message: e.target.value })} />
-          </div>
-          {form.rules.length > 1 && (
-            <button type="button" className="btn-danger-quiet" onClick={() => set({ rules: form.rules.filter((_, j) => j !== i) })}>
-              Remove rule {i + 1}
-            </button>
-          )}
-        </fieldset>
-      ))}
-      <button type="button" onClick={() => set({ rules: [...form.rules, emptyRule(form.rules.length + 1)] })}>
-        Add a rule
-      </button>
     </div>
   );
 }
